@@ -57,8 +57,10 @@ function reorder(order: string[]) {
 </script>
 
 <template>
+  <!-- A group, so the list can carry a name (aria-label) -->
   <Root
     v-slot="{ state }"
+    role="group"
     :value="keys"
     :handle="handle"
     :touch-delay="touchDelay"

@@ -44,11 +44,14 @@ function isEnabled(button: VNode) {
   return !isSet(button.props?.disabled) && !isSet(button.props?.loading);
 }
 
-// A title that repeats the button's name labels it, so it isn't heard twice
+// A title that repeats the button's name labels it, so it isn't heard twice.
+// Around a disabled button, the wrapper only describes it: the button has
+// its own name, and ARIA doesn't let a plain <div> carry one
 function typeFor(nodes?: VNode[]) {
   const button = soleButton(nodes);
+  if (button && !isEnabled(button)) return 'description';
   const isNamed = button?.props?.['aria-label'] === props.title;
-  return button && isEnabled(button) && isNamed ? 'label' : undefined;
+  return isNamed ? 'label' : undefined;
 }
 
 // As the trigger, the wrapper drops the button `type` (Tailwind's base styles
@@ -57,7 +60,18 @@ function typeFor(nodes?: VNode[]) {
 let partRef: unknown;
 function setTrigger(node: unknown) {
   el.value = node as HTMLElement | null;
+  if (node instanceof HTMLElement) markAsImage(node);
   if (typeof partRef === 'function') partRef(node);
+}
+
+// ARIA lets a <div> carry the title as its name only with a role: content
+// without text or controls, like an icon or a results bar, is an image
+function markAsImage(node: HTMLElement) {
+  const isImage =
+    !node.textContent?.trim() &&
+    !node.querySelector('a, button, input, select, textarea, [tabindex]');
+  if (isImage) node.setAttribute('role', 'img');
+  else node.removeAttribute('role');
 }
 
 // The same elements whether the button is enabled or not, so it keeps focus
@@ -80,7 +94,7 @@ const Trigger: FunctionalComponent<{
   const onWrapper = mergeProps(wrapper, triggerProps, {
     type: undefined,
     ref: setTrigger,
-    'aria-label': props.title || undefined
+    'aria-label': button ? undefined : props.title || undefined
   });
   return h('div', onWrapper, button ? h(SlotRoot, null, () => nodes) : nodes);
 };
