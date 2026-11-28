@@ -62,9 +62,11 @@ function handleSelect(type: AvailableVotingTypes) {
               v-if="getVotingTypeInfo(type).isBeta"
               variant="secondary"
               label="Beta"
+              data-agent-hidden
             />
           </div>
-          <div v-text="getVotingTypeInfo(type).description" />
+          <!-- An agent names the choice by its title alone -->
+          <div data-agent-hidden v-text="getVotingTypeInfo(type).description" />
         </div>
       </UiSelector>
     </UiSelectorGroup>

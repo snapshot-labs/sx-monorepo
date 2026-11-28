@@ -5,8 +5,8 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@ui-sdk/vue/tooltip';
-import { Comment, mergeProps } from 'vue';
-import type { VNode } from 'vue';
+import { Comment, h, mergeProps } from 'vue';
+import type { FunctionalComponent, VNode } from 'vue';
 import SlotRoot from '../../helpers/SlotRoot';
 import { omit } from '../../helpers/utils';
 import Button from './Button.vue';
@@ -31,33 +31,61 @@ defineExpose({ el });
 
 // On a single button, the button itself triggers it: agents then see one
 // control, and a screen reader hears the title as the icon button's name.
-// Not on a link (`to`), or a disabled button, which some browsers don't hover
+// Not on a link (`to`), which isn't a button
 function soleButton(nodes: VNode[] = []) {
   const [node, ...others] = nodes.filter(node => node.type !== Comment);
-  if (others.length || (node?.type !== Button && node?.type !== 'button')) {
-    return;
-  }
-  const { to, disabled, loading } = node.props ?? {};
+  if (others.length || node?.props?.to) return;
+  return node?.type === Button || node?.type === 'button' ? node : undefined;
+}
+
+// Some browsers don't hover a disabled button, so the wrapper triggers then
+function isEnabled(button: VNode) {
   const isSet = (value: unknown) => value != null && value !== false;
-  if (to || isSet(disabled) || isSet(loading)) return;
-  return node;
+  return !isSet(button.props?.disabled) && !isSet(button.props?.loading);
 }
 
 // A title that repeats the button's name labels it, so it isn't heard twice
-const typeFor = (button?: VNode) =>
-  button?.props?.['aria-label'] === props.title ? 'label' : undefined;
-
-// Else the trigger is a <div>: no button `type` (Tailwind's base styles give
-// [type='button'] a native appearance), and a ref that also records the element
-function triggerOverrides(partRef: unknown) {
-  return {
-    type: undefined,
-    ref: (node: unknown) => {
-      el.value = node as HTMLElement | null;
-      if (typeof partRef === 'function') partRef(node);
-    }
-  };
+function typeFor(nodes?: VNode[]) {
+  const button = soleButton(nodes);
+  const isNamed = button?.props?.['aria-label'] === props.title;
+  return button && isEnabled(button) && isNamed ? 'label' : undefined;
 }
+
+// As the trigger, the wrapper drops the button `type` (Tailwind's base styles
+// give [type='button'] a native appearance) and keeps one ref, so a re-render
+// doesn't bind it again
+let partRef: unknown;
+function setTrigger(node: unknown) {
+  el.value = node as HTMLElement | null;
+  if (typeof partRef === 'function') partRef(node);
+}
+
+// The same elements whether the button is enabled or not, so it keeps focus
+const attrs = useAttrs();
+const Trigger: FunctionalComponent<{
+  triggerProps: Record<string, unknown>;
+}> = ({ triggerProps }, { slots }) => {
+  const nodes = slots.default?.() ?? [];
+  const button = soleButton(nodes);
+  const wrapper = { ...attrs, class: ['inline-block relative', attrs.class] };
+  if (button && isEnabled(button)) {
+    const onButton = omit(triggerProps, ['type']);
+    return h(
+      'div',
+      wrapper,
+      h(SlotRoot, onButton, () => nodes)
+    );
+  }
+  partRef = triggerProps.ref;
+  const onWrapper = mergeProps(wrapper, triggerProps, {
+    type: undefined,
+    ref: setTrigger,
+    'aria-label': props.title || undefined
+  });
+  return h('div', onWrapper, button ? h(SlotRoot, null, () => nodes) : nodes);
+};
+Trigger.props = ['triggerProps'];
+Trigger.inheritAttrs = false;
 </script>
 
 <template>
@@ -65,28 +93,11 @@ function triggerOverrides(partRef: unknown) {
     :delay="0"
     :disabled="!title"
     :container="container"
-    :type="typeFor(soleButton($slots.default?.()))"
+    :type="typeFor($slots.default?.())"
   >
     <TooltipTrigger>
       <template #render="{ props: triggerProps }">
-        <div
-          v-if="soleButton($slots.default?.())"
-          v-bind="$attrs"
-          class="inline-block relative"
-        >
-          <!-- The button keeps its own type -->
-          <SlotRoot v-bind="omit(triggerProps, ['type'])"><slot /></SlotRoot>
-        </div>
-        <div
-          v-else
-          v-bind="
-            mergeProps($attrs, triggerProps, triggerOverrides(triggerProps.ref))
-          "
-          :aria-label="title || undefined"
-          class="inline-block relative"
-        >
-          <slot />
-        </div>
+        <Trigger :trigger-props="triggerProps"><slot /></Trigger>
       </template>
     </TooltipTrigger>
     <TooltipContent

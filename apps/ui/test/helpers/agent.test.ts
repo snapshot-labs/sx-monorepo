@@ -22,8 +22,8 @@ describe('registerAgentTools', () => {
     Reflect.deleteProperty(document, 'modelContext');
   });
 
-  it('does nothing in a browser without WebMCP', () => {
-    registerAgentTools();
+  it('does nothing in a browser without WebMCP', async () => {
+    await registerAgentTools();
 
     expect(createAgent).not.toHaveBeenCalled();
   });
@@ -37,7 +37,7 @@ describe('registerAgentTools', () => {
         }
       }
     });
-    registerAgentTools();
+    await registerAgentTools();
     await nextTick();
     expect(Object.keys(tools).sort()).toEqual(['act', 'query', 'snapshot']);
 

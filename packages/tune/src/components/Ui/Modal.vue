@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { Dialog, DialogContent, DialogTitle } from '@ui-sdk/vue/dialog';
 
+// Dialog renders no element: the caller's class (like `hidden`) goes on the modal
+defineOptions({ inheritAttrs: false });
+
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
@@ -46,10 +49,11 @@ watch(open, val => {
     :dismissible="closeable"
     :close-on-outside-press="false"
     :persistent-elements="WALLET_MODALS"
-    @update:open="emit('close')"
+    @update:open="value => value || emit('close')"
   >
     <!-- Focus goes to the modal itself, so no button shows a focus ring -->
     <DialogContent
+      v-bind="$attrs"
       inline
       initial-focus="content"
       class="modal mx-auto pt-electron-titlebar-height outline-none"

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
+import { linkTo } from '../../helpers/utils';
 import { TUNE_OPTIONS_KEY } from '../../plugin';
 
 defineProps<{
@@ -20,7 +21,10 @@ const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
     <IH-information-circle class="float-left mr-1" />
     <div class="leading-5">
       <slot />
-      <component :is="linkComponent" v-if="learnMoreLink" :to="learnMoreLink"
+      <component
+        :is="linkComponent"
+        v-if="learnMoreLink"
+        v-bind="linkTo(linkComponent, learnMoreLink)"
         >Learn more</component
       >
     </div>

@@ -85,3 +85,30 @@ it('keeps a list that people cannot reorder out of reach', async () => {
 
   wrapper.unmount();
 });
+
+it('lets an agent move an item named by its label, like a choice field', async () => {
+  const wrapper = mount(ReorderList<string>, {
+    attachTo: document.body,
+    attrs: { 'aria-label': 'Choices' },
+    props: {
+      modelValue: ['Alice', 'Bob', 'Carol'],
+      itemKey: (_: string, index: number) => index,
+      itemLabel: (choice: string) => choice,
+      'onUpdate:modelValue': (value: string[]) =>
+        wrapper.setProps({ modelValue: value })
+    },
+    slots: {
+      item: ({ element }: { element: string }) =>
+        h('div', [h('input', { value: element })])
+    }
+  });
+  await nextTick();
+
+  const result = await agent.act({
+    steps: [{ ref: 'Choices', action: 'move', args: ['Carol', 0] }]
+  });
+  expect(result.ok, result.error?.message).toBe(true);
+  expect(wrapper.props('modelValue')).toEqual(['Carol', 'Alice', 'Bob']);
+
+  wrapper.unmount();
+});

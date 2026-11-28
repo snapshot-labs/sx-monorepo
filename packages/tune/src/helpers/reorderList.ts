@@ -9,6 +9,8 @@ type ReorderListOptions = {
   touchDelay?: number;
   /** Not reorderable, like a list whose handles are hidden */
   disabled?: boolean;
+  /** An item's name when its text isn't, like an input's value */
+  label?: (key: string) => string | undefined;
   onValueChange?: (
     value: string[],
     details: ChangeDetails<ReorderReason>
@@ -26,6 +28,8 @@ export const reorderList = definePrimitive({
     handle: 'string',
     touchDelay: 'number',
     disabled: 'boolean',
+    // A function that returns a name: callbacks become Vue events
+    label: 'value',
     onValueChange: 'callback'
   },
   controlled: ['value'],
@@ -45,14 +49,25 @@ export const reorderList = definePrimitive({
       key: 'value',
       draft: 'draft',
       preview: true,
+      label: key => context.options().label?.(key),
       set: (value, details) => change('value', value, details)
     });
+    const nameOf = (key: string) => context.options().label?.(key) ?? key;
     const inHandle = (event: Event) => {
       const { handle } = context.options();
-      return !!handle && !!(event.target as Element).closest(handle);
+      return (
+        !!handle &&
+        event.target instanceof Element &&
+        !!event.target.closest(handle)
+      );
     };
 
+    // A touch that holds, then drags: ends with the list, or the next touch
+    let endHold: (() => void) | undefined;
+    context.onDestroy(() => endHold?.());
+
     function holdThenDrag(event: PointerEvent, key: string, delay: number) {
+      endHold?.();
       const doc = (event.target as Element).ownerDocument;
       const moved = (e: PointerEvent) =>
         Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) >
@@ -65,21 +80,28 @@ export const reorderList = definePrimitive({
       };
       // Once dragging, the touch moves the item instead of the page
       const block = (e: TouchEvent) => e.cancelable && e.preventDefault();
-      const unblock = () => doc.removeEventListener('touchmove', block);
+      const unblock = () => {
+        doc.removeEventListener('touchmove', block);
+        doc.removeEventListener('touchend', unblock);
+        doc.removeEventListener('touchcancel', unblock);
+      };
       const timer = setTimeout(() => {
         stop();
         doc.addEventListener('touchmove', block, { passive: false });
-        doc.addEventListener('touchend', unblock, { once: true });
-        doc.addEventListener('touchcancel', unblock, { once: true });
+        doc.addEventListener('touchend', unblock);
+        doc.addEventListener('touchcancel', unblock);
+        endHold = unblock;
         reorder.pointerdown(event, key);
       }, delay);
+      endHold = stop;
       doc.addEventListener('pointermove', moved);
       doc.addEventListener('pointerup', stop);
       doc.addEventListener('pointercancel', stop);
     }
 
     const dragsFrom = (event: Event) =>
-      !context.options().handle || inHandle(event);
+      !context.options().disabled &&
+      (!context.options().handle || inHandle(event));
 
     return {
       reorder,
@@ -98,21 +120,29 @@ export const reorderList = definePrimitive({
       },
       // Without a handle, keys stay the item's own, like Enter on a link
       keydown(event: KeyboardEvent, key: string) {
-        if (inHandle(event)) reorder.keydown(event, key);
+        if (dragsFrom(event) && inHandle(event)) reorder.keydown(event, key);
       },
-      // For agents, which can't drag: the bridge doesn't check the arguments
-      move(key: string, index: number) {
+      // For agents, which can't drag: the bridge doesn't check the arguments,
+      // and an item without text on the page comes by its label
+      move(item: string, index: number) {
         const { value, disabled } = context.store.get();
         if (disabled) throw new Error("This list can't be reordered.");
-        if (!value.includes(key)) {
-          throw new Error(`No item "${key}". Items: ${value.join(', ')}.`);
+        const keys = value.includes(item)
+          ? [item]
+          : value.filter(key => nameOf(key) === item);
+        if (keys.length !== 1) {
+          throw new Error(
+            keys.length
+              ? `"${item}" names ${keys.length} items. Use a key: ${keys.join(', ')}.`
+              : `No item "${item}". Items: ${value.map(nameOf).join(', ')}.`
+          );
         }
         if (!Number.isInteger(index) || index < 0 || index >= value.length) {
           throw new Error(
             `No position ${index}, use 0 to ${value.length - 1}.`
           );
         }
-        return reorder.move(key, index);
+        return reorder.move(keys[0]!, index);
       }
     };
   },

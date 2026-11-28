@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TabsTab } from '@ui-sdk/vue/tabs';
-import { omit } from '../../helpers/utils';
+import { linkTo, omit } from '../../helpers/utils';
 import { TUNE_OPTIONS_KEY } from '../../plugin';
 
 defineProps<{
@@ -20,9 +20,11 @@ const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
       <!-- The press handler goes on as a native listener, see DropdownItem -->
       <component
         :is="to ? linkComponent : 'button'"
-        v-bind="omit(props, ['onClick'])"
+        v-bind="{
+          ...omit(props, ['onClick']),
+          ...(to ? linkTo(linkComponent, to) : {})
+        }"
         :type="to ? undefined : 'button'"
-        :to="to"
         @click.capture="props.onClick"
       >
         <slot :selected="state.selected" />

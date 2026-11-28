@@ -3,9 +3,9 @@ import {
   Field,
   FieldDescription,
   FieldError,
-  FieldLabel,
-  useFieldControl
+  FieldLabel
 } from '@ui-sdk/vue/field';
+import FieldControlProps from '../../helpers/FieldControlProps';
 import { _n } from '../../helpers/number';
 
 const props = withDefaults(
@@ -21,15 +21,6 @@ const props = withDefaults(
 );
 
 const showError = computed(() => !!props.error && props.dirty);
-
-// Hands the field's props (id, aria-describedby...) to the control in the slot
-const FieldControlProps = defineComponent((_, { slots }) => {
-  const field = useFieldControl();
-  return () =>
-    slots.default?.({
-      control: field?.props({}) ?? {}
-    });
-});
 </script>
 
 <template>

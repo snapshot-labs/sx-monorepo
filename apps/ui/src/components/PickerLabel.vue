@@ -22,6 +22,8 @@ const selectedLabels = defineModel<string[]>({
 });
 
 const isOpen = ref(false);
+// Kept while the panel is closed, so reopening shows the last search
+const query = ref('');
 const buttonEl = ref<HTMLElement | null>(null);
 const setButton = (button: unknown) =>
   (buttonEl.value = (button as { $el?: HTMLElement })?.$el ?? null);
@@ -29,6 +31,13 @@ const panelEl = ref<HTMLElement | null>(null);
 
 function close() {
   isOpen.value = false;
+}
+
+// Escape closes an empty search, like before
+function closeOnEscape() {
+  if (query.value) return;
+  close();
+  buttonEl.value?.focus();
 }
 
 function toggle() {
@@ -99,6 +108,7 @@ watch(isOpen, async value => {
         @focusout="closeOnFocusOut"
       >
         <Command
+          v-model:query="query"
           filter="contains"
           :auto-highlight="false"
           @action="toggleLabel"
@@ -112,7 +122,8 @@ watch(isOpen, async value => {
               <CommandInput
                 class="flex-auto bg-transparent text-skin-link"
                 placeholder="Search"
-                @keydown.escape.prevent
+                aria-label="Search labels"
+                @keydown.escape.prevent="closeOnEscape"
               />
             </div>
             <div class="max-h-[345px] overflow-auto no-scrollbar">

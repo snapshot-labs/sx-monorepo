@@ -25,8 +25,9 @@ function toNumber(value: string) {
 const { text, update } = useFieldText(model, toNumber);
 
 // Typing gives a number or nothing: refuse other text an agent sets, like 1,000
+const NUMBER = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
 function change(value: string, details: { cancel: () => void }) {
-  if (value && isNaN(Number(value))) return details.cancel();
+  if (value && !NUMBER.test(value)) return details.cancel();
   update(value);
 }
 </script>

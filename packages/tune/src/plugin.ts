@@ -7,8 +7,9 @@ export interface TuneOptions {
    */
   linkPreviewUrl?: string;
   /**
-   * The app's link component, rendered by `<UiDropdownItem>` with its `to` attribute.
-   * Defaults to a `<button>`.
+   * The app's link component, rendered with its `to` attribute by Tune's links
+   * (`<UiButton>`, `<UiTab>`, `<UiMessage>`, `<UiDropdownItem>`).
+   * Defaults to an `<a>`, and to a `<button>` in `<UiDropdownItem>`.
    */
   linkComponent?: Component;
 }

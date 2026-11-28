@@ -84,7 +84,6 @@ export default defineConfig({
       events: require.resolve('events'),
       util: require.resolve('util'),
       buffer: require.resolve('buffer')
-    },
-    dedupe: ['@popperjs/core']
+    }
   }
 });

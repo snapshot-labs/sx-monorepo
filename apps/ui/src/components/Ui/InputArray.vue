@@ -125,6 +125,9 @@ onMounted(() => {
       :model-value="currentItems"
       :aria-label="definition.title || `${itemName}s`"
       :disabled="!definition.sortable"
+      :item-label="
+        itemType === 'string' ? (item: T) => item as string : undefined
+      "
       animated
       handle=".handle"
       class="s-array-items"
