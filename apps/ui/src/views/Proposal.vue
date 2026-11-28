@@ -22,6 +22,8 @@ const termsStore = useTermsStore();
 const modalOpenVote = ref(false);
 const modalOpenTerms = ref(false);
 const selectedChoice = ref<Choice | null>(null);
+const { preparedVote } = usePreparedVote();
+const preparedReason = ref<string>();
 const { votes } = useAccount();
 const editMode = ref(false);
 const discourseTopic: Ref<TopicWithPosts | null> = ref(null);
@@ -97,6 +99,7 @@ function handleAcceptTerms() {
 
 async function handleVoteSubmitted() {
   selectedChoice.value = null;
+  preparedReason.value = undefined;
   editMode.value = false;
 }
 
@@ -104,6 +107,20 @@ watch(id, () => {
   modalOpenVote.value = false;
   editMode.value = false;
 });
+
+// A vote a browser agent prepared opens here, for the person to confirm
+watch(
+  [proposal, preparedVote],
+  ([proposal, vote]) => {
+    if (!proposal || vote?.proposal !== `${proposal.network}:${proposal.id}`) {
+      return;
+    }
+    preparedVote.value = null;
+    preparedReason.value = vote.reason;
+    handleVoteClick(vote.choice);
+  },
+  { immediate: true }
+);
 
 watch(
   [id, proposal, isPending],
@@ -429,9 +446,13 @@ const votingPowerButtonId = useId();
       <ModalVote
         v-if="proposal"
         :choice="selectedChoice"
+        :reason="preparedReason"
         :proposal="proposal"
         :open="modalOpenVote"
-        @close="modalOpenVote = false"
+        @close="
+          modalOpenVote = false;
+          preparedReason = undefined;
+        "
         @voted="handleVoteSubmitted"
       />
     </teleport>

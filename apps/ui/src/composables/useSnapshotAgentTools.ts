@@ -6,7 +6,7 @@ export function useSnapshotAgentTools() {
   if (!('modelContext' in document)) return;
 
   const { web3 } = useWeb3();
-  const { vote } = useActions();
+  const { preparedVote } = usePreparedVote();
   const { createDraft } = useEditor();
   const { push } = useAppRouter();
   const metaStore = useMetaStore();
@@ -29,7 +29,7 @@ export function useSnapshotAgentTools() {
         hubUrl: HUB_URLS[metadataNetwork]!,
         networkId: metadataNetwork,
         loadProposal,
-        vote,
+        prepareVote: vote => (preparedVote.value = vote),
         createDraft,
         push
       },

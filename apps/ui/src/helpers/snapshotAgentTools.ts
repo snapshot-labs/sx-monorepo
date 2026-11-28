@@ -15,12 +15,11 @@ type Tools = {
   // The offchain network of the spaces, like `s`
   networkId: string;
   loadProposal: (space: string, id: string) => Promise<Proposal | null>;
-  vote: (
-    proposal: Proposal,
-    choice: Choice,
-    reason: string,
-    app: string
-  ) => Promise<unknown>;
+  prepareVote: (vote: {
+    proposal: string;
+    choice: Choice;
+    reason: string;
+  }) => void;
   createDraft: (
     spaceId: string,
     payload: Omit<Partial<Draft>, 'originalProposal'>
@@ -37,9 +36,22 @@ type ModelContext = {
 
 const TIMEOUT = 20_000;
 
-// Snapshot's own tools for browser agents (WebMCP), with the same names and
-// inputs as the Snapshot MCP server's: an agent drafts a proposal or votes in
-// one call. The person's wallet signs votes, and publishes stay theirs
+// The choice by name, so an agent sees what's ready without reading the page
+function choiceNames(names: string[], choice: Choice) {
+  const name = (index: number | string) => names[Number(index) - 1] ?? index;
+  if (typeof choice === 'number') return name(choice);
+  if (Array.isArray(choice)) return choice.map(name).join(', ');
+  if (typeof choice === 'object') {
+    return Object.entries(choice)
+      .map(([index, weight]) => `${name(index)}: ${weight}`)
+      .join(', ');
+  }
+  return choice;
+}
+
+// Snapshot's own tools for browser agents (WebMCP), with the inputs of the
+// Snapshot MCP server's: an agent prepares a proposal or a vote in one call,
+// and the person publishes or confirms it, like any other
 export function registerSnapshotTools(tools: Tools, signal: AbortSignal) {
   const context = (document as unknown as { modelContext: ModelContext })
     .modelContext;
@@ -68,11 +80,12 @@ export function registerSnapshotTools(tools: Tools, signal: AbortSignal) {
       }
     },
     {
-      name: voteTool.name,
-      title: voteTool.title,
-      description: `${voteTool.description} The person's wallet asks them to sign the vote.`,
+      name: 'snapshot-prepare-vote',
+      title: 'Prepare a vote',
+      description:
+        'Opens a Snapshot proposal with its vote dialog filled in, the choice and the reason, for the person to check and confirm. Confirming signs the vote, and voting again replaces it. The proposal must be active.',
       inputSchema: toJsonSchema(voteTool.inputSchema),
-      annotations: { consequentialHint: true, untrustedContentHint: true },
+      annotations: { untrustedContentHint: true },
       async execute(input: unknown) {
         const {
           space,
@@ -82,13 +95,29 @@ export function registerSnapshotTools(tools: Tools, signal: AbortSignal) {
         } = parseInput(voteTool.inputSchema, input);
         const proposal = await tools.loadProposal(space, id);
         if (!proposal) throw new Error(`Proposal not found: ${id}`);
-        const result = await tools.vote(proposal, choice, reason, '');
-        if (!result) {
+        if (proposal.state !== 'active') {
           throw new Error(
-            "The vote wasn't sent: the person isn't logged in or didn't sign it."
+            `The proposal is ${proposal.state}, not open for votes.`
           );
         }
-        return { result };
+        tools.prepareVote({
+          proposal: `${proposal.network}:${proposal.id}`,
+          choice,
+          reason
+        });
+        await tools.push({
+          name: 'space-proposal-overview',
+          params: { space: `${tools.networkId}:${space}`, proposal: id }
+        });
+        return {
+          ready: {
+            proposal: proposal.title,
+            choice: choiceNames(proposal.choices, choice),
+            reason
+          },
+          next: 'The vote dialog is open: the person checks it and clicks Confirm.',
+          links: { proposal: location.href }
+        };
       }
     },
     {

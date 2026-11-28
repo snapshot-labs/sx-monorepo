@@ -9,7 +9,13 @@ type Tool = {
   execute: (input: unknown) => Promise<unknown>;
 };
 
-const proposal = { id: '0x1' } as unknown as Proposal;
+const proposal = {
+  id: '0x1',
+  network: 's',
+  state: 'active',
+  title: 'Pick a mascot',
+  choices: ['Alice', 'Bob', 'Carol']
+} as unknown as Proposal;
 
 function setup() {
   const tools: Record<string, Tool> = {};
@@ -24,7 +30,7 @@ function setup() {
     hubUrl: 'https://hub.test/graphql',
     networkId: 's',
     loadProposal: vi.fn(async () => proposal),
-    vote: vi.fn(async () => 'receipt'),
+    prepareVote: vi.fn(),
     createDraft: vi.fn(async () => 'key1'),
     push: vi.fn(async () => undefined)
   };
@@ -49,12 +55,12 @@ describe('registerSnapshotTools', () => {
 
     expect(Object.keys(tools).sort()).toEqual([
       'snapshot-draft-proposal',
-      'snapshot-query',
-      'snapshot-vote'
+      'snapshot-prepare-vote',
+      'snapshot-query'
     ]);
-    expect(Object.keys(tools['snapshot-vote']!.inputSchema.properties)).toEqual(
-      ['space', 'proposal', 'choice', 'reason']
-    );
+    expect(
+      Object.keys(tools['snapshot-prepare-vote']!.inputSchema.properties)
+    ).toEqual(['space', 'proposal', 'choice', 'reason']);
     expect(registerTool.mock.calls[0]![1]).toEqual({
       signal: controller.signal
     });
@@ -96,29 +102,43 @@ describe('registerSnapshotTools', () => {
     expect(deps.createDraft).not.toHaveBeenCalled();
   });
 
-  it('votes with the app, which asks the wallet to sign', async () => {
+  it('opens the proposal with the vote ready for the person to confirm', async () => {
     const { tools, deps } = setup();
 
-    const result = await tools['snapshot-vote']!.execute({
+    const result = await tools['snapshot-prepare-vote']!.execute({
       space: 'ens.eth',
       proposal: '0x1',
       choice: [2, 1]
     });
 
     expect(deps.loadProposal).toHaveBeenCalledWith('ens.eth', '0x1');
-    expect(deps.vote).toHaveBeenCalledWith(proposal, [2, 1], '', '');
-    expect(result).toEqual({ result: 'receipt' });
+    expect(deps.prepareVote).toHaveBeenCalledWith({
+      proposal: 's:0x1',
+      choice: [2, 1],
+      reason: ''
+    });
+    expect(deps.push).toHaveBeenCalledWith({
+      name: 'space-proposal-overview',
+      params: { space: 's:ens.eth', proposal: '0x1' }
+    });
+    expect(result).toMatchObject({
+      ready: { proposal: 'Pick a mascot', choice: 'Bob, Alice', reason: '' }
+    });
   });
 
-  it("says when the proposal is missing or the vote wasn't signed", async () => {
+  it('refuses a missing or closed proposal', async () => {
     const { tools, deps } = setup();
-    const vote = tools['snapshot-vote']!;
+    const prepare = tools['snapshot-prepare-vote']!;
     const input = { space: 'ens.eth', proposal: '0x1', choice: 1 };
 
     deps.loadProposal.mockResolvedValueOnce(null as unknown as Proposal);
-    await expect(vote.execute(input)).rejects.toThrow('Proposal not found');
-    deps.vote.mockResolvedValueOnce(null as unknown as string);
-    await expect(vote.execute(input)).rejects.toThrow("wasn't sent");
+    await expect(prepare.execute(input)).rejects.toThrow('Proposal not found');
+    deps.loadProposal.mockResolvedValueOnce({
+      ...proposal,
+      state: 'closed'
+    } as Proposal);
+    await expect(prepare.execute(input)).rejects.toThrow('not open for votes');
+    expect(deps.prepareVote).not.toHaveBeenCalled();
   });
 
   it('queries the hub with the account bound to $user', async () => {

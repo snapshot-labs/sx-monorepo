@@ -101,6 +101,36 @@ test("a browser agent drafts a proposal with Snapshot's own tool", async ({
   );
 });
 
+test('a browser agent prepares a vote for the person to confirm', async ({
+  page
+}) => {
+  // Pistachio DAO's demo proposal stays open until 2028
+  await page.goto(
+    '/#/s:pistachiodao.eth?as=0x000000000000000000000000000000000000dEaD'
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() => 'snapshot-prepare-vote' in (window as any).tools)
+    )
+    .toBe(true);
+
+  await callTool(page, 'snapshot-prepare-vote', {
+    space: 'pistachiodao.eth',
+    proposal:
+      '0x38c654c0f81b63ea1839ec3b221fad6ecba474aa0c4e8b4e8bc957f70100e753',
+    choice: 1,
+    reason: 'Good demo of basic voting.'
+  });
+
+  const dialog = page.getByTestId('modal');
+  await expect(dialog).toContainText('Cast your vote');
+  await expect(dialog).toContainText('For');
+  await expect(dialog.getByRole('textbox', { name: 'Reason' })).toHaveValue(
+    'Good demo of basic voting.'
+  );
+  await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeVisible();
+});
+
 test('every component an agent sees has a name', async ({
   page,
   spacePage
