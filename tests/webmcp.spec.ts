@@ -75,6 +75,32 @@ test('a browser agent fills a proposal draft', async ({ page }) => {
   );
 });
 
+test("a browser agent drafts a proposal with Snapshot's own tool", async ({
+  page
+}) => {
+  await page.goto('/#/explore');
+  // The tools load after the app, only in browsers with WebMCP
+  await expect
+    .poll(() =>
+      page.evaluate(() => 'snapshot-draft-proposal' in (window as any).tools)
+    )
+    .toBe(true);
+
+  await callTool(page, 'snapshot-draft-proposal', {
+    space: 'arbitrumfoundation.eth',
+    title: 'Fund the docs',
+    body: 'Two months of work.'
+  });
+
+  await expect(page).toHaveURL(/s:arbitrumfoundation\.eth\/create\//);
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(
+    'Fund the docs'
+  );
+  await expect(page.getByRole('textbox', { name: 'Body' })).toHaveValue(
+    'Two months of work.'
+  );
+});
+
 test('every component an agent sees has a name', async ({
   page,
   spacePage

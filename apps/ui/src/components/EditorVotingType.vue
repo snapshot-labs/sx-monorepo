@@ -35,8 +35,10 @@ function updateChoices(currentType: VoteType, previousType: VoteType) {
 }
 
 watch(
-  () => proposal.value.type,
-  (current, previous) => {
+  () => [proposal.value, proposal.value.type] as const,
+  ([draft, current], [previousDraft, previous]) => {
+    // Another draft opened in the editor: its choices are its own
+    if (draft !== previousDraft) return;
     updateChoices(current, previous);
   }
 );
