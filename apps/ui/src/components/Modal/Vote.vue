@@ -204,7 +204,7 @@ function handleCancelled() {
 }
 
 watch(
-  [() => props.open, () => web3.value.account],
+  [() => props.open, () => web3.value.account, () => props.reason],
   async ([open, toAccount], [, fromAccount]) => {
     if (!open) return;
 
@@ -218,7 +218,7 @@ watch(
       await loadVotes(props.proposal.network, [props.proposal.space.id]);
     }
 
-    form.value.reason = props.reason || currentVote.value?.reason || '';
+    form.value.reason = props.reason ?? currentVote.value?.reason ?? '';
 
     loading.value = false;
   },

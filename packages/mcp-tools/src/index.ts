@@ -75,9 +75,9 @@ export const proposalInput = {
     .describe('Proposal label IDs (optional)')
 };
 
-/** The JSON Schema of a tool's inputs, for WebMCP */
+/** The JSON Schema of a tool's inputs, for WebMCP: those with a default are optional */
 export function toJsonSchema(shape: z.ZodRawShape) {
-  return z.toJSONSchema(z.object(shape));
+  return z.toJSONSchema(z.object(shape), { io: 'input' });
 }
 
 /** A WebMCP call's inputs, checked and with their defaults */

@@ -30,9 +30,10 @@ const discourseTopic: Ref<TopicWithPosts | null> = ref(null);
 
 const id = computed(() => route.params.proposal as string);
 
+// Getters: the page stays mounted when a link opens another space's proposal
 const { data: proposal, isPending } = useProposalQuery(
-  props.space.network,
-  props.space.id,
+  () => props.space.network,
+  () => props.space.id,
   id
 );
 
@@ -99,12 +100,12 @@ function handleAcceptTerms() {
 
 async function handleVoteSubmitted() {
   selectedChoice.value = null;
-  preparedReason.value = undefined;
   editMode.value = false;
 }
 
 watch(id, () => {
   modalOpenVote.value = false;
+  preparedReason.value = undefined;
   editMode.value = false;
 });
 

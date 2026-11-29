@@ -82,11 +82,11 @@ test("a browser agent drafts a proposal with Snapshot's own tool", async ({
   // The tools load after the app, only in browsers with WebMCP
   await expect
     .poll(() =>
-      page.evaluate(() => 'snapshot-draft-proposal' in (window as any).tools)
+      page.evaluate(() => 'snapshot-propose' in (window as any).tools)
     )
     .toBe(true);
 
-  await callTool(page, 'snapshot-draft-proposal', {
+  await callTool(page, 'snapshot-propose', {
     space: 'arbitrumfoundation.eth',
     title: 'Fund the docs',
     body: 'Two months of work.'
@@ -110,11 +110,11 @@ test('a browser agent prepares a vote for the person to confirm', async ({
   );
   await expect
     .poll(() =>
-      page.evaluate(() => 'snapshot-prepare-vote' in (window as any).tools)
+      page.evaluate(() => 'snapshot-vote' in (window as any).tools)
     )
     .toBe(true);
 
-  await callTool(page, 'snapshot-prepare-vote', {
+  await callTool(page, 'snapshot-vote', {
     space: 'pistachiodao.eth',
     proposal:
       '0x38c654c0f81b63ea1839ec3b221fad6ecba474aa0c4e8b4e8bc957f70100e753',

@@ -2,33 +2,39 @@ import { getNetwork, metadataNetwork } from '@/networks';
 import { HUB_URLS } from '@/networks/offchain';
 
 export function useSnapshotAgentTools() {
-  // Only in browsers with WebMCP, and the tools load only there
-  if (!('modelContext' in document)) return;
+  const { isWhiteLabel, space } = useWhiteLabel();
+  // Only in browsers with WebMCP, and the tools load only there. Not yet on
+  // an organization's own domain, whose routes these tools don't follow
+  if (!('modelContext' in document) || (isWhiteLabel.value && !space.value)) {
+    return;
+  }
 
   const { web3 } = useWeb3();
   const { preparedVote } = usePreparedVote();
   const { createDraft } = useEditor();
   const { push } = useAppRouter();
-  const metaStore = useMetaStore();
   const controller = new AbortController();
   onScopeDispose(() => controller.abort());
-
-  async function loadProposal(space: string, id: string) {
-    await metaStore.fetchBlock(metadataNetwork);
-    return getNetwork(metadataNetwork).api.loadProposal(
-      space,
-      id,
-      metaStore.getCurrent(metadataNetwork) || 0
-    );
-  }
 
   import('@/helpers/snapshotAgentTools').then(({ registerSnapshotTools }) =>
     registerSnapshotTools(
       {
-        account: () => web3.value.account,
+        // Once a wallet the person used before has reconnected
+        account: async () => {
+          await until(() => web3.value.authLoading).toBe(false, {
+            timeout: 10_000
+          });
+          return web3.value.account;
+        },
         hubUrl: HUB_URLS[metadataNetwork]!,
         networkId: metadataNetwork,
-        loadProposal,
+        // The routes of a space's own domain have no space to pick
+        onlySpace: space.value
+          ? `${space.value.network}:${space.value.id}`
+          : undefined,
+        // Offchain proposals don't depend on the current block
+        loadProposal: (space, id) =>
+          getNetwork(metadataNetwork).api.loadProposal(space, id, 0),
         prepareVote: vote => (preparedVote.value = vote),
         createDraft,
         push
