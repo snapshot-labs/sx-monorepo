@@ -59,7 +59,8 @@ export default defineConfig({
         '@headlessui/vue',
         '@headlessui-float/vue',
         'dayjs',
-        'unplugin-vue-components'
+        'unplugin-vue-components',
+        /^@ui-sdk\//
       ]
     }
   }
