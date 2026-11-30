@@ -57,7 +57,11 @@ function handleRemoveDraft(id: string) {
             {{ proposal.title || 'Untitled' }}
             <span class="text-skin-text">#{{ proposal.key }}</span>
           </AppLink>
-          <button type="button" @click="handleRemoveDraft(proposal.id)">
+          <button
+            type="button"
+            :aria-label="`Delete ${proposal.title || 'Untitled'} #${proposal.key}`"
+            @click="handleRemoveDraft(proposal.id)"
+          >
             <IH-trash />
           </button>
         </div>
