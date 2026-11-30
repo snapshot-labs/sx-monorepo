@@ -54,8 +54,9 @@ function scroll(direction: 'left' | 'right') {
         class="overflow-x-auto no-scrollbar"
         @scroll="(e: Event) => emit('scroll', e.target as HTMLElement)"
       >
-        <!-- As wide as what it holds, so UI SDK sees tabs that grow later -->
-        <ScrollAreaContent data-no-sidebar-swipe class="w-fit min-w-full">
+        <!-- A plain block, as wide as the scroller, like before: content sized to
+        what it holds lays out the votes table by its longest reason -->
+        <ScrollAreaContent data-no-sidebar-swipe>
           <slot />
         </ScrollAreaContent>
       </ScrollAreaViewport>
