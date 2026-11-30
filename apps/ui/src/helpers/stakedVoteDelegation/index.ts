@@ -19,11 +19,7 @@ export type { ValidatorProfile } from './validatorProfiles';
 
 /** Why an address ends up voting with a given stake. */
 export type ResolutionReason =
-  | 'explicit'
-  | 'validator'
-  | 'vote-receiver'
-  | 'declined'
-  | 'self-stake';
+  'explicit' | 'validator' | 'vote-receiver' | 'declined' | 'self-stake';
 
 export type ValidatorConfig = {
   voteReceiver: string;
