@@ -218,6 +218,7 @@ watch(
         <div class="flex gap-2 shrink-0">
           <UiTooltip title="Send token">
             <UiButton
+              aria-label="Send token"
               :disabled="!treasury || disabled || !treasury.supportsTokens"
               uniform
               @click="openModal('sendToken')"
@@ -227,6 +228,7 @@ watch(
           </UiTooltip>
           <UiTooltip title="Send NFT">
             <UiButton
+              aria-label="Send NFT"
               :disabled="!treasury || disabled || !treasury.supportsNfts"
               uniform
               @click="openModal('sendNft')"
@@ -236,6 +238,7 @@ watch(
           </UiTooltip>
           <UiTooltip title="Contract call">
             <UiButton
+              aria-label="Contract call"
               :disabled="!treasury || disabled"
               uniform
               @click="openModal('contractCall')"
@@ -245,6 +248,7 @@ watch(
           </UiTooltip>
           <UiTooltip title="Import Safe file">
             <UiButton
+              aria-label="Import Safe file"
               :disabled="
                 !treasury ||
                 disabled ||
@@ -281,6 +285,7 @@ watch(
                     <UiTooltip :title="getEditDisabledReason(tx)">
                       <button
                         type="button"
+                        aria-label="Edit transaction"
                         :disabled="!!getEditDisabledReason(tx)"
                         class="flex disabled:cursor-not-allowed disabled:opacity-40"
                         @click.stop="editTx(i)"
@@ -288,7 +293,11 @@ watch(
                         <IH-pencil />
                       </button>
                     </UiTooltip>
-                    <button type="button" @click.stop="removeTx(i)">
+                    <button
+                      type="button"
+                      aria-label="Remove transaction"
+                      @click.stop="removeTx(i)"
+                    >
                       <IH-trash />
                     </button>
                   </div>
@@ -319,7 +328,12 @@ watch(
               v-else-if="simulationState === null"
               title="Simulate execution"
             >
-              <button type="button" class="flex" @click="handleSimulateClick">
+              <button
+                type="button"
+                class="flex"
+                aria-label="Simulate execution"
+                @click="handleSimulateClick"
+              >
                 <IH-shield-check class="text-skin-link" />
               </button>
             </UiTooltip>

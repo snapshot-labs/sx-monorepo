@@ -36,6 +36,31 @@ test('should navigate to proposal page', async ({
   await proposalPage.isReady();
 });
 
+test("should open another space's proposal from a proposal page", async ({
+  page,
+  spacePage,
+  proposalPage
+}) => {
+  // The space is loaded first, so the page stays mounted for its proposal
+  await spacePage.goto('s:arbitrumfoundation.eth');
+  await expect(spacePage.spaceName).toBeVisible();
+  await proposalPage.goto(
+    's:pistachiodao.eth',
+    '0x38c654c0f81b63ea1839ec3b221fad6ecba474aa0c4e8b4e8bc957f70100e753'
+  );
+  await proposalPage.isReady();
+
+  await proposalPage.goto(
+    's:arbitrumfoundation.eth',
+    '0xd3d164905fee7dfd8516db6150a97f7f91cf6f9377f614fa6a82333c4fb20546'
+  );
+
+  await expect(
+    page.getByRole('heading', { name: 'Updating the Code of Conduct' })
+  ).toBeVisible();
+  await expect(page).toHaveURL(/proposal\/0xd3d16/);
+});
+
 test('should load votes and vote reason', async ({
   page,
   proposalPage,
