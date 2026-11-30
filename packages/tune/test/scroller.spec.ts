@@ -40,3 +40,21 @@ test('a sticky class from the caller keeps the bar sticky', async ({
   await expect(bar).toHaveCSS('position', 'sticky');
   await expect(bar).toHaveCSS('top', '20px');
 });
+
+test('a long line cut with an ellipsis does not widen the content', async ({
+  page
+}) => {
+  await page.goto(
+    '/iframe.html?id=ui-scrollerhorizontal--table&viewMode=story'
+  );
+  await page.waitForLoadState('networkidle');
+  // The row stays as wide as the scroller, so its last column stays in view
+  const viewport = page.locator('.no-scrollbar');
+  const width = await viewport.evaluate(el => el.clientWidth);
+  expect(await viewport.evaluate(el => el.scrollWidth)).toBe(width);
+  const [date, box] = await Promise.all([
+    page.locator('#date').boundingBox(),
+    viewport.boundingBox()
+  ]);
+  expect(date!.x + date!.width).toBeLessThanOrEqual(box!.x + box!.width + 1);
+});

@@ -65,3 +65,20 @@ export const Sticky: Story = {
     `
   })
 };
+
+// Like the votes table: a minimum width, and a long reason cut with an ellipsis
+export const Table: Story = {
+  render: () => ({
+    components: { ScrollerHorizontal },
+    template: `
+      <ScrollerHorizontal>
+        <div class="min-w-[300px]">
+          <div class="flex">
+            <span class="grow w-[40%] truncate">${'A long reason that goes on and on. '.repeat(20)}</span>
+            <span id="date" class="w-[100px] shrink-0">Date</span>
+          </div>
+        </div>
+      </ScrollerHorizontal>
+    `
+  })
+};

@@ -35,19 +35,22 @@ export const WithSelectedAndMinimum: Story = {
   }
 };
 
-// Shows the picked timestamp, with a minimum on the 10th
+// Shows the picked timestamp and how many picks, with a minimum on the 10th.
+// The pick comes back as the selected day, like in the app's date dialog
 export const Interactive: Story = {
   args: {},
   render: () => ({
     components: { Calendar },
     setup: () => ({
-      picked: ref<number | null>(null),
+      picked: ref<number | undefined>(),
+      picks: ref(0),
       min: Math.floor(new Date(2026, 10, 10).getTime() / 1000)
     }),
     template: `
       <div>
-        <Calendar :min="min" @pick="value => (picked = value)" />
+        <Calendar :min="min" :selected="picked" @pick="value => { picked = value; picks++ }" />
         <p id="picked" class="mt-3 text-center">Picked {{ picked }}</p>
+        <p id="picks" class="text-center">{{ picks }} picks</p>
       </div>
     `
   })
