@@ -15,6 +15,7 @@ const components = [
   'ContainerSettings',
   'Countdown',
   'Dropdown',
+  'DropdownItem',
   'Eyebrow',
   'InputAmount',
   'InputCheckbox',

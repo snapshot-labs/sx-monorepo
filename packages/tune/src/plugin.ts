@@ -8,8 +8,8 @@ export interface TuneOptions {
    */
   linkPreviewUrl?: string;
   /**
-   * The app's link component, rendered by `<UiButton>` and `<UiMessage>` for a `to` link.
-   * Defaults to an `<a>`.
+   * The app's link component, rendered by `<UiButton>` and `<UiMessage>` for a `to` link, and by `<UiDropdownItem>`.
+   * Without it, `<UiButton>` and `<UiMessage>` render an `<a>` given the link as its `href`, and `<UiDropdownItem>` a `<button>`.
    */
   linkComponent?: Component;
 }

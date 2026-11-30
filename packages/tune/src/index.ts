@@ -28,6 +28,7 @@ export { default as UiContainerInfiniteScroll } from './components/Ui/ContainerI
 export { default as UiContainerSettings } from './components/Ui/ContainerSettings.vue';
 export { default as UiCountdown } from './components/Ui/Countdown.vue';
 export { default as UiDropdown } from './components/Ui/Dropdown.vue';
+export { default as UiDropdownItem } from './components/Ui/DropdownItem.vue';
 export { default as UiEyebrow } from './components/Ui/Eyebrow.vue';
 export { default as UiInputAmount } from './components/Ui/InputAmount.vue';
 export { default as UiInputCheckbox } from './components/Ui/InputCheckbox.vue';

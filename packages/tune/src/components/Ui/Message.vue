@@ -8,6 +8,8 @@ defineProps<{
 }>();
 
 const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
+// A plain <a> takes an href, the app's link component a `to`
+const linkProp = linkComponent === 'a' ? 'href' : 'to';
 </script>
 
 <template>
@@ -20,7 +22,10 @@ const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
     <IH-information-circle class="float-left mr-1" />
     <div class="leading-5">
       <slot />
-      <component :is="linkComponent" v-if="learnMoreLink" :to="learnMoreLink"
+      <component
+        :is="linkComponent"
+        v-if="learnMoreLink"
+        :[linkProp]="learnMoreLink"
         >Learn more</component
       >
     </div>

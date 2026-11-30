@@ -24,6 +24,8 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
+// A plain <a> takes an href, the app's link component a `to`
+const linkProp = linkComponent === 'a' ? 'href' : 'to';
 
 const isCompact = computed(() => {
   const isFullWidth = (attrs.class as 'string')?.includes('w-full');
@@ -53,7 +55,7 @@ const buttonStyles = computed(() => {
   <component
     :is="linkComponent"
     v-if="to"
-    :to="to"
+    :[linkProp]="to"
     :class="classNames"
     :style="buttonStyles"
   >

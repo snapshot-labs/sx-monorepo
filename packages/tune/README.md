@@ -20,7 +20,7 @@ Register the Vue plugin (sets up tooltips, and the app's link component):
 import { createTune } from '@snapshot-labs/tune';
 import AppLink from './components/AppLink.vue';
 
-// linkComponent renders `to` links in UiButton and UiMessage
+// linkComponent renders `to` links in UiButton, UiMessage and UiDropdownItem
 app.use(createTune({ linkComponent: AppLink }));
 ```
 
