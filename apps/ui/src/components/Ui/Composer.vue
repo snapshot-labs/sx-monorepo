@@ -48,7 +48,11 @@ const AsyncVisualEditor = defineAsyncComponent({
         </button>
       </template>
       <div class="grow" />
-      <button class="flex items-center space-x-1.5" @click="toggleEditor">
+      <button
+        class="flex items-center space-x-1.5"
+        :aria-label="`Switch to ${editorType === 'visual' ? 'Markdown' : 'visual'} editor`"
+        @click="toggleEditor"
+      >
         <IH-eye v-if="editorType === 'markdown'" />
         <IC-markdown v-else class="size-[28px]" />
         <span class="hidden sm:inline-block">
