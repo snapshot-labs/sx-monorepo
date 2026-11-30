@@ -28,9 +28,10 @@ const discourseTopic: Ref<TopicWithPosts | null> = ref(null);
 
 const id = computed(() => route.params.proposal as string);
 
+// Getters: the page stays mounted when a link opens another space's proposal
 const { data: proposal, isPending } = useProposalQuery(
-  props.space.network,
-  props.space.id,
+  () => props.space.network,
+  () => props.space.id,
   id
 );
 

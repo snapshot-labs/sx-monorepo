@@ -106,6 +106,7 @@ function formatVotingDuration(
         <button
           v-else-if="isOffchainSpace"
           class="text-skin-link"
+          aria-label="Edit start"
           @click="handleEditClick('start')"
           v-text="'Edit'"
         />
@@ -120,6 +121,7 @@ function formatVotingDuration(
         <button
           v-else-if="isOffchainSpace"
           class="text-skin-link"
+          aria-label="Edit end"
           @click="handleEditClick('min_end')"
           v-text="'Edit'"
         />
