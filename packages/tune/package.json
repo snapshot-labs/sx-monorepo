@@ -38,9 +38,7 @@
   },
   "dependencies": {
     "@ui-sdk/core": "0.1.0-beta.17",
-    "@ui-sdk/vue": "0.1.0-beta.17",
-    "tippy.js": "^6.3.7",
-    "vue-tippy": "^6.4.1"
+    "@ui-sdk/vue": "0.1.0-beta.17"
   },
   "devDependencies": {
     "@headlessui-float/vue": "^0.15.0",
