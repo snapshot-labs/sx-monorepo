@@ -1,4 +1,4 @@
-import type { InjectionKey, Plugin } from 'vue';
+import type { Component, InjectionKey, Plugin } from 'vue';
 import VueTippy from 'vue-tippy';
 
 export interface TuneOptions {
@@ -7,6 +7,11 @@ export interface TuneOptions {
    * Used by `<UiLinkPreview>`. When unset, the component renders only the default fallback.
    */
   linkPreviewUrl?: string;
+  /**
+   * The app's link component, rendered by `<UiButton>` and `<UiMessage>` for a `to` link.
+   * Defaults to an `<a>`.
+   */
+  linkComponent?: Component;
 }
 
 export const TUNE_OPTIONS_KEY: InjectionKey<TuneOptions> = Symbol('tune');
