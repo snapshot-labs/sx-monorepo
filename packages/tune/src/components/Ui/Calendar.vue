@@ -28,6 +28,11 @@ const toISODate = (timestamp?: number) =>
 function pick(value: unknown) {
   if (typeof value === 'string') emit('pick', dayjs(value).unix());
 }
+
+// UI SDK reports only changes: picking the selected day again still picks it
+function repick(state: { selected: boolean; disabled: boolean; date: string }) {
+  if (state.selected && !state.disabled) pick(state.date);
+}
 </script>
 
 <template>
@@ -70,7 +75,12 @@ function pick(value: unknown) {
       <CalendarWeeks v-slot="{ cell }">
         <CalendarDay :value="cell.date" class="p-0">
           <template #render="{ props: dayProps, state }">
-            <td v-bind="dayProps" class="p-0 align-baseline outline-none">
+            <td
+              v-bind="dayProps"
+              class="p-0 align-baseline outline-none"
+              @click="repick(state)"
+              @keydown.enter.space="repick(state)"
+            >
               <span
                 class="cell day"
                 :class="{

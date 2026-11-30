@@ -30,3 +30,18 @@ test('next month, then arrow keys and Enter', async ({ page }) => {
   const expected = Math.floor(new Date(2026, 11, 2).getTime() / 1000);
   await expect(page.locator('#picked')).toHaveText(`Picked ${expected}`);
 });
+
+test('picking the selected day again picks it, with a click or Enter', async ({
+  page
+}) => {
+  const picks = page.locator('#picks');
+  await day(page, '18').click();
+  await expect(picks).toHaveText('1 picks');
+  await day(page, '18').click();
+  await expect(picks).toHaveText('2 picks');
+  await day(page, '18').focus();
+  await page.keyboard.press('Enter');
+  await expect(picks).toHaveText('3 picks');
+  await day(page, '19').click();
+  await expect(picks).toHaveText('4 picks');
+});
