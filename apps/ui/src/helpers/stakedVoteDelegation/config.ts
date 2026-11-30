@@ -54,7 +54,9 @@ export const STAKED_DELEGATION_NETWORKS: Record<
   sn: {
     name: 'Starknet',
     chainId: starknetConstants.StarknetChainId.SN_MAIN,
-    registry: null,
+    // staked-strk-vote-delegation@0b873d5 (Scarb 2.22.0), class 0x07ed9dc1…ae3c61
+    registry:
+      '0x07f82fa2624849d26e8a0a7a4eccaf70d611010aaa3dc76d434f5e55de5c2566',
     staking:
       '0x00ca1702e64c81d9a07b86bd2c540188d92a2c73cf5cc0e508d949015e7e84a7',
     explorerUrl: 'https://voyager.online',

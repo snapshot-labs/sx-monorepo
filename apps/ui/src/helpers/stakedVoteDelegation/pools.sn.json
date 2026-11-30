@@ -1,90 +1,90 @@
 {
   "network": "sn",
-  "block": 18496810,
-  "generatedAt": "2026-11-25T02:48:09.139Z",
+  "block": 18777044,
+  "generatedAt": "2026-11-30T13:16:40.564Z",
   "staking": "0x00ca1702e64c81d9a07b86bd2c540188d92a2c73cf5cc0e508d949015e7e84a7",
   "token": "0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d",
   "liveness": {
     "days": 30,
-    "epochs": 721
+    "epochs": 719
   },
   "validators": [
     {
       "staker": "0x043a242b45c03683e2acc96bb7d207c0cfec6d554b224c76c3b690960b485adb",
       "pool": "0x060e069a86f89f1ab550a93baec20479341579308664fe9e192aed408d6a48ce",
-      "delegated": "321355658514926184580059163",
+      "delegated": "321425377165452733816509394",
       "own": "277690870771161259421027",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x00d3b910d8c528bf0216866053c3821ac6c97983dc096bff642e9a3549210ee7",
       "pool": "0x02cb02c72e8a0975e69e88298443e984d965a49eab38f5bdde1f5072daa09cfe",
-      "delegated": "141353881451023317330422938",
+      "delegated": "141578604806658607957534116",
       "own": "1764537000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x072543946080646d1aac08bb4ba6f6531b2b29ce41ebfe72b8a6506500d5220e",
       "pool": "0x07d695337550e96e1372dd03274965cca0284ded266efc1774d001d37fbca104",
-      "delegated": "133058764391902090543709652",
+      "delegated": "134564842958147749650494661",
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x04b00f97e2d2168b91fe64ceeace4a41fc274a85bbdd0adc402c3d0cf9f91bbb",
       "pool": "0x01f170bafce432964d6cbaf2cb75355b2043f5640897e0623b7dbb029bf6b3ef",
-      "delegated": "124332361015600592754786156",
+      "delegated": "119969397834991750807229745",
       "own": "30000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x036963c7b56f08105ffdd7f12560924bdc0cb29ce210417ecbc8bf3c7e4b9090",
       "pool": "0x0362dc7da60bfddc8e3146028dfd94941c6e22403c98b5947104e637543b475d",
-      "delegated": "118810763502931986546863344",
+      "delegated": "118814537928263461605555664",
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x0785ba32c2d07462534d523b48f908ff4a6360cb702749e83566239341ed6aae",
       "pool": "0x02ecd9247f57a500414b9dbf2723e5a22ba152ea77c045129c38e799b56a6fc7",
-      "delegated": "106080636573734182051657149",
+      "delegated": "106035884484054303175431519",
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.36893203883495146
+      "liveness": 0.18776077885952713
     },
     {
       "staker": "0x024ed354f5b69825100a1833248bb773ef11722b8b1efc845b97acc5976695c2",
       "pool": "0x009a3b7236dbaa9006ac0f9add671981f11fba944f08c8bd9ca788e6eda7dc89",
-      "delegated": "86089672847341301860252964",
+      "delegated": "85266835631968485709019290",
       "own": "20000000000000000000000",
       "commission": 0,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x071995e702c5c3f27a991c33aa080b278435ce014e422ef1dfe80ff1420e3fc1",
       "pool": "0x00dd085eac586baaa5219f962c54c40c016ffa3e250731aa242500a05a158036",
-      "delegated": "65849301096825168458377841",
+      "delegated": "65849301096825168459238129",
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x01aca15766cb615c3b7ca0fc3680cbde8b21934bb2e7b41594b9d046d7412c00",
       "pool": "0x0778707408dc62e14fee3d9bcdce2e281bdfc030e7f39067a48de3d1e97181dc",
-      "delegated": "50070652062681014397388539",
+      "delegated": "49968197818452267351822716",
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
@@ -93,11 +93,11 @@
     {
       "staker": "0x02952d1e0de1de08fbe6a75d9d0e388e3e89d5d9d42d5f85906ec42ea02e35de",
       "pool": "0x0712174ab962df1803ab93de4efc8a9423e825baf29b7067e5e2d24e9fc4e67e",
-      "delegated": "36661772337250992878415966",
+      "delegated": "36661039025974269018078581",
       "own": "1000000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9972183588317107
     },
     {
       "staker": "0x0475a1ba31db59f0eda3b3b260ad3abb30a2a67983cd51d753fdb4adad92a524",
@@ -106,7 +106,7 @@
       "own": "101219340359257303901198",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x077d4b4e7ae321aabd0a5a7322108635fcbd0cd746f9ae217b8ea00363494b65",
@@ -115,16 +115,16 @@
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9916782246879334
+      "liveness": 0.9944367176634215
     },
     {
       "staker": "0x0327478b645a0c6889e995fe22b1298fae420dba24cc42422f0c066763d08dc9",
       "pool": "0x0557b05127c57cd84ad613e3f4f40e92c07ede972c4c253c2dd3d8ac73c873fb",
-      "delegated": "17508311234564391515725758",
+      "delegated": "17508373970077046950343884",
       "own": "22790000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x03f7f4e5a23a712787f0c100f02934c4a88606b7f0c880c2fd43e817e6275d83",
@@ -133,7 +133,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9070735090152566
+      "liveness": 0.9972183588317107
     },
     {
       "staker": "0x0327a835fda4673a83f63d90bc3a16dd5b1645972acd539b3fc2446e73b11170",
@@ -142,7 +142,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x057f253980fd33c375e881bd162d9e2e7bc6a151196a484aa204c74f389b3cf3",
@@ -151,16 +151,16 @@
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x0655ab8f44bdaeab14c4826383a65af75c21cef9b0cabb018519eed7120c93e3",
       "pool": "0x0145465c98832cb5ecba143fa137aa4ed9f1dbd5273c587b9acba6ce90539419",
-      "delegated": "16110873583579112740666802",
+      "delegated": "16114206583579112740666802",
       "own": "21500000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x05b625f0a99bbdb24fbe88cf481e8559e26c0d1d2ac6d957fb77f556857c7543",
@@ -169,7 +169,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x05ff6a0b57ad4a65981ea21e064d0308e8e01d5d23f293a688062d2aa31f940e",
@@ -178,16 +178,16 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x0359e252e663765989b04c266a4daec77662b506ce5f026994cb8ad53628df2a",
       "pool": "0x04e828f5e405368159dd0938c9a2a2256aa30f3cddd7fbbb6b03934ba70bb3f6",
-      "delegated": "16034980000000000000000000",
+      "delegated": "16035106140646747062665510",
       "own": "20050000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9916782246879334
+      "liveness": 0.9944367176634215
     },
     {
       "staker": "0x07d915cdeae00b4460979985a18bcc71597153aaa4d02ca293bfd943c1286316",
@@ -196,7 +196,7 @@
       "own": "20002000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x0329de61cdda3e8ff4e69b57cb21bded4ba026fc13f007344053e59737597bb0",
@@ -205,7 +205,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x041633461e3a1136edc1c31b3c26db2c07e0c179b0036255994bdb01e714d3d4",
@@ -214,7 +214,7 @@
       "own": "20010000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x073eb291861d13aa2584626fb8759acbdad2c513a487254a993d6fd2c6dc3be4",
@@ -223,25 +223,25 @@
       "own": "191000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x0025ba2f802c73e24ae23ed4f43f6b7e9d38b14f8fea947c322d80c809571c54",
       "pool": "0x03cd4b6866c53da161e073efedcd6342d9f95e57f994f7a081ba497a34b68a3b",
-      "delegated": "15268799880146357137261788",
+      "delegated": "15269804220828739646692126",
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x03ee6ce05c901870197b5248e062eddb780f90456ff46ed3c8eba05d0e6538d2",
       "pool": "0x00bde716b768a115e3e73354eb86c37a23e7da40c2dbeaa0897c28377c833a3f",
-      "delegated": "15036734898154302948282433",
+      "delegated": "15036907750806285991196581",
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x0043b2d0a0c549298567fa7b4b992f4fddf9e38f9819b7749cdf885e2b0023dd",
@@ -250,7 +250,7 @@
       "own": "41080000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x0156cf8352b3c55b8a00bc1cb7fa8d157fd6a454a078874abe7e35c0d8f77e69",
@@ -259,7 +259,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x06a1b1ebb671b5e257ec3b039ed72f37578dd63cb9cb06f779f2eb7e1b4ddc21",
@@ -268,7 +268,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x070ff78577847c55027d6defb5f7613714e052e47235fe8e7bac7c0915a8e08f",
@@ -277,7 +277,7 @@
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x015cc95c70120ec985bdd6115232dd5f875bd58820aa4c62b6565d0fe33c3ac4",
@@ -286,16 +286,16 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x068b5f8e8eb23a42ad290800f229f09b1bcc8d43537dd27a127769ffa13b59f1",
       "pool": "0x01c202d2a02866c57d4950a461c1e870ace37a07ebcf2d92c62764f768233692",
-      "delegated": "10450521255654275674611998",
+      "delegated": "10450732281664989169426718",
       "own": "40130000000000000000000",
       "commission": 200,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x069b9d9fc5064a3c9025ff44c58f0088467a730fddc1e26652afeae003e1ec25",
@@ -304,16 +304,16 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9958275382475661
     },
     {
       "staker": "0x072c6aa4f9f84fad52de9e70b1fc97347e20716935801c4df0cce5b171718e4e",
       "pool": "0x04065cc43b4eab960dcee8d8a54f73081e7dcc847d1a1b4c4d133baed6b8f757",
-      "delegated": "7085939890674456145502420",
+      "delegated": "7086596046819461252549992",
       "own": "20630000000000000000000",
       "commission": 495,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x0018b139707cf26a62b7b38b5bd7859dab1b4965f29db4d330534ff38a10a22d",
@@ -322,7 +322,7 @@
       "own": "37851000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x02d86897daadee2dffdb5c5b734ab568fe849808105977e0384f8e5d1a0d33d7",
@@ -331,7 +331,7 @@
       "own": "20001000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x011984bfc315a132677992d8a3da8487bf3ad39842cbc4c3cdfde56d67525fab",
@@ -340,7 +340,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x00e154198809f2ae5e5425888719c74abc3ff133583c7746c64d437c0320b0da",
@@ -349,7 +349,7 @@
       "own": "20100000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9791955617198336
+      "liveness": 0.9819193324061196
     },
     {
       "staker": "0x02db5d9947e213aa9c309f656b8b80592c891d02635c41289748dc0805289753",
@@ -358,7 +358,7 @@
       "own": "341601000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x023d2174be7e064dc31f3f358c850fc1ab3e05ad5b61ea7479e23843250845d0",
@@ -367,7 +367,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9334257975034674
+      "liveness": 0.9582753824756607
     },
     {
       "staker": "0x034cadb95a1e54a258d5a711a7be052ca5a8582cadebf7dfc50d11db8d6b19b5",
@@ -376,25 +376,25 @@
       "own": "20100000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.8585298196948682
+      "liveness": 0.8052851182197497
     },
     {
       "staker": "0x032329f284ebe262e368afba0049ba025ed5999fe1d8da1aa710c9ad5f8c53aa",
       "pool": "0x0234b7780f0d2850d46ad666d7192a1c89feb2d30fca9069d5262565cdcd8b62",
-      "delegated": "3956627084946186989540727",
+      "delegated": "3956721084946186989540727",
       "own": "20000000000000000000001",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.897364771151179
+      "liveness": 0.9026425591098748
     },
     {
       "staker": "0x034e5b8fd71033cac6bf40478736ddac340097ab1f3002a61505fdabe342ac0f",
       "pool": "0x0403bf6a5ec70ee1342a1ef6875ec6c0a3136ecc8ae3016b97a802183764d655",
-      "delegated": "1299629513501784321888282",
+      "delegated": "1299644513501784321888282",
       "own": "20000000000000000000000",
       "commission": 100,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x021a5797cd9e8f74117bfa2771fb7fe0d3eff6bee06de4b52657fcd97234dad2",
@@ -403,7 +403,7 @@
       "own": "30100000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x054fe9375a6b69d5126f54fc447a99ad55bc24b4282f6d9ade977817d780f8dc",
@@ -412,7 +412,7 @@
       "own": "50417000000000000000000",
       "commission": 200,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x05d0eb74795283001ae399656e00a194e6e83479ae7a537f4986ad5bc39f22bc",
@@ -421,7 +421,7 @@
       "own": "20000000000000000000000",
       "commission": 499,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x067f8dc84b5b2213c4ec5a4df990f7324bf025bb819ec2e9b7592e5c82fa4bab",
@@ -430,7 +430,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x05c755ba1828c70314349ec4c4ddaf310e648d5773f9bb6c4eb6ce2369288569",
@@ -439,7 +439,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x03baeda4f84b8a7ff49b534e51cef2d033c19baf9aac552033f25de5f74d216a",
@@ -448,7 +448,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x04ee3fab423424352d4fc7dd1a3bb6d26a34c26f0793e94f89d02a210d961448",
@@ -457,7 +457,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9916782246879334
+      "liveness": 0.9916550764951322
     },
     {
       "staker": "0x07037044bca2a03ac5f317c8193f71dc49fe0aafa9acbcbb8c994d49f18e7cb3",
@@ -466,7 +466,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x03fd204025bf226e71a45f94564c1199b95b80a05c45db3d827e4004c6b30ece",
@@ -475,7 +475,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x0234cbb9f4f867f5e6b71f70d20695a9a18ad34d203d87235a6305843f8b8788",
@@ -484,7 +484,7 @@
       "own": "25000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9916782246879334
+      "liveness": 0.9930458970792768
     },
     {
       "staker": "0x01d83071fef0e55608b3971c80a894285cce7ae11f59d0cc2beb83c68214bb0a",
@@ -493,7 +493,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x03912bf7ee089d66bf3d1e25af6b7458bdb4e4a17dbad357cbcfd544830f79ea",
@@ -502,7 +502,7 @@
       "own": "21368000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x043f05485eafa41da1cd8442069a72a6264dfced0ad1af298fd235d6df91f735",
@@ -511,7 +511,7 @@
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9791955617198336
+      "liveness": 0.9666203059805285
     },
     {
       "staker": "0x03e578ec6757bd366a43c8157dab6fbf6491639173c42ae85f383a479fc90102",
@@ -520,7 +520,7 @@
       "own": "20900000000000000000900",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9875173370319001
+      "liveness": 0.9888734353268428
     },
     {
       "staker": "0x001dbd42a6e91ceca28d1364acc31f9e73c1419b2624ce30874ade81e8324e04",
@@ -529,7 +529,7 @@
       "own": "20000000000000000000000",
       "commission": 900,
       "exiting": false,
-      "liveness": 0.9667128987517337
+      "liveness": 0.9902642559109874
     },
     {
       "staker": "0x0223d82a4ea1c98b163a4c7b9921202613f2b335292216e215a9a03d20fea2b2",
@@ -547,7 +547,7 @@
       "own": "750000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x02958759e22b48cfc703480c74ba9197df26190c78b83e99f25e96148b932160",
@@ -556,7 +556,7 @@
       "own": "20001000000000000000000",
       "commission": 900,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x07cd517c4373c8f6e879b24cefae63cedb3ef7e06f5fef033cde6ab734da441e",
@@ -565,7 +565,7 @@
       "own": "20005000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.7711511789181692
+      "liveness": 0.7719054242002782
     },
     {
       "staker": "0x07a97a7662e7f634c8f1d136cbd1f4d46b4c9551ba5f7df0c32b3d6a07f0f1cd",
@@ -574,7 +574,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x00f7e0e1dbdea73240ab6b4470acee184990dc0ac573f5970f6dbd05ee955f02",
@@ -583,7 +583,7 @@
       "own": "22000000000000000000000",
       "commission": 990,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9972183588317107
     },
     {
       "staker": "0x063b0a2075e06b72891ba62108aff51d302e3cadd867a06fcd776e452c895da1",
@@ -592,16 +592,16 @@
       "own": "20420690000000000000000",
       "commission": 420,
       "exiting": false,
-      "liveness": 0.8307905686546463
+      "liveness": 0.8414464534075105
     },
     {
       "staker": "0x076ffc55e02865335b712858e26eb08557528c72c02a623c03b27f7a6a06d9fd",
       "pool": "0x0566af6ee315b5531592b8dcf260ad26ff8d365879c4eb92e6df7c2557e4485f",
-      "delegated": "591352194098448002433362",
+      "delegated": "591545194098448002433362",
       "own": "55317000000000000000000",
       "commission": 0,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x04c2b0e230aef0c703594d899c142d6aa6e1c9d43bf7032eec4d1bdb3c944aa4",
@@ -610,16 +610,16 @@
       "own": "20000000000000000000000",
       "commission": 499,
       "exiting": false,
-      "liveness": 0.9944521497919556
+      "liveness": 0.9958275382475661
     },
     {
       "staker": "0x074f53494d13a3789e693e6cfca510d80fcc8eff6c09e6e1f406492595b518bc",
       "pool": "0x042b11a3929a2a4f16781fc81a63e6365385c7d101ba9791862da355b811ce6b",
-      "delegated": "427578210086593952788113",
+      "delegated": "424579210086593952641900",
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x03de178f19fba1ad51b8d2c1887127f7d964d86d3befb026438950b84886683c",
@@ -628,7 +628,7 @@
       "own": "115318704531092044490558",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x07e7e6103fa8d6365860ec14d3f14ec9cd9b55b79e5c7bf8dc13a95bf83acaa2",
@@ -637,7 +637,7 @@
       "own": "20000000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x003858ccd8211c5ddb97af0ccd5cf8f00f2093d0d10d712f048d4bf8e3eee1f5",
@@ -646,7 +646,7 @@
       "own": "20000000000000000000000",
       "commission": 800,
       "exiting": false,
-      "liveness": 0.9098474341192788
+      "liveness": 0.9109874826147427
     },
     {
       "staker": "0x036fbd8152dbdafeb77163dd8f8b180473d16d66ef00f9d11799aaaa216c679e",
@@ -655,7 +655,7 @@
       "own": "133008752149737417131188",
       "commission": 900,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x05fc466c785607651c81c416a55ff8ac196fa2673b673770134eb424e1141c7e",
@@ -664,7 +664,7 @@
       "own": "141200000000000000000000",
       "commission": 300,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x0744c4e52110f5c463d1997a5989a73ce97087628182a126ccaaabc65e526249",
@@ -673,7 +673,7 @@
       "own": "20001000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x0452561f31ed545b7da5c172fad93ed34166d581ab15aa646adb4261a4ceb1b7",
@@ -682,16 +682,16 @@
       "own": "55040000000000000000000",
       "commission": 99,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 1
     },
     {
       "staker": "0x05f40ebeb3a8085bcbc15fbc3aa50d9da10976121fca4e605a708ccbc4934917",
       "pool": "0x049835dfe93f396b2016ef65d5f76ea45c904702ba4905bed5d77fabc30a6b01",
-      "delegated": "88450000000000000000000",
+      "delegated": "89500000000000000000000",
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x0134c52e3cdc4e581b14e79c3ef93becf778fa400309613a85e8d4c64c0265af",
@@ -714,11 +714,11 @@
     {
       "staker": "0x012ae285a6692f2ac00811aa75e8a3c8d94367cba22e22e581e2b51e3bde5103",
       "pool": "0x060256ea04efc90fd8badeb4e4c27c420b753e802607ea47034dac8e3dc81ed0",
-      "delegated": "43377690000000000000000",
+      "delegated": "42577690000000000000000",
       "own": "30300000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9944521497919556
+      "liveness": 0.9972183588317107
     },
     {
       "staker": "0x02d3231a0661e52f4326e1a5d40dd6e05396bf994535662fb1e1cf746c14d082",
@@ -736,7 +736,7 @@
       "own": "28500000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9653259361997226
+      "liveness": 0.9666203059805285
     },
     {
       "staker": "0x07e6980efc0ed4381f23c3cb54a0cc14b030b1e38f6b01ad736f74c61f36fddd",
@@ -745,7 +745,7 @@
       "own": "20020000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x0522d45e8d7a57c5d7d68fbc6fab0ad86b60102041f222cefb2a7140d47e4a28",
@@ -763,7 +763,16 @@
       "own": "20800000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9972183588317107
+    },
+    {
+      "staker": "0x06ea47d7af652f74775a3bee758860a7e08aa99131ffe705cdb2f02c65d75ebe",
+      "pool": "0x0043c2503a985a765a6fb160505fd228b6bbc642741ad911cf1236d8e2efa941",
+      "delegated": "0",
+      "own": "49800000000000000000343",
+      "commission": 489,
+      "exiting": false,
+      "liveness": 0.8706536856745479
     },
     {
       "staker": "0x01eb3ea6a3c0ad3c2503a349cd8acca19ed34fb006045a1518eca93910bea5c2",
@@ -772,16 +781,7 @@
       "own": "20100000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9306518723994452
-    },
-    {
-      "staker": "0x06ea47d7af652f74775a3bee758860a7e08aa99131ffe705cdb2f02c65d75ebe",
-      "pool": "0x0043c2503a985a765a6fb160505fd228b6bbc642741ad911cf1236d8e2efa941",
-      "delegated": "0",
-      "own": "43000000000000000000343",
-      "commission": 489,
-      "exiting": false,
-      "liveness": 0.9778085991678225
+      "liveness": 0.8344923504867872
     },
     {
       "staker": "0x068e55c8c9b8c0d64ad20e8b08a421c1037b084c6c7339b25e602c86a09c6ce6",
@@ -790,7 +790,7 @@
       "own": "20000000000000000000000",
       "commission": 800,
       "exiting": false,
-      "liveness": 0.8626907073509015
+      "liveness": 0.9193324061196105
     },
     {
       "staker": "0x016cacb599999b339988695c2721c65186ccc41529fb12a7b7a9251c163dc590",
@@ -799,7 +799,7 @@
       "own": "20050000000000000000000",
       "commission": 900,
       "exiting": false,
-      "liveness": 0.986130374479889
+      "liveness": 0.980528511821975
     },
     {
       "staker": "0x05012a0911c6557f3f9f250b7b477681b79eb1e8af78cd02ed6d6092bb92f505",
@@ -817,7 +817,7 @@
       "own": "34900000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9972183588317107
     },
     {
       "staker": "0x0551a33db7f01ab71d8b272a33260629893b7e3d602267cd0a06b91017a1079a",
@@ -835,7 +835,7 @@
       "own": "20100000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9972183588317107
     },
     {
       "staker": "0x04c9bd490305796b88852d6f57862f9eda26c8af30c240cc68e9cfb785e79525",
@@ -849,7 +849,7 @@
     {
       "staker": "0x002843700bd4bc546d05baa55d055572bf2beea8ebefbdb9be763f83638fc294",
       "pool": "0x0116de2f76b9dfdff9791d7d34570772b19968b4d927d4caa28673b71d69ea58",
-      "delegated": "16897495028500002097224",
+      "delegated": "16812495028500002097224",
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
@@ -901,13 +901,22 @@
       "liveness": 0
     },
     {
+      "staker": "0x07334d1737505b1e6373929446079c46b9ca9cf1f1e5e312f9b9b242424f72bf",
+      "pool": "0x0039c258e8c57a774dcc8dac6da519ee01b16bded864d27f44fbe88bfed944e7",
+      "delegated": "8465000000000000000000",
+      "own": "20000000000000000000000",
+      "commission": 500,
+      "exiting": false,
+      "liveness": 0.9833101529902643
+    },
+    {
       "staker": "0x0786e60c09a183406dce74b279a3010ad2e20fb3d3b831ecd5a2d94a0f7abd0d",
       "pool": "0x04047db6170453f3af3ab939e949980ee5861f78f992bcf55ba78bd67bc7388f",
       "delegated": "7518000000000000000000",
       "own": "20100000000000000000000",
       "commission": 1500,
       "exiting": false,
-      "liveness": 0.9958391123439667
+      "liveness": 0.9972183588317107
     },
     {
       "staker": "0x052e77b9ad9e736efa1e7444227b9a06ea0aae7fb0de5e85c63145dc3b86e081",
@@ -916,16 +925,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.40499306518723993
-    },
-    {
-      "staker": "0x07334d1737505b1e6373929446079c46b9ca9cf1f1e5e312f9b9b242424f72bf",
-      "pool": "0x0039c258e8c57a774dcc8dac6da519ee01b16bded864d27f44fbe88bfed944e7",
-      "delegated": "6465000000000000000000",
-      "own": "20000000000000000000000",
-      "commission": 500,
-      "exiting": false,
-      "liveness": 0.9805825242718447
+      "liveness": 0.4047287899860918
     },
     {
       "staker": "0x0749c29eddd24613c320b57cf9299a2694934e5e3fabce987df1784231edba71",
@@ -934,7 +934,16 @@
       "own": "25000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.5686546463245492
+      "liveness": 0.5702364394993046
+    },
+    {
+      "staker": "0x022e0717fbab77c5326c1d4bddebde52b75b24473661d831a24e10205012906b",
+      "pool": "0x06dc55b6ce06ed79af19394590ba72065381e6c8f193398101f300d18e38c433",
+      "delegated": "0",
+      "own": "24800000000000000000000",
+      "commission": 1000,
+      "exiting": false,
+      "liveness": 0.10152990264255911
     },
     {
       "staker": "0x00edd59ca1932462718c81ef4d7f463fed50e29f8a11b24d7cb5d8373923b786",
@@ -952,7 +961,7 @@
       "own": "20000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.9930651872399445
+      "liveness": 0.9944367176634215
     },
     {
       "staker": "0x06fa26c205d3dc788586652435cae77ce42e44fa01c97e24eee7617217322d25",
@@ -961,7 +970,7 @@
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x02ba7cc100c1428c6dc1e59d43e184c73c8b62641ad2e7c597392dbe2dde77ac",
@@ -970,16 +979,16 @@
       "own": "21000000000000000000000",
       "commission": 1000,
       "exiting": false,
-      "liveness": 0.012482662968099861
+      "liveness": 0
     },
     {
       "staker": "0x03d08c023aa3224427b6e91c8fd1b0695140b1dd5c4e69fd4e733dc6a98ea52c",
       "pool": "0x00d529182da8b013bfa46d8ec65a9124fbd570f882852e5c770f2aa437ff478a",
-      "delegated": "1972409722154480312199",
+      "delegated": "1995898115154480312199",
       "own": "20000000000000000000000",
       "commission": 100,
       "exiting": false,
-      "liveness": 0.9986130374479889
+      "liveness": 0.9986091794158554
     },
     {
       "staker": "0x060b86bbcc85ea9ef0f6bb4bd7eaaf3bd4c917ee304d28470b94c8aa4d0910b1",
@@ -1096,7 +1105,7 @@
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.9972260748959778
+      "liveness": 1
     },
     {
       "staker": "0x0475289e9b3d5c45c4906d918451e5d32331a7bca20de3ce643f50b628f67d4d",
@@ -1132,7 +1141,7 @@
       "own": "20000000000000000000000",
       "commission": 500,
       "exiting": false,
-      "liveness": 0.8280166435506241
+      "liveness": 0.8511821974965229
     },
     {
       "staker": "0x063b85d9468c7cf2257da834c9bddc6394cb7808a1742f089f2412f13df36dac",

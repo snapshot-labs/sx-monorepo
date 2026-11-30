@@ -89,7 +89,7 @@ each Starknet network side by side, like `networks/starknet/metadata.ts`.
 
 | Network | Registry | Notes |
 | --- | --- | --- |
-| Mainnet (`sn`) | not deployed | Set `registry` in `config.ts` once SNF publishes the address |
+| Mainnet (`sn`) | `0x07f82fa2624849d26e8a0a7a4eccaf70d611010aaa3dc76d434f5e55de5c2566` | `staked-strk-vote-delegation@0b873d5` built with Scarb 2.22.0 (mainnet only accepts Sierra 1.10.0), class `0x07ed9dc1…ae3c61` |
 | Sepolia (`sn-sep`) | `0x07c1db3e8a9137063d364c84c2175d323ed75b1a7e4fd457cca81aa99ecec55f` | `staked-strk-vote-delegation@e788c48`, class `0x053c2a87…01d81c` |
 
 ## Validator list
