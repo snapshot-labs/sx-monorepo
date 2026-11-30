@@ -167,6 +167,7 @@ onMounted(() => {
               <button
                 class="text-skin-text"
                 :title="`Delete ${itemName.toLowerCase()}`"
+                :aria-label="`Delete ${itemName.toLowerCase()} ${index + 1}`"
                 @click="deleteItem(index)"
               >
                 <IH-trash />
@@ -196,6 +197,7 @@ onMounted(() => {
               <button
                 class="shrink-0 text-skin-text"
                 :title="`Delete ${itemName.toLowerCase()}`"
+                :aria-label="`Delete ${itemName.toLowerCase()} ${index + 1}`"
                 @click="deleteItem(index)"
               >
                 <IH-trash />

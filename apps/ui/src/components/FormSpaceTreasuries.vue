@@ -117,12 +117,20 @@ function deleteTreasury(index: number) {
         </div>
         <div class="flex gap-2">
           <UiTooltip title="Edit treasury">
-            <UiButton uniform @click="editTreasury(i)">
+            <UiButton
+              uniform
+              :aria-label="`Edit ${treasury.name || shorten(treasury.address)}`"
+              @click="editTreasury(i)"
+            >
               <IH-pencil />
             </UiButton>
           </UiTooltip>
           <UiTooltip title="Delete treasury">
-            <UiButton uniform @click="deleteTreasury(i)">
+            <UiButton
+              uniform
+              :aria-label="`Delete ${treasury.name || shorten(treasury.address)}`"
+              @click="deleteTreasury(i)"
+            >
               <IH-trash />
             </UiButton>
           </UiTooltip>
