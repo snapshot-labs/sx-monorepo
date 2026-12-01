@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isValidDelegation } from '@/helpers/delegation';
+import { toDefaultRouteName } from '@/helpers/organizations';
 import {
   _vp,
   autoLinkText,
@@ -17,9 +18,11 @@ const props = defineProps<{ space: Space }>();
 
 const route = useRoute();
 
-// The selected tab: org pages name these routes org-… instead of space-…
-// (see helpers/organizations/router.ts)
-const activeTab = computed(() => String(route.name).replace(/^org-/, 'space-'));
+// The selected tab: org pages and custom routes name these routes
+// org-… or space-offchain-…
+const activeTab = computed(() =>
+  toDefaultRouteName(String(route.name), 'user')
+);
 const usersStore = useUsersStore();
 const { isWhiteLabel } = useWhiteLabel();
 const { organization } = useOrganization();

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DOCS_URL, FLAGS } from '@/helpers/constants';
 import { loadSingleTopic, TopicWithPosts } from '@/helpers/discourse';
+import { toDefaultRouteName } from '@/helpers/organizations';
 import { getFormattedVotingPower, sanitizeUrl } from '@/helpers/utils';
 import { useProposalQuery } from '@/queries/proposals';
 import { useProposalVotingPowerQuery } from '@/queries/votingPower';
@@ -37,9 +38,11 @@ const { data: proposal, isPending } = useProposalQuery(
 
 const router = useRouter();
 
-// The selected tab: org pages name these routes org-… instead of space-…
-// (see helpers/organizations/router.ts)
-const activeTab = computed(() => String(route.name).replace(/^org-/, 'space-'));
+// The selected tab: org pages and custom routes name these routes
+// org-… or space-offchain-…
+const activeTab = computed(() =>
+  toDefaultRouteName(String(route.name), 'proposal')
+);
 
 const {
   data: votingPower,
