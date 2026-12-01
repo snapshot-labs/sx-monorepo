@@ -16,6 +16,10 @@ import { Space, UserActivity } from '@/types';
 const props = defineProps<{ space: Space }>();
 
 const route = useRoute();
+
+// The selected tab: org pages name these routes org-… instead of space-…
+// (see helpers/organizations/router.ts)
+const activeTab = computed(() => String(route.name).replace(/^org-/, 'space-'));
 const usersStore = useUsersStore();
 const { isWhiteLabel } = useWhiteLabel();
 const { organization } = useOrganization();
@@ -269,20 +273,25 @@ watch(
       with-buttons
       gradient="xxl"
     >
-      <div class="flex px-4 space-x-3 bg-skin-bg border-b min-w-max">
-        <AppLink
+      <UiTabs
+        :model-value="activeTab"
+        aria-label="Profile"
+        class="flex px-4 space-x-3 bg-skin-bg border-b min-w-max"
+      >
+        <UiTab
           v-for="(item, i) in navigation"
           :key="i"
-          v-slot="{ isExactActive }"
+          v-slot="{ selected }"
+          :value="item.route"
           :to="{ name: item.route, params: { user: rawUserId } }"
         >
           <UiLabel
-            :is-active="isExactActive"
+            :is-active="selected"
             :text="item.label"
             :count="item.count"
           />
-        </AppLink>
-      </div>
+        </UiTab>
+      </UiTabs>
     </UiScrollerHorizontal>
     <router-view :user="user" :space="space" />
     <teleport to="#modal">
