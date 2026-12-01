@@ -14,7 +14,11 @@ describe('StarknetSig', () => {
     '0x7d2f37b75a5e779f7da01c22acee1b66c39e8ba470ee5448f05e1462afcedb4';
   const privateKey = '0xcd613e30d8f16adf91b7584a2265b1f5';
 
-  const account = new Account(starkProvider, address, privateKey);
+  const account = new Account({
+    provider: starkProvider,
+    address,
+    signer: privateKey
+  });
 
   const client = new StarknetSig({
     starkProvider,
@@ -100,5 +104,19 @@ describe('StarknetSig', () => {
     });
 
     expect(envelope).toMatchSnapshot();
+  });
+
+  it('should return the relayer result, and throw when it fails', async () => {
+    const result = { transaction_hash: '0x1' };
+    const error = { code: 500, data: {} };
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ result }))
+      .mockResolvedValueOnce(Response.json({ error }, { status: 500 }));
+
+    await expect(client.send({} as any)).resolves.toEqual(result);
+    await expect(client.send({} as any)).rejects.toMatchObject({
+      message: 'Relayer failed to send the transaction',
+      cause: error
+    });
   });
 });

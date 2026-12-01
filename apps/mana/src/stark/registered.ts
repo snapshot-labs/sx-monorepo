@@ -40,7 +40,7 @@ async function processTransaction(transaction: Transaction) {
   );
 
   const { provider, getAccount, client } = getClient(transaction.network);
-  const value = await provider.getStorageAt(
+  const { value } = await provider.getStorageAt(
     transaction.data.authenticator,
     storageAddress
   );

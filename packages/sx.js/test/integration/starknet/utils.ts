@@ -508,20 +508,23 @@ async function setupL1ExecutionStrategy(
   };
 }
 
-async function postDevnet(path: string, body: Record<string, any>) {
-  const res = await fetch(`http://127.0.0.1:5050/${path}`, {
+async function postDevnet(method: string, params: Record<string, any>) {
+  const res = await fetch('http://127.0.0.1:5050/rpc', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify(body)
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
   });
 
-  return res.json();
+  const { result, error } = await res.json();
+  if (error) throw new Error(`${method} failed: ${error.message}`);
+
+  return result;
 }
 
 function mint(address: string, amount: number, unit: 'FRI' | 'WEI') {
-  return postDevnet('mint', {
+  return postDevnet('devnet_mint', {
     address,
     amount,
     unit
@@ -529,24 +532,24 @@ function mint(address: string, amount: number, unit: 'FRI' | 'WEI') {
 }
 
 export function setTime(time: number) {
-  return postDevnet('set_time', {
+  return postDevnet('devnet_setTime', {
     time
   });
 }
 
 export function increaseTime(timeIncrease: number) {
-  return postDevnet('increase_time', {
+  return postDevnet('devnet_increaseTime', {
     time: timeIncrease
   });
 }
 
 function loadL1MessagingContract(networkUrl: string, address: string) {
-  return postDevnet('postman/load_l1_messaging_contract', {
+  return postDevnet('devnet_postmanLoad', {
     network_url: networkUrl,
-    address
+    messaging_contract_address: address
   });
 }
 
 export function flush() {
-  return postDevnet('postman/flush', {});
+  return postDevnet('devnet_postmanFlush', {});
 }

@@ -1,7 +1,9 @@
 import { WalletAccount } from 'starknet';
 import { InjectedConnector } from 'starknetkit/injected';
 
-type BrambleWallet = ConstructorParameters<typeof WalletAccount>[1] & {
+type BrambleWallet = ConstructorParameters<
+  typeof WalletAccount
+>[0]['walletProvider'] & {
   icon: string;
   enable: () => Promise<[string, ...string[]]>;
   isPreauthorized: () => Promise<boolean>;
@@ -52,9 +54,13 @@ export default class BrambleConnector extends InjectedConnector {
     const [address] = await wallet.enable();
     // The injected wallet is frozen, so inherit from it to add the account.
     // The app only uses its address, execute and signMessage, which all go
-    // through the wallet, so it needs no RPC node (`default` mutes the log).
+    // through the wallet, so it needs no RPC node.
     this.#wallet = Object.assign(Object.create(wallet), {
-      account: new WalletAccount({ default: true }, wallet, address)
+      account: new WalletAccount({
+        provider: {},
+        walletProvider: wallet,
+        address
+      })
     });
 
     return { account: address };

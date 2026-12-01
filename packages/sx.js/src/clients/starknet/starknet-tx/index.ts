@@ -7,7 +7,6 @@ import SpaceAbi from './abis/Space.json';
 import { getAuthenticator } from '../../../authenticators/starknet';
 import { predictCloneAddress } from '../../../utils/address';
 import { hexPadLeft } from '../../../utils/encoding';
-import { estimateStarknetFee } from '../../../utils/fees';
 import { getStrategiesWithParams } from '../../../utils/strategies';
 import L1AvatarExecutionStrategyFactoryAbi from '../l1-executor/abis/L1AvatarExecutionStrategyFactory.json';
 import {
@@ -225,10 +224,7 @@ export class StarknetTx {
 
     const calls = [call];
 
-    const maxFee = opts?.nonce
-      ? await estimateStarknetFee(account, this.config.networkConfig, calls)
-      : undefined;
-    return account.execute(calls, { ...opts, maxFee });
+    return account.execute(calls, opts);
   }
 
   async updateProposal(
@@ -256,10 +252,7 @@ export class StarknetTx {
       metadataUri: envelope.data.metadataUri
     });
 
-    const maxFee = opts?.nonce
-      ? await estimateStarknetFee(account, this.config.networkConfig, call)
-      : undefined;
-    return account.execute(call, { ...opts, maxFee });
+    return account.execute(call, opts);
   }
 
   async vote(account: Account, envelope: Envelope<Vote>, opts?: Opts) {
@@ -289,10 +282,7 @@ export class StarknetTx {
       metadataUri: envelope.data.metadataUri
     });
 
-    const maxFee = opts?.nonce
-      ? await estimateStarknetFee(account, this.config.networkConfig, call)
-      : undefined;
-    return account.execute(call, { ...opts, maxFee });
+    return account.execute(call, opts);
   }
 
   async execute(
@@ -318,10 +308,7 @@ export class StarknetTx {
       ])
     };
 
-    const maxFee = opts?.nonce
-      ? await estimateStarknetFee(signer, this.config.networkConfig, call)
-      : undefined;
-    return signer.execute(call, { ...opts, maxFee });
+    return signer.execute(call, opts);
   }
 
   async updateSettings({
