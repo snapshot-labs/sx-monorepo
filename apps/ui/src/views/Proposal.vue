@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DOCS_URL, FLAGS } from '@/helpers/constants';
 import { loadSingleTopic, TopicWithPosts } from '@/helpers/discourse';
+import { toDefaultRouteName } from '@/helpers/organizations';
 import { getFormattedVotingPower, sanitizeUrl } from '@/helpers/utils';
 import { useProposalQuery } from '@/queries/proposals';
 import { useProposalVotingPowerQuery } from '@/queries/votingPower';
@@ -38,6 +39,12 @@ const { data: proposal, isPending } = useProposalQuery(
 );
 
 const router = useRouter();
+
+// The selected tab: org pages and custom routes name these routes
+// org-… or space-offchain-…
+const activeTab = computed(() =>
+  toDefaultRouteName(String(route.name), 'proposal')
+);
 
 const {
   data: votingPower,
@@ -179,7 +186,7 @@ const votingPowerButtonId = useId();
           data-testid="proposal-tabs"
         >
           <UiTabs
-            :model-value="String(route.name)"
+            :model-value="activeTab"
             aria-label="Proposal"
             class="flex px-4 bg-skin-bg border-b space-x-3 min-w-max"
           >

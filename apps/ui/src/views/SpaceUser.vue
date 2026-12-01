@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isValidDelegation } from '@/helpers/delegation';
+import { toDefaultRouteName } from '@/helpers/organizations';
 import {
   _vp,
   autoLinkText,
@@ -16,6 +17,12 @@ import { Space, UserActivity } from '@/types';
 const props = defineProps<{ space: Space }>();
 
 const route = useRoute();
+
+// The selected tab: org pages and custom routes name these routes
+// org-… or space-offchain-…
+const activeTab = computed(() =>
+  toDefaultRouteName(String(route.name), 'user')
+);
 const usersStore = useUsersStore();
 const { isWhiteLabel } = useWhiteLabel();
 const { organization } = useOrganization();
@@ -270,7 +277,7 @@ watch(
       gradient="xxl"
     >
       <UiTabs
-        :model-value="String(route.name)"
+        :model-value="activeTab"
         aria-label="Profile"
         class="flex px-4 space-x-3 bg-skin-bg border-b min-w-max"
       >
