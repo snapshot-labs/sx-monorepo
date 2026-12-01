@@ -23,6 +23,17 @@ function toCustomRouteName(routeName: string, routePath: string): string {
   return [namespace, routePath, ...rest].join('-');
 }
 
+/**
+ * The default route name for a route of an org page or of a custom route, from
+ * `segment` on: org-proposal-votes and space-offchain-proposal-votes give
+ * space-proposal-votes for "proposal"
+ */
+export function toDefaultRouteName(routeName: string, segment: string): string {
+  const start = routeName.lastIndexOf(`${segment}-`);
+
+  return start === -1 ? routeName : `space-${routeName.slice(start)}`;
+}
+
 function toCustomRoute(
   route: NamedRoute,
   spaceRoute: SpaceRoute

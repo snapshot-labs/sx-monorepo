@@ -9,7 +9,8 @@ import {
 import {
   createCustomRoutes,
   onOrgNavigate,
-  resolveOrgLocation
+  resolveOrgLocation,
+  toDefaultRouteName
 } from '@/helpers/organizations/router';
 
 vi.mock('@/helpers/organizations/config', async importOriginal => ({
@@ -340,5 +341,20 @@ describe('organizations/router', () => {
 
       expect(result).toBeUndefined();
     });
+  });
+});
+
+describe('toDefaultRouteName', () => {
+  it.each([
+    ['space-proposal-votes', 'proposal', 'space-proposal-votes'],
+    ['org-proposal-overview', 'proposal', 'space-proposal-overview'],
+    ['space-offchain-proposal-votes', 'proposal', 'space-proposal-votes'],
+    ['space-onchain-proposal-overview', 'proposal', 'space-proposal-overview'],
+    ['org-signals-proposal-execution', 'proposal', 'space-proposal-execution'],
+    ['org-user-statement', 'user', 'space-user-statement'],
+    ['space-user-votes', 'user', 'space-user-votes'],
+    ['space-overview', 'proposal', 'space-overview']
+  ])('%s gives %s tab %s', (routeName, segment, expected) => {
+    expect(toDefaultRouteName(routeName, segment)).toBe(expected);
   });
 });
