@@ -80,7 +80,7 @@
     "qrcode": "^1.5.4",
     "remarkable": "^2.0.1",
     "remove-markdown": "^0.5.2",
-    "starknet": "7.6.4",
+    "starknet": "10.8.0",
     "stream-browserify": "^3.0.0",
     "turndown": "^7.2.0",
     "util": "^0.12.5",

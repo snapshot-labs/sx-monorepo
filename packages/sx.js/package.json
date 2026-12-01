@@ -52,7 +52,7 @@
     "@shutter-network/shutter-crypto": "1.0.1",
     "bn.js": "^5.2.1",
     "randombytes": "^2.1.0",
-    "starknet": "7.6.4"
+    "starknet": "10.8.0"
   },
   "devDependencies": {
     "@types/bn.js": "^5.1.1",

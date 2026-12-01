@@ -101,7 +101,7 @@ export function createAccountProxy(chainId: string, provider: RpcProvider) {
       const { address, privateKey, starkKeyPubAX } =
         generateSpaceStarknetWallet(networkId, normalizedSpaceAddress);
 
-      const account = new Account(provider, address, privateKey);
+      const account = new Account({ provider, address, signer: privateKey });
       const nonceManager = new NonceManager(account);
 
       const deployAccount = async () => {

@@ -14,7 +14,8 @@ export function rpcError(res: Response, code: number, e: unknown, id: number) {
     error: {
       code,
       message: 'unauthorized',
-      data: e
+      // Errors serialize to {} otherwise, which hides why a relay failed
+      data: e instanceof Error ? { ...e, message: e.message } : e
     },
     id
   });

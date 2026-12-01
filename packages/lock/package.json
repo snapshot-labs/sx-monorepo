@@ -39,7 +39,7 @@
     "@safe-global/safe-apps-provider": "^0.18.6",
     "@safe-global/safe-apps-sdk": "^9.1.0",
     "events": "^3.3.0",
-    "starknet": "7.6.4",
+    "starknet": "10.8.0",
     "starknetkit": "^1.1.9",
     "thirdweb": "^5.88.6"
   },

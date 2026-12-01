@@ -2,7 +2,6 @@ import { Account, CairoOption, CairoOptionVariant, CallData } from 'starknet';
 import StrategyAbi from './abis/Strategy.json';
 import StrategyLegacy from './abis/StrategyLegacy.json';
 import { NetworkConfig } from '../../../types';
-import { estimateStarknetFee } from '../../../utils/fees';
 
 type ProofElement = {
   index: number;
@@ -62,9 +61,6 @@ export class HerodotusController {
       })
     };
 
-    const maxFee = opts?.nonce
-      ? await estimateStarknetFee(signer, this.networkConfig, call)
-      : undefined;
-    return signer.execute(call, { ...opts, maxFee });
+    return signer.execute(call, opts);
   }
 }

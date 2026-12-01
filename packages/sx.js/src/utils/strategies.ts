@@ -27,7 +27,7 @@ export async function getStrategies(
 
   return data.strategies.map((v, i) => ({
     index: v.index,
-    address: addresses[i] as string
+    address: addresses[i]!.value
   }));
 }
 
