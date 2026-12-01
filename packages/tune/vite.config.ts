@@ -24,6 +24,7 @@ export default defineConfig({
     }),
     AutoImport({
       imports: ['vue', '@vueuse/core'],
+      dirs: ['./src/composables'],
       eslintrc: {
         enabled: true,
         filepath: resolve(__dirname, '.eslintrc-auto-import.json')
