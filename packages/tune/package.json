@@ -9,6 +9,7 @@
       "import": "./dist/index.js"
     },
     "./style": "./dist/index.css",
+    "./forms": "./src/styles/forms.scss",
     "./tailwind-preset": "./tailwind.config.ts",
     "./resolver": {
       "types": "./dist/src/resolver.d.ts",
