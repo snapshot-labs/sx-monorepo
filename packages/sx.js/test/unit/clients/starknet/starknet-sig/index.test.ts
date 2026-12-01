@@ -106,12 +106,14 @@ describe('StarknetSig', () => {
     expect(envelope).toMatchSnapshot();
   });
 
-  it('should throw when the relayer fails to send', async () => {
-    const error = { code: 500, data: { message: 'Invalid signature' } };
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      Response.json({ error }, { status: 500 })
-    );
+  it('should return the relayer result, and throw when it fails', async () => {
+    const result = { transaction_hash: '0x1' };
+    const error = { code: 500, data: {} };
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ result }))
+      .mockResolvedValueOnce(Response.json({ error }, { status: 500 }));
 
+    await expect(client.send({} as any)).resolves.toEqual(result);
     await expect(client.send({} as any)).rejects.toMatchObject({
       message: 'Relayer failed to send the transaction',
       cause: error
