@@ -27,7 +27,6 @@ const align = ref(props.placement);
 // the trigger's other edge when it overflows less there. UI SDK only slides
 // it inside. Runs when the menu mounts, before it is first painted
 watch(itemsEl, el => {
-  align.value = props.placement;
   const trigger = rootEl.value?.firstElementChild?.getBoundingClientRect();
   if (!el || !trigger) return;
   const overflow = {
@@ -35,12 +34,9 @@ watch(itemsEl, el => {
     end: el.offsetWidth - trigger.right
   };
   const other = props.placement === 'end' ? 'start' : 'end';
-  if (
-    overflow[props.placement] > 0 &&
-    overflow[other] < overflow[props.placement]
-  ) {
-    align.value = other;
-  }
+  const isOtherBetter =
+    overflow[props.placement] > Math.max(0, overflow[other]);
+  align.value = isOtherBetter ? other : props.placement;
 });
 </script>
 
