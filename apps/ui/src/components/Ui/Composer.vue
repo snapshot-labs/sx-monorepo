@@ -15,7 +15,7 @@ defineProps<{
 }>();
 
 const previewEnabled = ref(false);
-const editorType = ref<EditorType>(lsGet('editor') ?? DEFAULT_EDITOR);
+const editorType = ref<EditorType>(lsGet('editor', DEFAULT_EDITOR));
 
 function toggleEditor() {
   editorType.value = editorType.value === 'visual' ? 'markdown' : 'visual';
