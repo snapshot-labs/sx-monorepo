@@ -7,8 +7,6 @@ import {
 } from '@ui-sdk/vue/tooltip';
 import { Comment, h, mergeProps } from 'vue';
 import type { FunctionalComponent, VNode } from 'vue';
-import SlotRoot from '../../helpers/SlotRoot';
-import { omit } from '../../helpers/utils';
 import Button from './Button.vue';
 
 defineOptions({ inheritAttrs: false });
@@ -29,16 +27,14 @@ const container = document.body;
 const el = shallowRef<HTMLElement | null>(null);
 defineExpose({ el });
 
-// On a single button, the button itself triggers it: agents then see one
-// control, and a screen reader hears the title as the icon button's name.
-// Not on a link (`to`), which isn't a button
+// The single button the tooltip wraps, if any. Not a link (`to`), which
+// isn't a button
 function soleButton(nodes: VNode[] = []) {
   const [node, ...others] = nodes.filter(node => node.type !== Comment);
   if (others.length || node?.props?.to) return;
   return node?.type === Button || node?.type === 'button' ? node : undefined;
 }
 
-// Some browsers don't hover a disabled button, so the wrapper triggers then
 function isEnabled(button: VNode) {
   const isSet = (value: unknown) => value != null && value !== false;
   return !isSet(button.props?.disabled) && !isSet(button.props?.loading);
@@ -74,29 +70,18 @@ function markAsImage(node: HTMLElement) {
   else node.removeAttribute('role');
 }
 
-// The same elements whether the button is enabled or not, so it keeps focus
+// The wrapper is the trigger, like tippy's, so layouts don't change
 const attrs = useAttrs();
 const Trigger: FunctionalComponent<{
   triggerProps: Record<string, unknown>;
 }> = ({ triggerProps }, { slots }) => {
-  const nodes = slots.default?.() ?? [];
-  const button = soleButton(nodes);
-  const wrapper = { ...attrs, class: ['inline-block relative', attrs.class] };
-  if (button && isEnabled(button)) {
-    const onButton = omit(triggerProps, ['type']);
-    return h(
-      'div',
-      wrapper,
-      h(SlotRoot, onButton, () => nodes)
-    );
-  }
   partRef = triggerProps.ref;
-  const onWrapper = mergeProps(wrapper, triggerProps, {
-    type: undefined,
-    ref: setTrigger,
-    'aria-label': button ? undefined : props.title || undefined
-  });
-  return h('div', onWrapper, button ? h(SlotRoot, null, () => nodes) : nodes);
+  const wrapper = mergeProps(
+    { ...attrs, class: ['inline-block relative', attrs.class] },
+    triggerProps,
+    { type: undefined, ref: setTrigger, 'aria-label': props.title || undefined }
+  );
+  return h('div', wrapper, slots.default?.());
 };
 Trigger.props = ['triggerProps'];
 Trigger.inheritAttrs = false;
@@ -114,11 +99,13 @@ Trigger.inheritAttrs = false;
         <Trigger :trigger-props="triggerProps"><slot /></Trigger>
       </template>
     </TooltipTrigger>
+    <!-- Click-through like tippy: a tooltip over a list row must not take
+    the row's click, nor stay open under the pointer -->
     <TooltipContent
       :side="placement"
       :side-offset="10"
       :collision-padding="5"
-      class="bg-skin-border text-skin-link px-[14px] py-2 w-max max-w-[min(350px,calc(100vw-10px))] rounded text-[17px] leading-5 break-words"
+      class="bg-skin-border text-skin-link px-[14px] py-2 w-max max-w-[min(350px,calc(100vw-10px))] rounded text-[17px] leading-5 break-words pointer-events-none"
     >
       <TooltipArrow class="tune-tooltip-arrow" />
       {{ title }}

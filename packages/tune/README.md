@@ -14,7 +14,7 @@ yarn add @snapshot-labs/tune
 
 ### 1. Plugin
 
-Register the Vue plugin with its options:
+Register the Vue plugin (sets up the app's link component):
 
 ```ts
 import { createTune } from '@snapshot-labs/tune';
