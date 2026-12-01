@@ -13,14 +13,14 @@ defineProps<{
 const emit = defineEmits<{ click: [] }>();
 
 const { linkComponent = 'button' } = inject(TUNE_OPTIONS_KEY, {});
-// The item's click handler goes on the element as a native listener: a link
-// component that declares its own `click` emit (like AppLink) would otherwise
-// call it without the event
 </script>
 
 <template>
   <MenuItem :disabled="disabled" @select="emit('click')">
     <template #render="{ props }">
+      <!-- The item's click handler goes on the element as a native listener: a
+      link component that declares its own `click` emit (like AppLink) would
+      otherwise call it without the event -->
       <component
         :is="linkComponent"
         v-bind="omit(props, ['onClick'])"

@@ -85,8 +85,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     env:
-      STARKNET_DEVNET_VERSION: 0.4.2
-      STARKNET_DEVNET_SHA256: 26ae7d7940080eb41bd90ab9781b9f741f2f6d31861da9645556b2894eb95f86
+      STARKNET_DEVNET_VERSION: 0.12.0
+      STARKNET_DEVNET_SHA256: 4d48daa0b48054d74ed48e69f4983d36f9df11ce9e3735158c35d3ffed8d99fd
     steps:
       - *checkout
       - *setup-node

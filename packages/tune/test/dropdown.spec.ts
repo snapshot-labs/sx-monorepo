@@ -72,3 +72,21 @@ test('dropdown items work with a link component that emits click', async ({
   await expect(page.getByRole('menuitem')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+// Like Float's flip: an end-aligned menu wider than its trigger would cross
+// the screen's left edge, so it lines up with the trigger's left edge instead
+test('a menu that would cross the screen edge flips its alignment', async ({
+  page
+}) => {
+  await page.goto('/iframe.html?id=ui-selectdropdown--default&viewMode=story');
+  await page.waitForLoadState('networkidle');
+  const trigger = page.locator('#storybook-root button').first();
+  await trigger.click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toHaveAttribute('data-align', 'start');
+  // Polls: the menu scales in from 95%
+  const { x } = (await trigger.boundingBox())!;
+  await expect
+    .poll(async () => Math.round((await menu.boundingBox())!.x))
+    .toBe(Math.round(x));
+});

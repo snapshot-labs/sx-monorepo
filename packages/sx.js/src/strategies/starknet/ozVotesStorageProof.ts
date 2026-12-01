@@ -117,17 +117,21 @@ export default function createOzVotesStorageProofStrategy({
 
       const voteEnvelope = envelope as Envelope<Vote>;
 
-      const spaceContract = new Contract(
-        SpaceAbi,
-        voteEnvelope.data.space,
-        starkProvider
-      );
+      const spaceContract = new Contract({
+        abi: SpaceAbi,
+        address: voteEnvelope.data.space,
+        providerOrAccount: starkProvider
+      });
       const proposalStruct = (await spaceContract.call('proposals', [
         voteEnvelope.data.proposal
       ])) as any;
       const startTimestamp = proposalStruct.start_timestamp;
 
-      const contract = new Contract(StrategyAbi, address, starkProvider);
+      const contract = new Contract({
+        abi: StrategyAbi,
+        address,
+        providerOrAccount: starkProvider
+      });
       const l1BlockNumber = await contract[timestampMethod](startTimestamp);
 
       const { proofs, checkpointIndex } = await getProofs(
@@ -211,11 +215,11 @@ export default function createOzVotesStorageProofStrategy({
         await tokenContract.numCheckpoints(voterAddress);
       if (numCheckpoints === 0) return 0n;
 
-      const contract = new Contract(
-        StrategyAbi,
-        strategyAddress,
-        starkProvider
-      );
+      const contract = new Contract({
+        abi: StrategyAbi,
+        address: strategyAddress,
+        providerOrAccount: starkProvider
+      });
 
       let l1BlockNumber: bigint;
       try {

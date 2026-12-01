@@ -161,4 +161,18 @@ describe('EthereumSig', () => {
 
     expect(envelope).toMatchSnapshot();
   });
+
+  it('should return the relayer result, and throw when it fails', async () => {
+    const result = { hash: '0x1' };
+    const error = { code: 500, data: {} };
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ result }))
+      .mockResolvedValueOnce(Response.json({ error }, { status: 500 }));
+
+    await expect(ethSigClient.send({} as any)).resolves.toEqual(result);
+    await expect(ethSigClient.send({} as any)).rejects.toMatchObject({
+      message: 'Relayer failed to send the transaction',
+      cause: error
+    });
+  });
 });
