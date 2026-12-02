@@ -49,7 +49,7 @@ const MENU_GROUNDS = ['#fff', '', '#6fdcdd', '#000'];
 const OPENING_FROM = (PUSH.start + 1) / 2;
 const OPENING_MS = 750;
 // The slides, as named in the menu and in the URL (/#/protocol).
-const SLIDES = ['Lorem', 'Protocol', 'Dolor'];
+const SLIDES = ['Product', 'Protocol', 'Developers'];
 // /#/terms and /#/privacy open over the landing, which waits underneath where
 // it was. Their text loads the first time one opens, and if that fails, as
 // when a new release has replaced it, the page offers a reload.
