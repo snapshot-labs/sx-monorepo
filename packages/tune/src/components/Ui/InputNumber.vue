@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Input } from '@ui-sdk/vue/input';
+
 const model = defineModel<string | number>();
 
 const props = withDefaults(
@@ -13,20 +15,35 @@ const props = withDefaults(
 );
 
 const { isDirty } = useDirty(model, props.definition);
+
+// Like v-model on a number input: a number once it parses, else the text
+function toNumber(value: string) {
+  const number = parseFloat(value);
+  return isNaN(number) ? value : number;
+}
+
+const { text, update } = useFieldText(model, toNumber);
+
+// Like v-model too: a leading zero goes when the number changes ("007" shows
+// 7), and leaving the field shows the number ("1.50" shows 1.5)
+function change(value: string) {
+  const number = toNumber(value);
+  const isChanged = number !== model.value;
+  update(value);
+  if (/^0\d/.test(value) && isChanged) text.value = String(number);
+}
 </script>
 
 <template>
   <UiWrapperInput
-    v-slot="{ id }"
     :definition="definition"
     :error="error"
     :dirty="isDirty"
     :required="required"
     :loading="loading"
   >
-    <input
-      :id="id"
-      v-model="model"
+    <Input
+      :value="text"
       type="number"
       class="s-input"
       :disabled="disabled"
@@ -35,6 +52,8 @@ const { isDirty } = useDirty(model, props.definition);
       :placeholder="definition.examples && definition.examples[0]"
       :min="definition.minimum"
       :max="definition.maximum"
+      @value-change="change"
+      @change="text = String(toNumber(text))"
     />
   </UiWrapperInput>
 </template>
