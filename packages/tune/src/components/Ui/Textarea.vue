@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { Textarea } from '@ui-sdk/vue/textarea';
+
 defineOptions({ inheritAttrs: false });
 
 const model = defineModel<string>();
@@ -11,50 +13,37 @@ const props = defineProps<{
 
 const { isDirty } = useDirty(model, props.definition);
 
-// Large values (e.g. 61k-line whitelist) cause browser layout thrashing when
-// Vue re-sets the textarea DOM value on every reactive update. For these cases
-// we debounce model sync so typing stays responsive while validation still
-// fires after 500ms.
+// Large values (e.g. 61k-line whitelist) make every model update costly, so
+// the model syncs 500ms after typing stops while the field keeps up
 const LARGE_VALUE_THRESHOLD = 100_000;
-const textareaRef = ref<HTMLTextAreaElement>();
 
-const updateModelDebounced = useDebounceFn((el: HTMLTextAreaElement) => {
-  model.value = el.value;
+const { text } = useFieldText(model, value => value);
+
+const updateModelDebounced = useDebounceFn(() => {
+  model.value = text.value;
 }, 500);
 
-function onInput(event: Event) {
-  const el = event.target as HTMLTextAreaElement;
-
-  if (el.value.length > LARGE_VALUE_THRESHOLD) {
-    updateModelDebounced(el);
-  } else {
-    model.value = el.value;
-  }
+function update(value: string) {
+  text.value = value;
+  if (value.length > LARGE_VALUE_THRESHOLD) updateModelDebounced();
+  else model.value = value;
 }
-
-watch([textareaRef, model], ([el, val]) => {
-  if (el && el.value !== (val ?? '')) {
-    el.value = val ?? '';
-  }
-});
 </script>
 
 <template>
   <UiWrapperInput
-    v-slot="{ id }"
     :definition="definition"
     :error="error"
     :dirty="isDirty"
     :required="required"
     :input-value-length="model?.length"
   >
-    <textarea
-      :id="id"
-      ref="textareaRef"
+    <Textarea
+      :value="text"
       class="s-input"
       v-bind="$attrs"
       :placeholder="definition.examples && definition.examples[0]"
-      @input="onInput"
+      @value-change="update"
     />
   </UiWrapperInput>
 </template>

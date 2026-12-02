@@ -34,7 +34,6 @@ const inputLength = computed(() => {
 
 <template>
   <UiWrapperInput
-    v-slot="{ id }"
     :definition="definition"
     :loading="loading"
     :error="error"
@@ -42,10 +41,8 @@ const inputLength = computed(() => {
     :required="required"
     :input-value-length="inputLength"
   >
-    <input
-      :id="id"
-      v-model.trim="model"
-      type="text"
+    <UiRawInputString
+      v-model="model"
       class="s-input"
       v-bind="$attrs"
       :placeholder="definition.examples && definition.examples[0]"
