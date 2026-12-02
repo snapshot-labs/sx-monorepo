@@ -36,6 +36,18 @@ test('the close button dismisses without taking focus', async ({ page }) => {
   await expect(page.locator('#success')).toBeFocused();
 });
 
+test('closing from the keyboard keeps the timers running', async ({ page }) => {
+  await page.locator('#success').click();
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(alert(page, 'Link copied.')).toHaveCount(0);
+  await expect(page.locator('#success')).toBeFocused();
+  await page.locator('#short').click();
+  await expect(alert(page, 'Link copied.')).toBeVisible();
+  await expect(alert(page, 'Link copied.')).toHaveCount(0);
+});
+
 test('a toast leaves after its duration', async ({ page }) => {
   await page.locator('#short').click();
   await expect(alert(page, 'Link copied.')).toBeVisible();
