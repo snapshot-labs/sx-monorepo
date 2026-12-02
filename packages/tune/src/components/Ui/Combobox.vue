@@ -119,8 +119,10 @@ function getDisplayValue(value: T | null) {
               @focus="selectOnFocus"
             />
           </div>
+          <!-- Out of the Tab order, like before: the field takes the keys -->
           <ComboboxTrigger
             v-if="!inline"
+            tabindex="-1"
             class="absolute right-3 bottom-[14px]"
           >
             <IH-chevron-up v-if="isOpen" />

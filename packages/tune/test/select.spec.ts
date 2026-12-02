@@ -102,3 +102,28 @@ test.describe('select multiple', () => {
     await expect(options(page)).toHaveCount(0);
   });
 });
+
+test('combobox chevron is not a tab stop', async ({ page }) => {
+  await openStory(page, 'ui-combobox--filled');
+  await page.getByRole('combobox').focus();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  const isOnChevron = await page.evaluate(
+    () => !!document.activeElement?.closest('[data-slot="combobox-trigger"]')
+  );
+  expect(isOnChevron).toBe(false);
+});
+
+// Like its label, found by ===: nothing is chosen for a value no option has
+test('combobox shows nothing chosen for a value of another type', async ({
+  page
+}) => {
+  await openStory(page, 'ui-combobox--mismatched-value');
+  const input = page.getByRole('combobox');
+  await expect(input).toHaveValue('');
+  await input.click();
+  await expect(options(page)).toHaveCount(3);
+  await expect(page.locator('[role=option][aria-selected=true]')).toHaveCount(
+    0
+  );
+});
