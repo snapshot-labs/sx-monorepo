@@ -11,7 +11,7 @@ import { SOCIALS } from './socials';
     class="flex h-[53px] gap-4 bg-white px-5 text-[17px] [&>*]:flex [&>*]:items-center [&>*]:whitespace-nowrap"
   >
     <span class="max-sm:!hidden">
-      © {{ new Date().getFullYear() }} Snapshot Labs AG
+      © {{ new Date().getFullYear() }} Snapshot
     </span>
     <a href="#/terms">Terms of use</a>
     <a href="#/privacy">Privacy policy</a>
