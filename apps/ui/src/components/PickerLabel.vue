@@ -7,7 +7,7 @@ import {
 } from '@ui-sdk/vue/command';
 import { SpaceMetadataLabel } from '@/types';
 
-defineProps<{
+const props = defineProps<{
   labels: SpaceMetadataLabel[];
   buttonProps?: Record<string, any>;
   panelProps?: Record<string, any>;
@@ -24,6 +24,20 @@ const selectedLabels = defineModel<string[]>({
 const isOpen = ref(false);
 // Kept while the panel is closed, so reopening shows the last search
 const query = ref('');
+// The highlighted label: none on open, then the first match as you type, so
+// Enter picks it, like before
+const highlighted = ref<string | null>(null);
+watch(query, value => {
+  const search = value.toLowerCase();
+  highlighted.value =
+    (search &&
+      props.labels.find(
+        label =>
+          label.name.toLowerCase().includes(search) ||
+          label.description.toLowerCase().includes(search)
+      )?.id) ||
+    null;
+});
 const buttonEl = ref<HTMLElement | null>(null);
 const setButton = (button: unknown) =>
   (buttonEl.value = (button as { $el?: HTMLElement })?.$el ?? null);
@@ -108,6 +122,7 @@ watch(isOpen, async value => {
         @focusout="closeOnFocusOut"
       >
         <Command
+          v-model:value="highlighted"
           v-model:query="query"
           filter="contains"
           :auto-highlight="false"

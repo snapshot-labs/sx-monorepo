@@ -29,6 +29,11 @@ const render =
 
 export const Empty: Story = { args: { definition }, render: render(null) };
 export const Filled: Story = { args: { definition }, render: render(8453) };
+// A value no option has by ===, like the string '8453' among number ids
+export const MismatchedValue: Story = {
+  args: { definition },
+  render: render('8453' as unknown as number)
+};
 export const WithError: Story = {
   args: { definition, error: 'Pick a network', required: true },
   render: render(null)

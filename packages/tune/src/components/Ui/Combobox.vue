@@ -23,6 +23,15 @@ const props = defineProps<{
 
 const { isDirty } = useDirty(model, props.definition);
 const isOpen = ref(false);
+// The chosen option, found like its label (===): a value no option has, like
+// the number 1 among the ids '1', shows nothing chosen
+const value = computed({
+  get: () =>
+    props.definition.options.some(option => option.id === model.value)
+      ? model.value
+      : null,
+  set: (value: T | null) => (model.value = value)
+});
 // The input's text: the chosen option's label, or what the user types
 const query = ref(getDisplayValue(model.value));
 
@@ -72,7 +81,7 @@ function getDisplayValue(value: T | null) {
   >
     <div>
       <Combobox
-        v-model:value="model"
+        v-model:value="value"
         v-model:query="query"
         v-model:open="isOpen"
         filter="contains"
@@ -110,8 +119,10 @@ function getDisplayValue(value: T | null) {
               @focus="selectOnFocus"
             />
           </div>
+          <!-- Out of the Tab order, like before: the field takes the keys -->
           <ComboboxTrigger
             v-if="!inline"
+            tabindex="-1"
             class="absolute right-3 bottom-[14px]"
           >
             <IH-chevron-up v-if="isOpen" />
