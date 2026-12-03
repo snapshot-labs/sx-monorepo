@@ -6,14 +6,15 @@ test.beforeEach(async ({ page }) => {
   await page.waitForLoadState('networkidle');
 });
 
-async function drag(page: Page, from: string, to: string) {
+// From the middle of one element to a height in another (0 top, 1 bottom)
+async function drag(page: Page, from: string, to: string, at = 0.95) {
   const [a, b] = await Promise.all([
     page.locator(from).boundingBox(),
     page.locator(to).boundingBox()
   ]);
   await page.mouse.move(a!.x + a!.width / 2, a!.y + a!.height / 2);
   await page.mouse.down();
-  await page.mouse.move(a!.x + a!.width / 2, b!.y + b!.height - 2, {
+  await page.mouse.move(a!.x + a!.width / 2, b!.y + b!.height * at, {
     steps: 12
   });
   await page.mouse.up();
@@ -61,33 +62,17 @@ test('Escape puts a picked up item back', async ({ page }) => {
   );
 });
 
-test('items keyed by objects move too', async ({ page }) => {
+test('items keyed by objects move, selecting no text', async ({ page }) => {
   await page.goto('/iframe.html?id=ui-reorderlist--objects&viewMode=story');
   await page.waitForLoadState('networkidle');
-  await page.locator('[aria-label="Move Carol"]').focus();
-  await page.keyboard.press('Space');
-  await page.keyboard.press('Home');
-  await page.keyboard.press('Space');
-  await expect(page.locator('#value')).toHaveText('Value Carol,Alice,Bob');
-});
-
-test('dragging from a handle selects no text', async ({ page }) => {
-  await page.goto('/iframe.html?id=ui-reorderlist--div-handle&viewMode=story');
-  await page.waitForLoadState('networkidle');
-  // Up, past the top item's middle
-  const [handle, top] = await Promise.all([
-    page.locator('[data-slot=reorder-list] .handle').nth(2).boundingBox(),
-    page.locator('[data-slot=reorder-list-item]').first().boundingBox()
-  ]);
-  await page.mouse.move(handle!.x + 4, handle!.y + 8);
-  await page.mouse.down();
-  await page.mouse.move(handle!.x + 4, top!.y + top!.height / 4, {
-    steps: 12
-  });
-  await page.mouse.up();
-  await expect(page.locator('#value')).toHaveText(
-    'Value Timelock,Treasury,Cold wallet'
+  // Up, past the top item's middle: the pointer crosses the items' text
+  await drag(
+    page,
+    '[data-slot=reorder-list] .handle >> nth=2',
+    '[data-slot=reorder-list-item] >> nth=0',
+    0.25
   );
+  await expect(page.locator('#value')).toHaveText('Value Carol,Alice,Bob');
   expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
 });
 

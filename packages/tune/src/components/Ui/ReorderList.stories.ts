@@ -29,7 +29,8 @@ export const Default: Story = {
   })
 };
 
-// Keyed by the objects themselves, like transactions in the editor
+// Keyed by the objects themselves, with a handle that isn't a button, like
+// transactions in the editor
 export const Objects: Story = {
   render: () => ({
     components: { ReorderList: ReorderList as Component },
@@ -41,33 +42,12 @@ export const Objects: Story = {
         <ReorderList v-model="items" :item-key="item => item" handle=".handle" class="space-y-2">
           <template #item="{ element }">
             <div class="flex items-center gap-2 border rounded-lg px-3 py-2">
-              <button type="button" class="handle cursor-grab touch-none" :aria-label="'Move ' + element.to">⋮⋮</button>
+              <div class="handle cursor-pointer touch-none">⇅</div>
               <span>{{ element.to }}</span>
             </div>
           </template>
         </ReorderList>
         <p id="value" class="mt-3">Value {{ items.map(item => item.to).join(',') }}</p>
-      </div>
-    `
-  })
-};
-
-// A handle that isn't a button, like the settings lists and transactions
-export const DivHandle: Story = {
-  render: () => ({
-    components: { ReorderList: ReorderList as Component },
-    setup: () => ({ items: ref(['Treasury', 'Cold wallet', 'Timelock']) }),
-    template: `
-      <div class="max-w-[300px]">
-        <ReorderList v-model="items" :item-key="item => item" handle=".handle" class="space-y-2">
-          <template #item="{ element }">
-            <div class="flex items-center gap-2 border rounded-lg px-3 py-2">
-              <div class="handle cursor-pointer touch-none">⇅</div>
-              <span>{{ element }}</span>
-            </div>
-          </template>
-        </ReorderList>
-        <p id="value" class="mt-3">Value {{ items.join(',') }}</p>
       </div>
     `
   })
