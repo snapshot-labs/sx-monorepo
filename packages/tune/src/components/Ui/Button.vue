@@ -66,23 +66,25 @@ const buttonStyles = computed(() => {
 </script>
 
 <template>
+  <!-- The caller's attributes come last, so its style wins, like on a native
+  button -->
   <component
     :is="linkComponent"
     v-if="to"
-    v-bind="{ ...attrs, ...linkTo(linkComponent, to) }"
     :class="classNames"
     :style="buttonStyles"
+    v-bind="{ ...attrs, ...linkTo(linkComponent, to) }"
     @click="emit('click', $event)"
   >
     <slot />
   </component>
   <Button
     v-else
-    v-bind="attrs"
     :type="type"
     :disabled="disabled || loading"
     :class="classNames"
     :style="buttonStyles"
+    v-bind="attrs"
     @click="emit('click', $event)"
   >
     <UiLoading v-if="loading" :inverse="primary" />
