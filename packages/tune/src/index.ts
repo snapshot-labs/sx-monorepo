@@ -60,6 +60,7 @@ export { default as UiSwitch } from './components/Ui/Switch.vue';
 export { default as UiTab } from './components/Ui/Tab.vue';
 export { default as UiTabs } from './components/Ui/Tabs.vue';
 export { default as UiTextarea } from './components/Ui/Textarea.vue';
+export { default as UiToaster } from './components/Ui/Toaster.vue';
 export { default as UiToolbarBottom } from './components/Ui/ToolbarBottom.vue';
 export { default as UiTooltip } from './components/Ui/Tooltip.vue';
 export { default as UiTooltipOnTruncate } from './components/Ui/TooltipOnTruncate.vue';

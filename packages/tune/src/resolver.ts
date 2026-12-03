@@ -46,6 +46,7 @@ const components = [
   'Tab',
   'Tabs',
   'Textarea',
+  'Toaster',
   'ToolbarBottom',
   'Tooltip',
   'TooltipOnTruncate',
