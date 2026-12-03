@@ -32,6 +32,7 @@ const components = [
   'Pill',
   'RawInputAmount',
   'RawInputString',
+  'ReorderList',
   'ScrollerHorizontal',
   'SectionHeader',
   'Select',

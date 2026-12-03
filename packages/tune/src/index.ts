@@ -46,6 +46,7 @@ export { default as UiModalSearchInput } from './components/Ui/ModalSearchInput.
 export { default as UiPill } from './components/Ui/Pill.vue';
 export { default as UiRawInputAmount } from './components/Ui/RawInputAmount.vue';
 export { default as UiRawInputString } from './components/Ui/RawInputString.vue';
+export { default as UiReorderList } from './components/Ui/ReorderList.vue';
 export { default as UiScrollerHorizontal } from './components/Ui/ScrollerHorizontal.vue';
 export { default as UiSectionHeader } from './components/Ui/SectionHeader.vue';
 export { default as UiSelect } from './components/Ui/Select.vue';
