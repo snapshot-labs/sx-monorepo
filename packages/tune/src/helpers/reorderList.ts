@@ -17,9 +17,6 @@ type ReorderListOptions = {
   ) => void;
 };
 
-// How far a touch can move while it holds, like SortableJS's touchStartThreshold
-const TOUCH_SLOP = 35;
-
 /** A list whose items move with a pointer drag or with the keyboard */
 export const reorderList = definePrimitive({
   name: 'reorder-list',
@@ -55,11 +52,12 @@ export const reorderList = definePrimitive({
     const nameOf = (key: string) => context.options().label?.(key) ?? key;
     const inHandle = (event: Event) => {
       const { handle } = context.options();
-      return (
-        !!handle &&
-        event.target instanceof Element &&
-        !!event.target.closest(handle)
-      );
+      // A selection starts on a text node
+      const target =
+        event.target instanceof Element
+          ? event.target
+          : (event.target as Node | null)?.parentElement;
+      return !!handle && !!target?.closest(handle);
     };
 
     // A touch that holds, then drags: ends with the list, or the next touch
@@ -69,9 +67,14 @@ export const reorderList = definePrimitive({
     function holdThenDrag(event: PointerEvent, key: string, delay: number) {
       endHold?.();
       const doc = (event.target as Element).ownerDocument;
+      // Any move while it holds is a swipe, like SortableJS with native drag:
+      // 1px at a pixel ratio of 1, none above
+      const slop = Math.floor(1 / (doc.defaultView?.devicePixelRatio || 1));
       const moved = (e: PointerEvent) =>
-        Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) >
-          TOUCH_SLOP && stop();
+        Math.max(
+          Math.abs(e.clientX - event.clientX),
+          Math.abs(e.clientY - event.clientY)
+        ) >= slop && stop();
       const stop = () => {
         clearTimeout(timer);
         doc.removeEventListener('pointermove', moved);
@@ -105,8 +108,9 @@ export const reorderList = definePrimitive({
 
     return {
       reorder,
-      // A link or an image would start the browser's own drag instead
-      dragstart(event: DragEvent) {
+      // The browser would start its own drag (a link, an image) or select
+      // the text the pointer passes over
+      native(event: Event) {
         if (dragsFrom(event)) event.preventDefault();
       },
       pointerdown(event: PointerEvent, key: string) {
@@ -156,7 +160,8 @@ export const reorderList = definePrimitive({
     item: slot<{ value: string }>({
       props: { value: 'string' },
       on: {
-        dragstart: (event, { api }) => api.dragstart(event),
+        dragstart: (event, { api }) => api.native(event),
+        selectstart: (event, { api }) => api.native(event),
         pointerdown: (event, { api, key }) => api.pointerdown(event, key),
         keydown: (event, { api, key }) => api.keydown(event, key)
       },

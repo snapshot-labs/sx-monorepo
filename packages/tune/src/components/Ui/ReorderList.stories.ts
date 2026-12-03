@@ -29,7 +29,8 @@ export const Default: Story = {
   })
 };
 
-// Keyed by the objects themselves, like transactions in the editor
+// Keyed by the objects themselves, with a handle that isn't a button, like
+// transactions in the editor
 export const Objects: Story = {
   render: () => ({
     components: { ReorderList: ReorderList as Component },
@@ -41,12 +42,30 @@ export const Objects: Story = {
         <ReorderList v-model="items" :item-key="item => item" handle=".handle" class="space-y-2">
           <template #item="{ element }">
             <div class="flex items-center gap-2 border rounded-lg px-3 py-2">
-              <button type="button" class="handle cursor-grab touch-none" :aria-label="'Move ' + element.to">⋮⋮</button>
+              <div class="handle cursor-pointer touch-none">⇅</div>
               <span>{{ element.to }}</span>
             </div>
           </template>
         </ReorderList>
         <p id="value" class="mt-3">Value {{ items.map(item => item.to).join(',') }}</p>
+      </div>
+    `
+  })
+};
+
+// No handle and a touch delay, like the followed spaces: a swipe still scrolls
+export const TouchDelay: Story = {
+  render: () => ({
+    components: { ReorderList: ReorderList as Component },
+    setup: () => ({ items: ref(['Aave', 'Balancer', 'Curve']) }),
+    template: `
+      <div class="max-w-[300px]">
+        <ReorderList v-model="items" :item-key="item => item" :touch-delay="100" class="space-y-2">
+          <template #item="{ element }">
+            <div class="border rounded-lg px-3 py-2">{{ element }}</div>
+          </template>
+        </ReorderList>
+        <p id="value" class="mt-3">Value {{ items.join(',') }}</p>
       </div>
     `
   })
