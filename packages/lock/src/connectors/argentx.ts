@@ -18,20 +18,21 @@ export default class Argentx extends Connector {
         starknetkit,
         { InjectedConnector },
         { WebWalletConnector },
-        { default: BrambleConnector }
+        { default: StarknetInjectedConnector }
       ] = await Promise.all([
         import('starknetkit'),
         import('starknetkit/injected'),
         import('starknetkit/webwallet'),
-        import('./bramble')
+        import('./starknetInjected')
       ]);
       const isSilent = !!localStorage.getItem('starknetLastConnectedWallet');
       const starknet = await starknetkit.connect({
         ...options,
         connectors: [
-          // First, so it is listed above the install links: starknetkit only
+          // First, so they are listed above the install links: starknetkit only
           // moves the wallets it detects itself to the top.
-          new BrambleConnector({ isSilent }),
+          new StarknetInjectedConnector({ id: 'bramble', isSilent }),
+          new StarknetInjectedConnector({ id: 'xverse', isSilent }),
           new InjectedConnector({ options: { id: 'argentX' } }),
           new InjectedConnector({ options: { id: 'braavos' } }),
           new WebWalletConnector()
