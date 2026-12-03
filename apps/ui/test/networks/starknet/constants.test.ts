@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createConstants } from '@/networks/starknet/constants';
+import { StrategyTemplate } from '@/networks/types';
 
 describe('Starknet Constants', () => {
   const constants = createConstants('sn', 'eth', 1);
@@ -38,6 +39,26 @@ describe('Starknet Constants', () => {
           ]);
         });
       });
+    });
+  });
+
+  describe('Herodotus storage proof strategies', () => {
+    it('should not be supported', () => {
+      expect(constants.STORAGE_PROOF_STRATEGIES_TYPES).toHaveLength(6);
+
+      for (const address of constants.STORAGE_PROOF_STRATEGIES_TYPES) {
+        expect(constants.SUPPORTED_STRATEGIES[address]).toBeUndefined();
+      }
+    });
+
+    it('should be hidden from the add-strategy picker', () => {
+      const strategies: StrategyTemplate[] = constants.EDITOR_VOTING_STRATEGIES;
+      const available = strategies.filter(strategy => !strategy.deprecated);
+
+      expect(available.map(strategy => strategy.name)).toEqual([
+        'Whitelist',
+        'ERC-20 Votes (EIP-5805)'
+      ]);
     });
   });
 });

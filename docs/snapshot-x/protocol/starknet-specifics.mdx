@@ -19,6 +19,10 @@ This diagram represents the flow of a proposal that will get executed on L1, wit
 
 ### Storage proofs
 
+<Warning>
+Storage proof strategies are deprecated. They relied on a Herodotus service that is no longer available, so they no longer give any voting power and can no longer be added to a space.
+</Warning>
+
 In a nutshell, storage proofs are cryptographic proofs that a user had this token or that NFT in their wallet at a specific moment in time. We use them to compute the voting power of any user at the moment the proposal started, without the user having to bridge their tokens. This technology developed in collaboration with [Herodotus](https://herodotus.dev/), allows for a trustless balance verification that we can use to compute the voting power of users. The exact code for verifying a storage value can be found [here](https://github.com/snapshot-labs/sx-starknet/blob/develop/starknet/src/utils/single_slot_proof.cairo).
 
 1. A user creates a proposal. The space registers it and [stores the start timestamp](https://github.com/snapshot-labs/sx-starknet/blob/03041771ba701a6ce0d5a95b4ead290add115348/starknet/src/space/space.cairo#L259).
