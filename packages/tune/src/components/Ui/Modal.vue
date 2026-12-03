@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import { Dialog, DialogContent, DialogTitle } from '@ui-sdk/vue/dialog';
+
+// Dialog renders no element: the caller's class (like `hidden`) goes on the modal
+defineOptions({ inheritAttrs: false });
+
 const emit = defineEmits<{
   (e: 'close'): void;
 }>();
@@ -16,16 +21,7 @@ const props = withDefaults(
 const { open } = toRefs(props);
 const modalOpen = useModalOpen();
 
-function handleKeyboardEvent(ev: KeyboardEvent) {
-  if (ev.code === 'Escape' && props.open && props.closeable) emit('close');
-}
-
-onMounted(() => {
-  document.addEventListener('keyup', handleKeyboardEvent);
-});
-
 onBeforeUnmount(() => {
-  document.removeEventListener('keyup', handleKeyboardEvent);
   modalOpen.value = false;
 });
 
@@ -35,21 +31,39 @@ watch(open, val => {
 </script>
 
 <template>
-  <transition name="fade">
-    <div
-      v-if="open"
+  <!-- Rendered in place, so overlays opened later (like wallet modals) show
+  above it. Only the backdrop closes it on a click, so a click in such an
+  overlay doesn't. Traps focus but
+  leaves scrolling to the app's lock: UI SDK's lock on <html> makes <body>
+  a scroller, and sticky bars behind the modal jump by the scroll offset. -->
+  <Dialog
+    :open="open"
+    modal="trap-focus"
+    :dismissible="closeable"
+    :close-on-outside-press="false"
+    @update:open="value => value || emit('close')"
+  >
+    <!-- Focus goes to the modal itself, so no button shows a focus ring -->
+    <DialogContent
+      v-bind="$attrs"
+      inline
+      initial-focus="content"
       class="modal mx-auto pt-electron-titlebar-height"
       data-testid="modal"
     >
       <div class="backdrop" @click="closeable ? emit('close') : null" />
       <div class="shell overflow-hidden relative rounded-none md:rounded-lg">
-        <div
-          v-if="$slots.header"
-          class="border-b py-3 text-center"
-          data-testid="modal-header"
-        >
-          <slot name="header" />
-        </div>
+        <DialogTitle v-if="$slots.header">
+          <template #render="{ props: titleProps }">
+            <div
+              v-bind="titleProps"
+              class="border-b py-3 text-center"
+              data-testid="modal-header"
+            >
+              <slot name="header" />
+            </div>
+          </template>
+        </DialogTitle>
         <div class="modal-body" data-testid="modal-body">
           <slot />
         </div>
@@ -70,8 +84,8 @@ watch(open, val => {
           <IH-x />
         </button>
       </div>
-    </div>
-  </transition>
+    </DialogContent>
+  </Dialog>
 </template>
 
 <style lang="scss">
@@ -85,6 +99,8 @@ watch(open, val => {
   align-items: center;
   justify-content: center;
   z-index: 51;
+  // Focused on open: no ring around the whole screen
+  outline: none;
 
   .backdrop {
     position: fixed;
