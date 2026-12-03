@@ -42,23 +42,37 @@ describe('Starknet Constants', () => {
     });
   });
 
-  describe('Herodotus storage proof strategies', () => {
-    it('should not be supported', () => {
-      expect(constants.STORAGE_PROOF_STRATEGIES_TYPES).toHaveLength(6);
+  describe.each([
+    ['sn', 'eth', 1],
+    ['sn-sep', 'sep', 11155111]
+  ] as const)(
+    'Herodotus storage proof strategies on %s',
+    (networkId, baseNetworkId, baseChainId) => {
+      const constants = createConstants(networkId, baseNetworkId, baseChainId);
 
-      for (const address of constants.STORAGE_PROOF_STRATEGIES_TYPES) {
-        expect(constants.SUPPORTED_STRATEGIES[address]).toBeUndefined();
-      }
-    });
+      it('should not be supported', () => {
+        expect(constants.STORAGE_PROOF_STRATEGIES_TYPES).toHaveLength(6);
 
-    it('should be hidden from the add-strategy picker', () => {
-      const strategies: StrategyTemplate[] = constants.EDITOR_VOTING_STRATEGIES;
-      const available = strategies.filter(strategy => !strategy.deprecated);
+        for (const address of constants.STORAGE_PROOF_STRATEGIES_TYPES) {
+          expect(constants.SUPPORTED_STRATEGIES[address]).toBeUndefined();
+        }
+      });
 
-      expect(available.map(strategy => strategy.name)).toEqual([
-        'Whitelist',
-        'ERC-20 Votes (EIP-5805)'
-      ]);
-    });
-  });
+      it('should be hidden from the add-strategy picker', () => {
+        const strategies: StrategyTemplate[] =
+          constants.EDITOR_VOTING_STRATEGIES;
+        const deprecated = strategies.filter(strategy => strategy.deprecated);
+
+        expect(deprecated.map(strategy => strategy.address).sort()).toEqual(
+          [...constants.STORAGE_PROOF_STRATEGIES_TYPES].sort()
+        );
+        expect(deprecated.every(strategy => strategy.warning)).toBe(true);
+        expect(
+          strategies
+            .filter(strategy => !strategy.deprecated)
+            .map(strategy => strategy.name)
+        ).toEqual(['Whitelist', 'ERC-20 Votes (EIP-5805)']);
+      });
+    }
+  );
 });

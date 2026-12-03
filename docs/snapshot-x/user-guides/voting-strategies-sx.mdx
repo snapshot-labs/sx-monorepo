@@ -23,19 +23,10 @@ The ERC-20 Votes strategy assigns voting power based on delegated token balances
 ## EVM slot value
 
 <Warning>
-Storage proof strategies are deprecated. They relied on a Herodotus service that is no longer available, so they no longer give any voting power and can no longer be added to a space.
+Storage proof strategies are deprecated. They relied on a Herodotus service that is no longer available, so Snapshot no longer counts them as voting power and they can no longer be added to a space.
 </Warning>
 
-The EVM slot value strategy uses values stored in specific slots on an EVM chain as voting power. It retrieves data such as ERC-20 token balances or ERC-721 token ownership from Ethereum mainnet or Sepolia testnet and leverages storage proofs to verify data integrity on layer 2. Currently, this strategy is only available on Starknet.
-
-To set up this strategy:
-
-1. Add the Ethereum mainnet or Sepolia testnet contract address
-2. Find the storage slot where balances are stored using [storage.herodotus.dev](https://storage.herodotus.dev)
-3. Enter the contract address and select the network
-4. Locate the index where the balances are stored
-
-For example, for the ApeCoin (APE) ERC-20 token, the balances are stored in slot index 0.
+The EVM slot value strategy uses values stored in specific slots on an EVM chain as voting power. It retrieves data such as ERC-20 token balances or ERC-721 token ownership from Ethereum mainnet or Sepolia testnet and leverages storage proofs to verify data integrity on layer 2. It only exists on Starknet.
 
 ## Vanilla
 
@@ -44,19 +35,10 @@ The Vanilla strategy is a simple voting strategy used for testing purposes, avai
 ## OZ Votes storage proof
 
 <Warning>
-Storage proof strategies are deprecated. They relied on a Herodotus service that is no longer available, so they no longer give any voting power and can no longer be added to a space.
+Storage proof strategies are deprecated. They relied on a Herodotus service that is no longer available, so Snapshot no longer counts them as voting power and they can no longer be added to a space.
 </Warning>
 
-The OZ Votes storage proof strategy uses delegated balances stored in specific slots on an EVM chain as voting power. This strategy focuses on verifying delegated voting power for tokens using ERC-20 Votes or ERC-721 Votes, utilizing the trace 224 or 208 format. It leverages storage proofs to ensure data integrity on layer 2. Currently, this strategy is only available on Starknet.
-
-To set up this strategy:
-
-1. Add the Ethereum mainnet or Sepolia testnet contract address
-2. Find the storage slot where delegated balances are stored using [storage.herodotus.dev](https://storage.herodotus.dev)
-3. Enter the contract address and select the network
-4. Locate the index where the delegated balances are stored
-
-For example, for the ENS ERC-20 token, the delegated balances are stored in slot index 7.
+The OZ Votes storage proof strategy uses delegated balances stored in specific slots on an EVM chain as voting power. This strategy focuses on verifying delegated voting power for tokens using ERC-20 Votes or ERC-721 Votes, utilizing the trace 224 or 208 format. It leverages storage proofs to ensure data integrity on layer 2. It only exists on Starknet.
 
 <Info>
 If you need help setting up any voting strategy, contact our support team through the [Help center](/faq/support-and-feedback).

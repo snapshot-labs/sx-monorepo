@@ -125,6 +125,8 @@ export function createConstants(
     about,
     link,
     deprecated: true,
+    warning:
+      'This strategy relies on Herodotus, which is no longer available. It gives no voting power.',
     icon: IHCode,
     generateSummary: (params: Record<string, any>) =>
       `(${shorten(params.contractAddress)}, ${params.slotIndex})`,
