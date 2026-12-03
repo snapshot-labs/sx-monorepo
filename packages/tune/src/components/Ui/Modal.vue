@@ -18,7 +18,7 @@ const props = withDefaults(
   }
 );
 
-// Wallet modals open over ours: these stay usable when already on the page
+// Wallet modals open over ours: these count as part of it for the focus trap
 // (WalletConnect, Coinbase, Starknet). Sequence opens a window instead.
 const WALLET_MODALS = [
   'w3m-modal',
