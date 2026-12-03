@@ -283,23 +283,23 @@ watch(
                 <template #right>
                   <div class="flex gap-3">
                     <UiTooltip :title="getEditDisabledReason(tx)">
-                      <button
-                        type="button"
+                      <UiButton
+                        plain
                         aria-label="Edit transaction"
                         :disabled="!!getEditDisabledReason(tx)"
                         class="flex disabled:cursor-not-allowed disabled:opacity-40"
                         @click.stop="editTx(i)"
                       >
                         <IH-pencil />
-                      </button>
+                      </UiButton>
                     </UiTooltip>
-                    <button
-                      type="button"
+                    <UiButton
+                      plain
                       aria-label="Remove transaction"
                       @click.stop="removeTx(i)"
                     >
                       <IH-trash />
-                    </button>
+                    </UiButton>
                   </div>
                 </template>
               </TransactionsListItem>
@@ -328,14 +328,14 @@ watch(
               v-else-if="simulationState === null"
               title="Simulate execution"
             >
-              <button
-                type="button"
+              <UiButton
+                plain
                 class="flex"
                 aria-label="Simulate execution"
                 @click="handleSimulateClick"
               >
                 <IH-shield-check class="text-skin-link" />
-              </button>
+              </UiButton>
             </UiTooltip>
             <UiLoading v-else-if="simulationState === 'SIMULATING'" />
             <UiTooltip

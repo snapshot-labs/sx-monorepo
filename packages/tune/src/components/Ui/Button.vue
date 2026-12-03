@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { Button } from '@ui-sdk/vue/button';
 import type { RouteLocationRaw } from 'vue-router';
+import { linkTo } from '../../helpers/utils';
 import { TUNE_OPTIONS_KEY } from '../../plugin';
+
+defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(
   defineProps<{
@@ -11,6 +15,8 @@ const props = withDefaults(
     uniform?: boolean;
     size?: number;
     to?: RouteLocationRaw;
+    /** No styles of its own, for a button the caller styles */
+    plain?: boolean;
   }>(),
   {
     type: 'button',
@@ -18,14 +24,18 @@ const props = withDefaults(
     loading: false,
     disabled: false,
     uniform: false,
-    size: 46
+    size: 46,
+    plain: false
   }
 );
 
+// Emitted, so a handler's Promise never reaches UI SDK, which would keep the
+// button pending until it settles and ignore presses meanwhile. Untyped, like
+// the listeners it replaces, which callers pass anything to
+const emit = defineEmits(['click']);
+
 const attrs = useAttrs();
 const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
-// A plain <a> takes an href, the app's link component a `to`
-const linkProp = linkComponent === 'a' ? 'href' : 'to';
 
 const isCompact = computed(() => {
   const isFullWidth = (attrs.class as 'string')?.includes('w-full');
@@ -34,6 +44,8 @@ const isCompact = computed(() => {
 });
 
 const classNames = computed(() => {
+  if (props.plain) return {};
+
   return {
     button: true,
     primary: props.primary,
@@ -43,6 +55,8 @@ const classNames = computed(() => {
 });
 
 const buttonStyles = computed(() => {
+  if (props.plain) return {};
+
   return {
     height: `${props.size}px`,
     minWidth: `${props.size}px`,
@@ -55,22 +69,25 @@ const buttonStyles = computed(() => {
   <component
     :is="linkComponent"
     v-if="to"
-    :[linkProp]="to"
+    v-bind="{ ...attrs, ...linkTo(linkComponent, to) }"
     :class="classNames"
     :style="buttonStyles"
+    @click="emit('click', $event)"
   >
     <slot />
   </component>
-  <button
+  <Button
     v-else
+    v-bind="attrs"
     :type="type"
     :disabled="disabled || loading"
     :class="classNames"
     :style="buttonStyles"
+    @click="emit('click', $event)"
   >
     <UiLoading v-if="loading" :inverse="primary" />
     <slot v-else />
-  </button>
+  </Button>
 </template>
 
 <style lang="scss" scoped>

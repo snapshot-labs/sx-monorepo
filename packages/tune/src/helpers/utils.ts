@@ -8,10 +8,15 @@ export function omit<T extends Record<string, unknown>, K extends keyof T>(
   obj: T,
   keys: K[]
 ): Omit<T, K> {
-  const entries = Object.entries(obj) as [K, any];
+  const entries = Object.entries(obj) as [K, unknown][];
 
   return Object.fromEntries(entries.filter(([k]) => !keys.includes(k))) as Omit<
     T,
     K
   >;
+}
+
+/** A plain `<a>` takes the address as `href`, the app's link component as `to` */
+export function linkTo(component: unknown, to: unknown) {
+  return component === 'a' ? { href: to } : { to };
 }

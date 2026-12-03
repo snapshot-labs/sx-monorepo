@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router';
+import { linkTo } from '../../helpers/utils';
 import { TUNE_OPTIONS_KEY } from '../../plugin';
 
 defineProps<{
@@ -8,8 +9,6 @@ defineProps<{
 }>();
 
 const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
-// A plain <a> takes an href, the app's link component a `to`
-const linkProp = linkComponent === 'a' ? 'href' : 'to';
 </script>
 
 <template>
@@ -25,7 +24,7 @@ const linkProp = linkComponent === 'a' ? 'href' : 'to';
       <component
         :is="linkComponent"
         v-if="learnMoreLink"
-        :[linkProp]="learnMoreLink"
+        v-bind="linkTo(linkComponent, learnMoreLink)"
         >Learn more</component
       >
     </div>
