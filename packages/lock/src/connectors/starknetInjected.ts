@@ -5,17 +5,16 @@ type InjectedWallet = ConstructorParameters<
   typeof WalletAccount
 >[0]['walletProvider'] & {
   icon: string;
+  account?: unknown;
   enable: () => Promise<[string, ...string[]]>;
   isPreauthorized?: () => Promise<boolean>;
 };
 
 /**
- * starknetkit connector for the wallets its InjectedConnector cannot use:
- * Bramble (https://github.com/starknet-innovation/bramble) and Xverse
- * (https://www.xverse.app). Both lack some of the `isPreauthorized`, `account`
- * and `provider` members it reads, so this connector reads the wallet itself
- * and adds a starknet.js account to it. starknetkit only uses the members
- * below.
+ * starknetkit connector for the wallets its InjectedConnector does not
+ * detect: Bramble (https://github.com/starknet-innovation/bramble), which has
+ * no `account` and `provider`, and Xverse (https://www.xverse.app), which has
+ * no `isPreauthorized`. starknetkit only uses the members below.
  */
 export default class StarknetInjectedConnector extends InjectedConnector {
   #isSilent: boolean;
@@ -54,16 +53,21 @@ export default class StarknetInjectedConnector extends InjectedConnector {
     }
 
     const [address] = await wallet.enable();
-    // The injected wallet can be frozen, so inherit from it to add the
-    // account. The app only uses its address, execute and signMessage, which
-    // all go through the wallet, so it needs no RPC node.
-    this.#wallet = Object.assign(Object.create(wallet), {
-      account: new WalletAccount({
-        provider: {},
-        walletProvider: wallet,
-        address
-      })
-    });
+    // Xverse sets its own account when enabled. Bramble has none and is
+    // frozen, so inherit from it to add a starknet.js account. The app only
+    // uses its address, execute and signMessage, which all go through the
+    // wallet, so it needs no RPC node.
+    this.#wallet = (
+      wallet.account
+        ? wallet
+        : Object.assign(Object.create(wallet), {
+            account: new WalletAccount({
+              provider: {},
+              walletProvider: wallet,
+              address
+            })
+          })
+    ) as InjectedConnector['wallet'];
 
     return { account: address };
   }
@@ -71,13 +75,14 @@ export default class StarknetInjectedConnector extends InjectedConnector {
   // These wallets have no disconnect request, and the base class would throw.
   async disconnect() {}
 
-  // Xverse has no `isPreauthorized`, only the permissions request.
+  // Xverse has no `isPreauthorized`, only the permissions request. It keeps
+  // its permission in memory, so it is not authorized after a page reload.
   async #isAuthorized(wallet: InjectedWallet) {
     if (wallet.isPreauthorized) return wallet.isPreauthorized();
 
-    const permissions: string[] = await wallet.request({
+    const permissions: unknown = await wallet.request({
       type: 'wallet_getPermissions'
     });
-    return permissions.includes('accounts');
+    return Array.isArray(permissions) && permissions.includes('accounts');
   }
 }
