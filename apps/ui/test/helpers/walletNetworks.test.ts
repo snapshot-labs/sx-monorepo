@@ -55,6 +55,23 @@ describe('verifyStarknetNetwork', () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
+  it('should not ask Xverse to switch on the network it is on', async () => {
+    const { web3, request } = createWeb3('xverse', SN_MAIN);
+
+    await verifyStarknetNetwork(web3, SN_MAIN);
+
+    expect(request.mock.calls).toEqual([[{ type: 'wallet_requestChainId' }]]);
+  });
+
+  it('should fail without a switch request when Xverse is on another network', async () => {
+    const { web3, request } = createWeb3('xverse', SN_SEPOLIA);
+
+    await expect(verifyStarknetNetwork(web3, SN_MAIN)).rejects.toThrow(
+      'Xverse is on another network'
+    );
+    expect(request.mock.calls).toEqual([[{ type: 'wallet_requestChainId' }]]);
+  });
+
   it('should ask other wallets to switch without reading their network', async () => {
     const { web3, request } = createWeb3('argentX', SN_MAIN);
 
