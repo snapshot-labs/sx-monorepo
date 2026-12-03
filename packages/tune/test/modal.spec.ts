@@ -50,6 +50,12 @@ test.describe('interactive', () => {
       await expect(page.locator('#open')).not.toBeFocused();
     }
   });
+
+  test('leaves the page scroll to the app', async ({ page }) => {
+    // A lock on <html> turns the app's <body> into a scroller, and sticky
+    // bars behind the modal jump by the scroll offset
+    await expect(page.locator('html')).not.toHaveAttribute('style', /overflow/);
+  });
 });
 
 test('a modal that is not closeable stays open', async ({ page }) => {

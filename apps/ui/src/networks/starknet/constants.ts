@@ -63,15 +63,11 @@ export function createConstants(
       }
     };
 
+  // The storage proof strategies are left out: they rely on Herodotus, which
+  // is no longer available, so they are ignored as a source of voting power.
   const SUPPORTED_STRATEGIES: Record<string, boolean> = {
     [config.Strategies.MerkleWhitelist]: true,
-    [config.Strategies.ERC20Votes]: true,
-    [config.Strategies.EVMSlotValue]: true,
-    [config.Strategies.OZVotesStorageProof]: true,
-    [config.Strategies.OZVotesTrace208StorageProof]: true,
-    [config.Strategies.EVMSlotValueV2]: true,
-    [config.Strategies.OZVotesStorageProofV2]: true,
-    [config.Strategies.OZVotesTrace208StorageProofV2]: true
+    [config.Strategies.ERC20Votes]: true
   };
 
   const STORAGE_PROOF_STRATEGIES_TYPES: string[] = [
@@ -106,11 +102,11 @@ export function createConstants(
       'OZ Votes storage proof (trace 224, deprecated)',
     [config.Strategies.OZVotesTrace208StorageProof]:
       'OZ Votes storage proof (trace 208, deprecated)',
-    [config.Strategies.EVMSlotValueV2]: 'EVM slot value',
+    [config.Strategies.EVMSlotValueV2]: 'EVM slot value (deprecated)',
     [config.Strategies.OZVotesStorageProofV2]:
-      'OZ Votes storage proof (trace 224)',
+      'OZ Votes storage proof (trace 224, deprecated)',
     [config.Strategies.OZVotesTrace208StorageProofV2]:
-      'OZ Votes storage proof (trace 208)'
+      'OZ Votes storage proof (trace 208, deprecated)'
   };
 
   const EXECUTORS = {
@@ -122,14 +118,15 @@ export function createConstants(
     address: string,
     name: string,
     about: string,
-    link?: string,
-    deprecated = false
+    link?: string
   ): StrategyTemplate => ({
     address,
     name,
     about,
     link,
-    deprecated,
+    deprecated: true,
+    warning:
+      'This strategy relies on Herodotus, which is no longer available. It gives no voting power.',
     icon: IHCode,
     generateSummary: (params: Record<string, any>) =>
       `(${shorten(params.contractAddress)}, ${params.slotIndex})`,
@@ -474,18 +471,17 @@ export function createConstants(
         }
       }
     },
-    // Deprecated legacy Herodotus storage-proof strategies (facts registry +
-    // timestamp remappers). Kept so existing spaces still render and remain
-    // editable, but hidden from the add-strategy picker via `deprecated: true`.
-    // Superseded by the Satellite versions below (sx-starknet#641).
+    // Herodotus storage proof strategies, legacy and Satellite (sx-starknet#641).
+    // Herodotus is no longer available, so they are deprecated: kept so
+    // existing spaces still render and remain editable, but hidden from the
+    // add-strategy picker.
     ...(config.Strategies.EVMSlotValue
       ? [
           createSlotValueStrategyConfig(
             config.Strategies.EVMSlotValue,
             'EVM slot value (deprecated)',
             'A strategy that allows to use the value of an slot on EVM chain (for example ERC-20 balance on L1) as voting power.',
-            `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#evm-slot-value`,
-            true
+            `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#evm-slot-value`
           )
         ]
       : []),
@@ -495,8 +491,7 @@ export function createConstants(
             config.Strategies.OZVotesStorageProof,
             'OZ Votes storage proof (trace 224, deprecated)',
             'A strategy that allows to use the value of an slot on EVM chain (for example ERC-20 balance on L1) as voting power including delegated balances (trace 224 format).',
-            `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#oz-votes-storage-proof`,
-            true
+            `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#oz-votes-storage-proof`
           )
         ]
       : []),
@@ -506,17 +501,15 @@ export function createConstants(
             config.Strategies.OZVotesTrace208StorageProof,
             'OZ Votes storage proof (trace 208, deprecated)',
             'A strategy that allows to use the value of an slot on EVM chain (for example ERC-20 balance on L1) as voting power including delegated balances (trace 208 format).',
-            `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#oz-votes-storage-proof`,
-            true
+            `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#oz-votes-storage-proof`
           )
         ]
       : []),
-    // Herodotus Satellite storage-proof strategies (sx-starknet#641).
     ...(config.Strategies.EVMSlotValueV2
       ? [
           createSlotValueStrategyConfig(
             config.Strategies.EVMSlotValueV2,
-            'EVM slot value',
+            'EVM slot value (deprecated)',
             'A strategy that allows to use the value of an slot on EVM chain (for example ERC-20 balance on L1) as voting power.',
             `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#evm-slot-value`
           )
@@ -526,7 +519,7 @@ export function createConstants(
       ? [
           createSlotValueStrategyConfig(
             config.Strategies.OZVotesStorageProofV2,
-            'OZ Votes storage proof (trace 224)',
+            'OZ Votes storage proof (trace 224, deprecated)',
             'A strategy that allows to use the value of an slot on EVM chain (for example ERC-20 balance on L1) as voting power including delegated balances (trace 224 format).',
             `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#oz-votes-storage-proof`
           )
@@ -536,7 +529,7 @@ export function createConstants(
       ? [
           createSlotValueStrategyConfig(
             config.Strategies.OZVotesTrace208StorageProofV2,
-            'OZ Votes storage proof (trace 208)',
+            'OZ Votes storage proof (trace 208, deprecated)',
             'A strategy that allows to use the value of an slot on EVM chain (for example ERC-20 balance on L1) as voting power including delegated balances (trace 208 format).',
             `${DOCS_URL}/snapshot-x/user-guides/voting-strategies-sx#oz-votes-storage-proof`
           )
