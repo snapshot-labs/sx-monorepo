@@ -18,17 +18,6 @@ const props = withDefaults(
   }
 );
 
-// Wallet modals open over ours: these count as part of it for the focus trap
-// (WalletConnect, Coinbase, Starknet). Sequence opens a window instead.
-const WALLET_MODALS = [
-  'w3m-modal',
-  '.-cbwsdk-css-reset',
-  '#starknetkit-modal-container',
-  '#argent-mobile-modal-container',
-  '#argent-mobile-modal-overlay',
-  '#argent-webwallet-modal'
-];
-
 const { open } = toRefs(props);
 const modalOpen = useModalOpen();
 
@@ -42,8 +31,9 @@ watch(open, val => {
 </script>
 
 <template>
-  <!-- Rendered in place, under wallet modals. Only the backdrop closes it
-  on a click, so a click in a wallet modal over it doesn't. Traps focus but
+  <!-- Rendered in place, so overlays opened later (like wallet modals) show
+  above it. Only the backdrop closes it on a click, so a click in such an
+  overlay doesn't. Traps focus but
   leaves scrolling to the app's lock: UI SDK's lock on <html> makes <body>
   a scroller, and sticky bars behind the modal jump by the scroll offset. -->
   <Dialog
@@ -51,7 +41,6 @@ watch(open, val => {
     modal="trap-focus"
     :dismissible="closeable"
     :close-on-outside-press="false"
-    :persistent-elements="WALLET_MODALS"
     @update:open="value => value || emit('close')"
   >
     <!-- Focus goes to the modal itself, so no button shows a focus ring -->
