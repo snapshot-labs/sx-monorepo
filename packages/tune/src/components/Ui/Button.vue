@@ -34,6 +34,8 @@ const props = withDefaults(
 // the listeners it replaces, which callers pass anything to
 const emit = defineEmits(['click']);
 
+// Bound after the button's own class and style, so the caller's style wins,
+// like on a native button
 const attrs = useAttrs();
 const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
 
@@ -66,8 +68,6 @@ const buttonStyles = computed(() => {
 </script>
 
 <template>
-  <!-- The caller's attributes come last, so its style wins, like on a native
-  button -->
   <component
     :is="linkComponent"
     v-if="to"
