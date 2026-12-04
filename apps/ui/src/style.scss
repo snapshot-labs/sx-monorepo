@@ -1,6 +1,6 @@
 @use 'sass:meta';
 
-@layer ui-sdk;
+@import '@ui-sdk/core/layer.css';
 
 @tailwind base;
 @import '@snapshot-labs/tune/style';

@@ -364,7 +364,6 @@ watch(
           v-for="validation in filteredValidations"
           :key="validation.key"
           :value="validation.key"
-          :is-active="current?.name === validation.key"
         >
           <div class="w-full">
             <div class="flex items-center gap-2 overflow-hidden">

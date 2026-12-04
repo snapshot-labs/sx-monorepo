@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { Dialog, DialogContent, DialogTitle } from '@ui-sdk/vue/dialog';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle
+} from '@ui-sdk/vue/dialog';
 
 // Dialog renders no element: the caller's class (like `hidden`) goes on the modal
 defineOptions({ inheritAttrs: false });
@@ -74,15 +79,13 @@ watch(open, val => {
         >
           <slot name="footer" />
         </div>
-        <button
+        <DialogClose
           v-if="closeable"
-          type="button"
           class="absolute right-0 -top-1 p-4"
           aria-label="Close modal"
-          @click="emit('close')"
         >
           <IH-x />
-        </button>
+        </DialogClose>
       </div>
     </DialogContent>
   </Dialog>

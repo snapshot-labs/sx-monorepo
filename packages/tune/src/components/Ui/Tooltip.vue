@@ -51,13 +51,10 @@ function typeFor(nodes?: VNode[]) {
 }
 
 // As the trigger, the wrapper drops the button `type` (Tailwind's base styles
-// give [type='button'] a native appearance) and keeps one ref, so a re-render
-// doesn't bind it again
-let partRef: unknown;
+// give [type='button'] a native appearance)
 function setTrigger(node: unknown) {
   el.value = node as HTMLElement | null;
   if (node instanceof HTMLElement) markAsImage(node);
-  if (typeof partRef === 'function') partRef(node);
 }
 
 // ARIA lets a <div> carry the title as its name only with a role: content
@@ -75,7 +72,6 @@ const attrs = useAttrs();
 const Trigger: FunctionalComponent<{
   triggerProps: Record<string, unknown>;
 }> = ({ triggerProps }, { slots }) => {
-  partRef = triggerProps.ref;
   const wrapper = mergeProps(
     { ...attrs, class: ['inline-block relative', attrs.class] },
     triggerProps,

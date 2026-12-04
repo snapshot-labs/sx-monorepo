@@ -31,12 +31,7 @@ function handleSelect(type: SpacePrivacy) {
       class="p-4 flex flex-col gap-2.5"
       @select="handleSelect($event as SpacePrivacy)"
     >
-      <UiSelector
-        v-for="type in votingTypes"
-        :key="type"
-        :value="type"
-        :is-active="initialState === type"
-      >
+      <UiSelector v-for="type in votingTypes" :key="type" :value="type">
         <div>
           <h4 class="text-skin-link" v-text="PRIVACY_TYPES_INFO[type].label" />
           <div

@@ -20,7 +20,6 @@ const props = defineProps<{
 }>();
 
 const { isDirty } = useDirty(model, props.definition);
-const isOpen = ref(false);
 
 const inputValue = computed({
   get: () => model.value || [],
@@ -63,17 +62,10 @@ function isItemDisabled(item: T) {
     class="relative"
   >
     <div>
-      <Select
-        v-model:value="inputValue"
-        v-model:open="isOpen"
-        multiple
-        :modal="false"
-      >
+      <Select v-model:value="inputValue" multiple :modal="false">
         <SelectTrigger
-          class="s-input !flex items-start justify-between"
-          :class="{
-            '!rounded-b-none': isOpen
-          }"
+          v-slot="{ state }"
+          class="s-input !flex items-start justify-between data-[open]:!rounded-b-none"
           :aria-label="definition.title"
         >
           <span
@@ -85,7 +77,7 @@ function isItemDisabled(item: T) {
             {{ currentValue }}
           </span>
           <div class="shrink-0 relative top-1">
-            <IH-chevron-up v-if="isOpen" />
+            <IH-chevron-up v-if="state.open" />
             <IH-chevron-down v-else />
           </div>
         </SelectTrigger>
