@@ -46,6 +46,8 @@ const config: KnipConfig = {
         'src/**/*.vue',
         'src/**/*.ts',
         'vite.config.ts',
+        // Vitest's setup file, named in vite.config.ts
+        'test/setup.ts',
         'forge.config.js',
         // loaded by Netlify by convention, not imported
         'netlify/edge-functions/*.ts'
