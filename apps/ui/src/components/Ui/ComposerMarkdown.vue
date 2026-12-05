@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { useFieldText } from '@snapshot-labs/tune';
+import { isComposing } from '@ui-sdk/core';
+import { Textarea } from '@ui-sdk/vue/textarea';
 import { _n } from '@/helpers/utils';
 
 const model = defineModel<string>({ required: true });
@@ -11,6 +14,8 @@ const props = defineProps<{
 const editorContainerRef = ref<HTMLDivElement | null>(null);
 const editorFileInputRef = ref<HTMLInputElement | null>(null);
 const editorRef = ref<HTMLTextAreaElement | null>(null);
+const setEditor = (textarea: unknown) =>
+  (editorRef.value = (textarea as { $el?: HTMLTextAreaElement })?.$el ?? null);
 const editor = useMarkdownEditor(
   editorRef,
   editorFileInputRef,
@@ -18,6 +23,15 @@ const editor = useMarkdownEditor(
   value => (model.value = value)
 );
 const { isDirty } = useDirty(model, props.definition);
+
+// Like v-model.trim: the model is trimmed as you type, the field on blur, and
+// it waits for an input method (IME) to finish composing
+const { text, update } = useFieldText(model, value => value.trim());
+
+function change(value: string, { event }: { event?: unknown }) {
+  if (event && isComposing(event as InputEvent)) text.value = value;
+  else update(value);
+}
 
 const inputValueLength = computed(() => model.value.length);
 
@@ -102,11 +116,15 @@ const showError = computed<boolean>(
         </label>
       </UiTooltip>
     </div>
-    <textarea
-      ref="editorRef"
-      v-model.trim="model"
+    <Textarea
+      :ref="setEditor"
+      :value="text"
+      :aria-label="definition?.title"
       :placeholder="definition?.examples ? definition.examples[0] : ''"
       class="s-input"
+      @value-change="change"
+      @compositionend="update(text)"
+      @change="text = text.trim()"
     />
     <div v-if="showError" class="s-input-error-message leading-6 mt-2">
       <span v-text="error" />

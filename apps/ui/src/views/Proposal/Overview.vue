@@ -533,6 +533,7 @@ onBeforeUnmount(() => destroyAudio());
                 v-if="flaggable"
                 :disabled="flagging"
                 danger
+                data-agent-confirm="Flags this proposal"
                 @click="handleFlagClick"
               >
                 <IH-flag :width="16" />
@@ -542,6 +543,7 @@ onBeforeUnmount(() => destroyAudio());
                 v-if="cancellable"
                 :disabled="cancelling"
                 danger
+                data-agent-confirm="Cancels this proposal for good"
                 @click="handleCancelClick"
               >
                 <IS-x-mark :width="16" />

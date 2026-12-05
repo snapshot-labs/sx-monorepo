@@ -16,6 +16,10 @@ const props = defineProps<{
   touchDelay?: number;
   /** Slide the other items aside while one moves, not when it lands */
   animated?: boolean;
+  /** Not reorderable, like a list whose handles are hidden */
+  disabled?: boolean;
+  /** An item's name when its text isn't, like an input's value */
+  itemLabel?: (item: T) => string;
 }>();
 
 defineSlots<{
@@ -42,6 +46,11 @@ function itemOf(key: string) {
   return model.value[indexes.value.get(key) ?? -1] as T;
 }
 
+const labelOf = computed(() => {
+  const { itemLabel } = props;
+  return itemLabel && ((key: string) => itemLabel(itemOf(key)));
+});
+
 function reorder(order: string[]) {
   model.value = order.map(itemOf);
 }
@@ -55,6 +64,8 @@ function reorder(order: string[]) {
     :value="keys"
     :handle="handle"
     :touch-delay="touchDelay"
+    :disabled="disabled"
+    :label="labelOf"
     @value-change="reorder"
   >
     <TransitionGroup

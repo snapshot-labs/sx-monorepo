@@ -368,6 +368,7 @@ watchEffect(async () => {
           class="w-full"
           :disabled="!canSubmit"
           :loading="isVoteValidationPowerPending || loading"
+          data-agent-confirm="Casts this vote"
           @click="handleSubmit"
         >
           Confirm
