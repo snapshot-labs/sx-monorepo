@@ -70,7 +70,8 @@ onMounted(() => initWhiteLabel());
 <template>
   <div class="max-w-maximum mx-auto">
     <ElectronTitlebar />
-    <LayoutSplash v-if="!whiteLabelResolved" />
+    <!-- On custom domains, until the first page's code is in -->
+    <LayoutSplash v-if="!whiteLabelResolved || route.name === 'splash'" />
     <LayoutSite v-else-if="routeName === 'site'" />
     <LayoutApp v-else />
     <AppFooter />

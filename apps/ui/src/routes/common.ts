@@ -1,23 +1,24 @@
 import { RouteRecordRaw } from 'vue-router';
-import ProposalExecution from '@/views/Proposal/Execution.vue';
-import ProposalOverview from '@/views/Proposal/Overview.vue';
-import ProposalVotes from '@/views/Proposal/Votes.vue';
-import Proposal from '@/views/Proposal.vue';
-import SpaceDelegates from '@/views/Space/Delegates.vue';
-import SpaceDiscussions from '@/views/Space/Discussions.vue';
-import SpaceEditor from '@/views/Space/Editor.vue';
-import SpaceLeaderboard from '@/views/Space/Leaderboard.vue';
-import SpaceOverview from '@/views/Space/Overview.vue';
-import SpaceProposals from '@/views/Space/Proposals.vue';
-import SpaceSettings from '@/views/Space/Settings.vue';
-import SpaceTreasury from '@/views/Space/Treasury.vue';
-import SpaceUpgrade from '@/views/Space/Upgrade.vue';
-import SpaceUserDelegators from '@/views/SpaceUser/Delegators.vue';
-import SpaceUserProposals from '@/views/SpaceUser/Proposals.vue';
-import SpaceUserStatement from '@/views/SpaceUser/Statement.vue';
-import SpaceUserVotes from '@/views/SpaceUser/Votes.vue';
-import SpaceUser from '@/views/SpaceUser.vue';
-import Topic from '@/views/Topic.vue';
+
+const ProposalExecution = () => import('@/views/Proposal/Execution.vue');
+const ProposalOverview = () => import('@/views/Proposal/Overview.vue');
+const ProposalVotes = () => import('@/views/Proposal/Votes.vue');
+const Proposal = () => import('@/views/Proposal.vue');
+const SpaceDelegates = () => import('@/views/Space/Delegates.vue');
+const SpaceDiscussions = () => import('@/views/Space/Discussions.vue');
+const SpaceEditor = () => import('@/views/Space/Editor.vue');
+const SpaceLeaderboard = () => import('@/views/Space/Leaderboard.vue');
+const SpaceOverview = () => import('@/views/Space/Overview.vue');
+const SpaceProposals = () => import('@/views/Space/Proposals.vue');
+const SpaceSettings = () => import('@/views/Space/Settings.vue');
+const SpaceTreasury = () => import('@/views/Space/Treasury.vue');
+const SpaceUpgrade = () => import('@/views/Space/Upgrade.vue');
+const SpaceUserDelegators = () => import('@/views/SpaceUser/Delegators.vue');
+const SpaceUserProposals = () => import('@/views/SpaceUser/Proposals.vue');
+const SpaceUserStatement = () => import('@/views/SpaceUser/Statement.vue');
+const SpaceUserVotes = () => import('@/views/SpaceUser/Votes.vue');
+const SpaceUser = () => import('@/views/SpaceUser.vue');
+const Topic = () => import('@/views/Topic.vue');
 
 export const spaceChildrenRoutes: RouteRecordRaw[] = [
   {

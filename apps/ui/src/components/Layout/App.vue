@@ -16,6 +16,12 @@ const sidebarSwipeEnabled = ref(true);
 
 const route = useRoute();
 const router = useAppRouter();
+// Pages load their code on demand: the spinner stays until the first one's
+// is in, so the layout never shows with an empty page. A failed load shows
+// the layout, like before.
+const isRouterReady = ref(false);
+const showLayout = () => (isRouterReady.value = true);
+router.isReady().then(showLayout, showLayout);
 const uiStore = useUiStore();
 const {
   modalOpen,
@@ -201,7 +207,10 @@ router.afterEach(() => {
     class="min-h-screen"
     :class="{ 'overflow-clip': scrollDisabled }"
   >
-    <UiLoading v-if="app.loading || !app.init" class="overlay big" />
+    <UiLoading
+      v-if="app.loading || !app.init || !isRouterReady"
+      class="overlay big"
+    />
     <div
       v-else
       class="flex min-h-screen maximum:border-r"

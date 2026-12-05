@@ -1,8 +1,9 @@
 import { RouteRecordRaw } from 'vue-router';
-import Contacts from '@/views/Settings/Contacts.vue';
-import Settings from '@/views/Settings.vue';
-import Space from '@/views/Space.vue';
 import { spaceChildrenRoutes } from './common';
+
+const Contacts = () => import('@/views/Settings/Contacts.vue');
+const Settings = () => import('@/views/Settings.vue');
+const Space = () => import('@/views/Space.vue');
 
 const whiteLabelRoutes: RouteRecordRaw[] = [
   {

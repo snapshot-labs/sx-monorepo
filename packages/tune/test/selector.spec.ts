@@ -22,8 +22,12 @@ test('arrow keys move without picking, Enter picks', async ({ page }) => {
 test('a press picks, also the chosen option, never a disabled one', async ({
   page
 }) => {
+  // The story keeps its choice, so the chosen option stays chosen
+  const chosen = page.getByRole('option', { selected: true });
   await page.getByRole('option', { name: 'single-choice' }).click();
+  await expect(chosen).toHaveText('basic');
   await page.getByRole('option', { name: 'basic' }).click();
+  await expect(chosen).toHaveText('basic');
   await page.getByRole('option', { name: 'approval' }).click({ force: true });
   await expect(picks(page)).toHaveText('Picks single-choice,basic');
   await expect(

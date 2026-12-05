@@ -1,22 +1,23 @@
 import { RouteRecordRaw } from 'vue-router';
-import OrganizationOverview from '@/views/Organization/Overview.vue';
-import Organization from '@/views/Organization.vue';
-import ProposalExecution from '@/views/Proposal/Execution.vue';
-import ProposalOverview from '@/views/Proposal/Overview.vue';
-import ProposalVotes from '@/views/Proposal/Votes.vue';
-import Proposal from '@/views/Proposal.vue';
-import Contacts from '@/views/Settings/Contacts.vue';
-import Settings from '@/views/Settings.vue';
-import SpaceDelegates from '@/views/Space/Delegates.vue';
-import SpaceDiscussions from '@/views/Space/Discussions.vue';
-import SpaceEditor from '@/views/Space/Editor.vue';
-import SpaceProposals from '@/views/Space/Proposals.vue';
-import SpaceTreasury from '@/views/Space/Treasury.vue';
-import SpaceUserProposals from '@/views/SpaceUser/Proposals.vue';
-import SpaceUserStatement from '@/views/SpaceUser/Statement.vue';
-import SpaceUserVotes from '@/views/SpaceUser/Votes.vue';
-import SpaceUser from '@/views/SpaceUser.vue';
-import Topic from '@/views/Topic.vue';
+
+const OrganizationOverview = () => import('@/views/Organization/Overview.vue');
+const Organization = () => import('@/views/Organization.vue');
+const ProposalExecution = () => import('@/views/Proposal/Execution.vue');
+const ProposalOverview = () => import('@/views/Proposal/Overview.vue');
+const ProposalVotes = () => import('@/views/Proposal/Votes.vue');
+const Proposal = () => import('@/views/Proposal.vue');
+const Contacts = () => import('@/views/Settings/Contacts.vue');
+const Settings = () => import('@/views/Settings.vue');
+const SpaceDelegates = () => import('@/views/Space/Delegates.vue');
+const SpaceDiscussions = () => import('@/views/Space/Discussions.vue');
+const SpaceEditor = () => import('@/views/Space/Editor.vue');
+const SpaceProposals = () => import('@/views/Space/Proposals.vue');
+const SpaceTreasury = () => import('@/views/Space/Treasury.vue');
+const SpaceUserProposals = () => import('@/views/SpaceUser/Proposals.vue');
+const SpaceUserStatement = () => import('@/views/SpaceUser/Statement.vue');
+const SpaceUserVotes = () => import('@/views/SpaceUser/Votes.vue');
+const SpaceUser = () => import('@/views/SpaceUser.vue');
+const Topic = () => import('@/views/Topic.vue');
 
 function createOrgChildren(prefix: 'org' | 'space'): RouteRecordRaw[] {
   return [

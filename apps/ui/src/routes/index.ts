@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router';
 import Splash from '@/components/Layout/Splash.vue';
 import aliases from '@/helpers/aliases.json';
 import { onOrgNavigate } from '@/helpers/organizations';
+import { reloadOnStaleBuild } from '@/helpers/staleBuild';
 import { metadataNetwork } from '@/networks';
 import defaultRoutes from '@/routes/default';
 
@@ -82,5 +83,7 @@ router.beforeEach((to, _from, next) => {
 });
 
 router.beforeEach(onOrgNavigate(router));
+
+reloadOnStaleBuild(router);
 
 export default router;
