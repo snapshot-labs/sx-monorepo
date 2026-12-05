@@ -2,7 +2,7 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
-import { UiButton } from '@snapshot-labs/tune';
+import { UiButton, UiDropdown, UiDropdownItem } from '@snapshot-labs/tune';
 import { registerAgentTools } from '@/helpers/agent';
 
 type Tool = {
@@ -65,6 +65,69 @@ describe('registerAgentTools', () => {
     expect(onSave).toHaveBeenCalledOnce();
     expect(await press('Delete')).toMatchObject({ ok: false });
     expect(onDelete).not.toHaveBeenCalled();
+
+    wrapper.unmount();
+  });
+});
+
+describe('marked menu items', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'modelContext');
+  });
+
+  it('leaves a marked menu item, like Cancel proposal, to the person', async () => {
+    // happy-dom has no Web Animations, which the menu waits on to close
+    Element.prototype.getAnimations ??= () => [];
+    const tools: Record<string, Tool> = {};
+    Object.assign(document, {
+      modelContext: {
+        registerTool: async (tool: Tool) => {
+          tools[tool.name] = tool;
+        }
+      }
+    });
+    await registerAgentTools();
+    await nextTick();
+
+    const onShare = vi.fn();
+    const onCancel = vi.fn();
+    const wrapper = mount(
+      {
+        render: () =>
+          h(UiDropdown, null, {
+            button: () => h(UiButton, { 'aria-label': 'More' }, () => '…'),
+            items: () => [
+              h(UiDropdownItem, { onClick: onShare }, () => 'Share'),
+              h(
+                UiDropdownItem,
+                {
+                  'data-agent-confirm': 'Cancels this proposal for good',
+                  onClick: onCancel
+                },
+                () => 'Cancel proposal'
+              )
+            ]
+          })
+      },
+      { attachTo: document.body }
+    );
+    await nextTick();
+
+    const act = (steps: object[]) => tools.act.execute({ steps });
+    expect(
+      await act([
+        { ref: 'More', action: 'press' },
+        { ref: 'Share', action: 'press' }
+      ])
+    ).toMatchObject({ ok: true });
+    expect(onShare).toHaveBeenCalledOnce();
+    expect(
+      await act([
+        { ref: 'More', action: 'press' },
+        { ref: 'Cancel proposal', action: 'press' }
+      ])
+    ).toMatchObject({ ok: false });
+    expect(onCancel).not.toHaveBeenCalled();
 
     wrapper.unmount();
   });
