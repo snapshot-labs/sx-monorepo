@@ -39,6 +39,7 @@ test('picking the selected day again picks it, with a click or Enter', async ({
   await expect(picks).toHaveText('1 picks');
   await day(page, '18').click();
   await expect(picks).toHaveText('2 picks');
+  await expect(page.getByRole('gridcell', { selected: true })).toHaveText('18');
   await day(page, '18').focus();
   await page.keyboard.press('Enter');
   await expect(picks).toHaveText('3 picks');

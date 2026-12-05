@@ -5,6 +5,7 @@ import { createPinia } from 'pinia';
 import App from '@/App.vue';
 import AppLink from '@/components/AppLink.vue';
 import { SIDEKICK_URL } from '@/helpers/constants';
+import { reloadOnStaleBuild } from '@/helpers/staleBuild';
 import router from '@/routes';
 import '@/style.scss';
 
@@ -54,6 +55,8 @@ const app = createApp({ render: () => h(App) })
 
 app.use(pinia);
 app.use(VueQueryPlugin);
+
+reloadOnStaleBuild();
 
 app.mount('#app');
 
