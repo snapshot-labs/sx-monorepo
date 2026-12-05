@@ -23,10 +23,17 @@ const updateModelDebounced = useDebounceFn(() => {
   model.value = text.value;
 }, 500);
 
-function update(value: string) {
+// Only typing waits: an agent's value is in the model before its next step
+function update(value: string, details: { reason: string }) {
   text.value = value;
-  if (value.length > LARGE_VALUE_THRESHOLD) updateModelDebounced();
-  else model.value = value;
+  if (
+    details.reason === 'input-change' &&
+    value.length > LARGE_VALUE_THRESHOLD
+  ) {
+    updateModelDebounced();
+  } else {
+    model.value = value;
+  }
 }
 </script>
 

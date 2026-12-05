@@ -60,6 +60,7 @@ function handleRemoveDraft(id: string) {
           <UiButton
             :aria-label="`Delete ${proposal.title || 'Untitled'} #${proposal.key}`"
             plain
+            data-agent-confirm="Deletes this draft for good"
             @click="handleRemoveDraft(proposal.id)"
           >
             <IH-trash />
