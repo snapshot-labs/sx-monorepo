@@ -50,7 +50,6 @@ function handleSelect(type: AvailableVotingTypes) {
         v-for="(type, index) in availableVotingTypes"
         :key="index"
         :value="type"
-        :is-active="initialState === type"
       >
         <div>
           <div class="flex items-center gap-2">

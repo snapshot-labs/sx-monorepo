@@ -6,10 +6,7 @@ import SelectorGroup from './SelectorGroup.vue';
 const meta = {
   title: 'Ui/Selector',
   component: Selector,
-  tags: ['autodocs'],
-  argTypes: {
-    isActive: { control: 'boolean' }
-  }
+  tags: ['autodocs']
 } satisfies Meta<typeof Selector>;
 
 export default meta;
@@ -17,8 +14,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
-    value: 'option',
-    isActive: false
+    value: 'option'
   },
   render: args => ({
     components: { Selector, SelectorGroup },
@@ -32,8 +28,7 @@ export const Default: Story = {
 
 export const Active: Story = {
   args: {
-    value: 'option',
-    isActive: true
+    value: 'option'
   },
   render: args => ({
     components: { Selector, SelectorGroup },
@@ -58,7 +53,7 @@ export const Interactive: Story = {
     template: `
       <div class="max-w-[400px]">
         <SelectorGroup aria-label="Voting system" :model-value="current" class="flex flex-col gap-2.5" @select="value => picks.push(value)">
-          <Selector v-for="type in types" :key="type" :value="type" :is-active="current === type" :disabled="type === 'approval'">
+          <Selector v-for="type in types" :key="type" :value="type" :disabled="type === 'approval'">
             <span class="pr-6">{{ type }}</span>
           </Selector>
         </SelectorGroup>

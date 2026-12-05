@@ -25,13 +25,10 @@ const emit = defineEmits<{
 const toISODate = (timestamp?: number) =>
   timestamp ? dayjs.unix(timestamp).format('YYYY-MM-DD') : undefined;
 
+// Pressing the selected day again picks it, like before
 function pick(value: unknown) {
-  if (typeof value === 'string') emit('pick', dayjs(value).unix());
-}
-
-// UI SDK reports only changes: picking the selected day again still picks it
-function repick(state: { selected: boolean; disabled: boolean; date: string }) {
-  if (state.selected && !state.disabled) pick(state.date);
+  const date = value ?? toISODate(props.selected);
+  if (typeof date === 'string') emit('pick', dayjs(date).unix());
 }
 </script>
 
@@ -43,6 +40,7 @@ function repick(state: { selected: boolean; disabled: boolean; date: string }) {
     :week-starts-on="0"
     weekday-format="short"
     :show-outside-days="false"
+    deselectable
     class="calendar space-y-2 mx-auto"
     @value-change="pick"
   >
@@ -73,26 +71,21 @@ function repick(state: { selected: boolean; disabled: boolean; date: string }) {
         />
       </CalendarWeekdays>
       <CalendarWeeks v-slot="{ cell }">
-        <CalendarDay :value="cell.date" class="p-0">
-          <template #render="{ props: dayProps, state }">
-            <td
-              v-bind="dayProps"
-              class="p-0 align-baseline outline-none"
-              @click="repick(state)"
-              @keydown.enter.space="repick(state)"
-            >
-              <span
-                class="cell day"
-                :class="{
-                  today: state.today,
-                  selected: state.selected,
-                  selectable: !state.disabled,
-                  unselectable: state.disabled
-                }"
-                v-text="dayjs(state.date).format('DD')"
-              />
-            </td>
-          </template>
+        <CalendarDay
+          v-slot="{ state }"
+          :value="cell.date"
+          class="p-0 align-baseline outline-none"
+        >
+          <span
+            class="cell day"
+            :class="{
+              today: state.today,
+              selected: state.selected,
+              selectable: !state.disabled,
+              unselectable: state.disabled
+            }"
+            v-text="dayjs(state.date).format('DD')"
+          />
         </CalendarDay>
       </CalendarWeeks>
     </CalendarGrid>

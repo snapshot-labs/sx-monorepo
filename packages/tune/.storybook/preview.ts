@@ -4,6 +4,8 @@ import { h } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import type { Decorator, Preview } from '@storybook/vue3-vite';
 import { createTune } from '../src/plugin';
+// First, so the ui-sdk layer comes before any other, like in the app
+import '@ui-sdk/core/layer.css';
 import '../src/styles/index.scss';
 import './style.css';
 // After the utilities in style.css, like in the app

@@ -127,7 +127,6 @@ function handleSelect(value: string) {
             v-for="name in validNames"
             :key="name.name"
             :value="name.name"
-            :is-active="spaceId === name.name"
             class="w-full"
           >
             <div class="flex gap-2 items-center text-skin-link">

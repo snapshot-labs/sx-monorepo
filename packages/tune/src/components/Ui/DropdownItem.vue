@@ -24,11 +24,8 @@ const { linkComponent = 'button' } = inject(TUNE_OPTIONS_KEY, {});
       <component
         :is="linkComponent"
         v-bind="omit(props, ['onClick'])"
-        class="w-full px-3 py-1.5 leading-6 text-[17px] whitespace-nowrap flex items-center gap-2 data-[highlighted]:bg-skin-link/[.08]"
-        :class="{
-          'text-skin-danger': danger,
-          'opacity-40 cursor-not-allowed': disabled
-        }"
+        class="w-full px-3 py-1.5 leading-6 text-[17px] whitespace-nowrap flex items-center gap-2 data-[highlighted]:bg-skin-link/[.08] data-[disabled]:opacity-40 data-[disabled]:cursor-not-allowed"
+        :class="{ 'text-skin-danger': danger }"
         @click.capture="props.onClick"
       >
         <slot />

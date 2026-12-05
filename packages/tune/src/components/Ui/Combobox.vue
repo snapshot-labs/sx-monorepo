@@ -87,7 +87,6 @@ function getDisplayValue(value: T | null) {
         filter="contains"
         auto-highlight="always"
         :item-to-label="value => getDisplayValue(value as T | null)"
-        :modal="false"
       >
         <div
           :class="{
