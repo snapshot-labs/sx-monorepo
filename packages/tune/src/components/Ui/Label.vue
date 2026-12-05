@@ -37,6 +37,7 @@ const isLarge = computed(() => props.size === 'lg');
     >
       {{ text }}
     </UiEyebrow>
-    <UiPill v-if="count" :label="_n(count, 'compact')" />
+    <!-- An agent names the tab by its text alone -->
+    <UiPill v-if="count" :label="_n(count, 'compact')" data-agent-hidden />
   </div>
 </template>

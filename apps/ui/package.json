@@ -42,6 +42,7 @@
     "@inco/lightning-js": "^1.0.0",
     "@reown/walletkit": "^1.2.11",
     "@snapshot-labs/lock": "0.3.2",
+    "@snapshot-labs/mcp-tools": "workspace:*",
     "@snapshot-labs/pineapple": "^1.2.1",
     "@snapshot-labs/sx": "^0.1.11",
     "@snapshot-labs/tune": "0.1.0",

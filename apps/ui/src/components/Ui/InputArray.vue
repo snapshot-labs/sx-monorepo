@@ -124,6 +124,10 @@ onMounted(() => {
       v-if="inputValues.length"
       :model-value="currentItems"
       :aria-label="definition.title || `${itemName}s`"
+      :disabled="!definition.sortable"
+      :item-label="
+        itemType === 'string' ? (item: T) => item as string : undefined
+      "
       animated
       handle=".handle"
       class="s-array-items"
@@ -148,15 +152,20 @@ onMounted(() => {
               class="handle cursor-grab touch-none"
             />
             <slot name="input-prefix" :index="index" />
-            <input
-              :ref="el => (itemsRef[index] = el)"
-              v-model.trim="inputValues[index].value"
-              type="text"
-              :readonly="readonly"
+            <UiRawInputString
+              :ref="
+                el => (itemsRef[index] = (el as { $el?: HTMLElement })?.$el)
+              "
+              :model-value="inputValues[index].value as string"
+              :aria-label="`${itemName} ${index + 1}`"
+              :read-only="readonly"
               :placeholder="
                 definition.items?.examples?.[index] ||
                 definition.items?.examples?.[0] ||
                 ''
+              "
+              @update:model-value="
+                value => (inputValues[index].value = value as T)
               "
               @keydown.enter="handlePressEnter(index)"
               @keydown.delete="handlePressDelete(index)"

@@ -5,6 +5,7 @@ import { Wallet } from '@ethersproject/wallet';
 import { type McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { init as shutterInit } from '@shutter-network/shutter-crypto';
 import { clients, offchainMainnet } from '@snapshot-labs/sx';
+import { proposalInput, queryTool, voteTool } from '@snapshot-labs/mcp-tools';
 import { z } from 'zod';
 import { type CdpSigner, getWalletForUser } from './cdp.js';
 import logger from './logger.js';
@@ -139,19 +140,12 @@ export function registerQueryTool(
   resolveContext: ResolveContext
 ): void {
   server.registerTool(
-    'snapshot-query',
+    queryTool.name,
     {
-      title: 'Query Snapshot data',
-      description:
-        'Runs a GraphQL query against the Snapshot Hub GraphQL API (docs: https://docs.snapshot.box/tools/api). The connected user\'s address is bound to the `$user` variable (declared as `$user: String!`), and any `user` passed in `variables` is overwritten. Useful fields: `spaces(where: { search })` finds spaces by name (ids are slugs like "ens.eth", not names); `proposals(where: { space_in, state })` and `proposals(where: { title_contains })` list proposals; `vp(voter: $user, space, proposal)` returns voting power; `user(id: $user) { name about }` returns the user\'s profile. Timestamps are unix seconds UTC.',
-      inputSchema: {
-        query: z.string().describe('GraphQL query string'),
-        variables: z
-          .record(z.string(), z.unknown())
-          .optional()
-          .describe('GraphQL variables')
-      },
-      annotations: { title: 'Query Snapshot data', ...READ }
+      title: queryTool.title,
+      description: queryTool.description,
+      inputSchema: queryTool.inputSchema,
+      annotations: { title: queryTool.title, ...READ }
     },
     ({ query, variables }, extra) =>
       handle('snapshot-query', extra, async () => {
@@ -220,26 +214,11 @@ export function registerVoteTool(
   resolveContext: ResolveContext
 ): void {
   server.registerTool(
-    'snapshot-vote',
+    voteTool.name,
     {
-      title: 'Vote on a proposal',
-      description:
-        'Casts a vote on a Snapshot proposal. Voting again on the same proposal replaces the previous vote. The proposal\'s `type` and `privacy` are fetched and applied automatically; on Shutter-encrypted proposals the reason is dropped. The proposal must be active (`state: "active"`) and the user must have voting power (`vp(voter: $user, space, proposal).vp > 0`). Returns the authorization URL when the alias is not authorized yet.',
-      inputSchema: {
-        space: z.string().describe('Space ID (e.g. "ens.eth")'),
-        proposal: z.string().describe('Proposal ID (hex string)'),
-        choice: z
-          .union([z.number(), z.array(z.number()), z.record(z.string(), z.number())])
-          .describe(
-            'Vote choice. Number for single-choice/basic, array for approval/ranked-choice, object for weighted/quadratic'
-          ),
-        reason: z
-          .string()
-          .default('')
-          .describe(
-            'Reason for the vote (ignored on shutter-encrypted proposals)'
-          )
-      },
+      title: voteTool.title,
+      description: `${voteTool.description} Returns the authorization URL when the alias is not authorized yet.`,
+      inputSchema: voteTool.inputSchema,
       outputSchema: {
         result: z.unknown(),
         links: z.object({ voter: LINK, space: LINK, proposal: LINK })
@@ -283,14 +262,6 @@ export function registerVoteTool(
   );
 }
 
-const VOTE_TYPES = [
-  'basic',
-  'single-choice',
-  'approval',
-  'ranked-choice',
-  'weighted',
-  'quadratic'
-] as const;
 
 const DEFAULT_VOTING_PERIOD = 60 * 60 * 24 * 3;
 
@@ -305,13 +276,7 @@ export function registerProposeTool(
       description:
         'Creates a Snapshot proposal. Only `space`, `title` and `body` are required. The space\'s enforced voting type, voting period and privacy mode are read from the space and applied automatically, and the snapshot block is set to the current chain head of the space\'s network. `choices` defaults to ["For", "Against", "Abstain"] for basic voting and is required for other types. `privacy: "shutter"` is honored only on spaces where `voting.privacy` is "any"; spaces where it is "shutter" always encrypt.',
       inputSchema: {
-        space: z.string().describe('Space ID slug (e.g. "ens.eth")'),
-        title: z.string().min(1).describe('Proposal title'),
-        body: z.string().default('').describe('Proposal body (markdown)'),
-        discussion: z.string().default('').describe('Discussion link (optional)'),
-        type: z.enum(VOTE_TYPES).optional().describe('Voting type. Defaults to the space\'s enforced type, or "basic" if the space allows any.'),
-        choices: z.array(z.string().min(1)).optional().describe('Vote choices. Defaults to ["For","Against","Abstain"] for "basic". Required for other types.'),
-        labels: z.array(z.string()).default([]).describe('Proposal label IDs (optional)'),
+        ...proposalInput,
         start: z.number().int().optional().describe('Voting start (unix seconds). Defaults to now + space.voting.delay.'),
         end: z.number().int().optional().describe('Voting end (unix seconds). Defaults to start + space.voting.period (3 days if unset).'),
         privacy: z.enum(['shutter', 'none']).optional().describe('Shutter shielded voting. Only honored when the space\'s voting.privacy is "any" (or already "shutter", in which case it is forced).')

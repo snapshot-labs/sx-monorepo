@@ -34,6 +34,7 @@ const { organization } = useOrganization();
 const { login, web3 } = useWeb3();
 
 useLoginFromUrl();
+useSnapshotAgentTools();
 
 const { isSwiping, direction } = useSwipe(el, {
   onSwipe(event: TouchEvent) {
