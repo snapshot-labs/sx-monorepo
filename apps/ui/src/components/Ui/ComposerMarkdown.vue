@@ -43,44 +43,44 @@ const showError = computed<boolean>(
       </label>
       <div class="grow"></div>
       <UiTooltip title="Add heading text">
-        <button
-          type="button"
+        <UiButton
+          plain
           aria-label="Add heading text"
           class="p-1 size-[26px] leading-[18px] hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.heading"
         >
           H
-        </button>
+        </UiButton>
       </UiTooltip>
       <UiTooltip title="Add bold text">
-        <button
-          type="button"
+        <UiButton
+          plain
           aria-label="Add bold text"
           class="p-1 size-[26px] leading-[18px] font-bold hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.bold"
         >
           B
-        </button>
+        </UiButton>
       </UiTooltip>
       <UiTooltip title="Add italic text">
-        <button
-          type="button"
+        <UiButton
+          plain
           aria-label="Add italic text"
           class="p-1 size-[26px] leading-[18px] italic hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.italic"
         >
           <span class="font-display !text-[17px] !font-normal">I</span>
-        </button>
+        </UiButton>
       </UiTooltip>
       <UiTooltip title="Add a link" class="size-[26px]">
-        <button
-          type="button"
+        <UiButton
+          plain
           aria-label="Add a link"
           class="p-1 size-[26px] leading-[18px] italic hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.link"
         >
           <IS-link class="size-[18px]" />
-        </button>
+        </UiButton>
       </UiTooltip>
       <UiTooltip title="Add an image" class="size-[26px]">
         <label

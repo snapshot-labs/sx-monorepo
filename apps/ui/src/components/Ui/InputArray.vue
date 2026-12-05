@@ -167,14 +167,15 @@ onMounted(() => {
               :item-name="definition.items.title"
               :delete-item="deleteItem"
             >
-              <button
+              <UiButton
+                plain
                 class="text-skin-text"
                 :title="`Delete ${itemName.toLowerCase()}`"
                 :aria-label="`Delete ${itemName.toLowerCase()} ${index + 1}`"
                 @click="deleteItem(index)"
               >
                 <IH-trash />
-              </button>
+              </UiButton>
             </slot>
           </div>
           <div
@@ -200,14 +201,15 @@ onMounted(() => {
               :item-name="definition.items.title"
               :delete-item="deleteItem"
             >
-              <button
+              <UiButton
+                plain
                 class="shrink-0 text-skin-text"
                 :title="`Delete ${itemName.toLowerCase()}`"
                 :aria-label="`Delete ${itemName.toLowerCase()} ${index + 1}`"
                 @click="deleteItem(index)"
               >
                 <IH-trash />
-              </button>
+              </UiButton>
             </slot>
           </div>
           <UiForm

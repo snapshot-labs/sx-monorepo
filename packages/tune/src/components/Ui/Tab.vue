@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TabsTab } from '@ui-sdk/vue/tabs';
-import { omit } from '../../helpers/utils';
+import { linkTo, omit } from '../../helpers/utils';
 import { TUNE_OPTIONS_KEY } from '../../plugin';
 
 defineProps<{
@@ -12,7 +12,6 @@ defineProps<{
 defineSlots<{ default(props: { selected: boolean }): any }>();
 
 const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
-const linkProp = linkComponent === 'a' ? 'href' : 'to';
 </script>
 
 <template>
@@ -23,7 +22,7 @@ const linkProp = linkComponent === 'a' ? 'href' : 'to';
         :is="to ? linkComponent : 'button'"
         v-bind="{
           ...omit(props, ['onClick']),
-          ...(to ? { [linkProp]: to } : {})
+          ...(to ? linkTo(linkComponent, to) : {})
         }"
         :type="to ? undefined : 'button'"
         @click.capture="props.onClick"
