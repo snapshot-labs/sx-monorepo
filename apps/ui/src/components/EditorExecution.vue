@@ -284,8 +284,8 @@ watch(
                   <div class="flex gap-3">
                     <UiTooltip :title="getEditDisabledReason(tx)">
                       <UiButton
-                        aria-label="Edit transaction"
                         plain
+                        aria-label="Edit transaction"
                         :disabled="!!getEditDisabledReason(tx)"
                         class="flex disabled:cursor-not-allowed disabled:opacity-40"
                         @click.stop="editTx(i)"
@@ -294,8 +294,8 @@ watch(
                       </UiButton>
                     </UiTooltip>
                     <UiButton
-                      aria-label="Remove transaction"
                       plain
+                      aria-label="Remove transaction"
                       @click.stop="removeTx(i)"
                     >
                       <IH-trash />
@@ -330,8 +330,8 @@ watch(
             >
               <UiButton
                 plain
-                aria-label="Simulate execution"
                 class="flex"
+                aria-label="Simulate execution"
                 @click="handleSimulateClick"
               >
                 <IH-shield-check class="text-skin-link" />

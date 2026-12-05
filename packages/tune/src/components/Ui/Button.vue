@@ -34,6 +34,8 @@ const props = withDefaults(
 // the listeners it replaces, which callers pass anything to
 const emit = defineEmits(['click']);
 
+// Bound after the button's own class and style, so the caller's style wins,
+// like on a native button
 const attrs = useAttrs();
 const { linkComponent = 'a' } = inject(TUNE_OPTIONS_KEY, {});
 
@@ -69,20 +71,20 @@ const buttonStyles = computed(() => {
   <component
     :is="linkComponent"
     v-if="to"
-    v-bind="{ ...attrs, ...linkTo(linkComponent, to) }"
     :class="classNames"
     :style="buttonStyles"
+    v-bind="{ ...attrs, ...linkTo(linkComponent, to) }"
     @click="emit('click', $event)"
   >
     <slot />
   </component>
   <Button
     v-else
-    v-bind="attrs"
     :type="type"
     :disabled="disabled || loading"
     :class="classNames"
     :style="buttonStyles"
+    v-bind="attrs"
     @click="emit('click', $event)"
   >
     <UiLoading v-if="loading" :inverse="primary" />

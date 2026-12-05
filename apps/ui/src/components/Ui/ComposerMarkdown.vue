@@ -52,8 +52,8 @@ const showError = computed<boolean>(
       <UiTooltip title="Add heading text">
         <UiButton
           plain
-          class="p-1 size-[26px] leading-[18px] hover:text-skin-link rounded focus-visible:ring-1"
           aria-label="Add heading text"
+          class="p-1 size-[26px] leading-[18px] hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.heading"
         >
           H
@@ -62,8 +62,8 @@ const showError = computed<boolean>(
       <UiTooltip title="Add bold text">
         <UiButton
           plain
-          class="p-1 size-[26px] leading-[18px] font-bold hover:text-skin-link rounded focus-visible:ring-1"
           aria-label="Add bold text"
+          class="p-1 size-[26px] leading-[18px] font-bold hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.bold"
         >
           B
@@ -72,8 +72,8 @@ const showError = computed<boolean>(
       <UiTooltip title="Add italic text">
         <UiButton
           plain
-          class="p-1 size-[26px] leading-[18px] italic hover:text-skin-link rounded focus-visible:ring-1"
           aria-label="Add italic text"
+          class="p-1 size-[26px] leading-[18px] italic hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.italic"
         >
           <span class="font-display !text-[17px] !font-normal">I</span>
@@ -82,8 +82,8 @@ const showError = computed<boolean>(
       <UiTooltip title="Add a link" class="size-[26px]">
         <UiButton
           plain
-          class="p-1 size-[26px] leading-[18px] italic hover:text-skin-link rounded focus-visible:ring-1"
           aria-label="Add a link"
+          class="p-1 size-[26px] leading-[18px] italic hover:text-skin-link rounded focus-visible:ring-1"
           @click="editor.link"
         >
           <IS-link class="size-[18px]" />
