@@ -83,6 +83,18 @@ describe('InputString', () => {
     expect(input.wrapper.emitted('update:modelValue')).toBeUndefined();
   });
 
+  it('keeps one line when an agent sets line breaks', async () => {
+    const input = field(InputString, 'Title');
+    const result = await agent.act({
+      steps: [
+        { ref: 'Title', action: 'setValue', args: ['Fund\nthe docs\r\n'] }
+      ]
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(input.model()).toBe('Fundthe docs');
+    expect(input.dom()).toBe('Fundthe docs');
+  });
+
   it('lets an agent fill it', async () => {
     const input = field(InputString, 'Project name');
     const result = await agent.act({

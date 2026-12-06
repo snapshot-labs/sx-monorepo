@@ -78,6 +78,10 @@ test('a browser agent fills a proposal draft', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: 'Body' })).toHaveValue(
     'Two months of work.'
   );
+  // The draft itself, saved on every change, not only the fields
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('ui.proposals')))
+    .toContain('Two months of work.');
 });
 
 test('every component an agent sees has a name', async ({

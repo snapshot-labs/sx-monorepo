@@ -47,7 +47,10 @@ const itemName = computed<string>(() => {
 // Typing marks a choice dirty even when its trimmed value stays empty, like
 // v-model did. After the event: a render during it would undo the key
 function markDirty(index: number) {
-  setTimeout(() => (dirtyItems.value[index] = true));
+  if (dirtyItems.value[index]) return;
+  setTimeout(() => {
+    if (index < currentItems.value.length) dirtyItems.value[index] = true;
+  });
 }
 
 function shouldShowError(index: number): boolean {
@@ -132,7 +135,10 @@ onMounted(() => {
       :aria-label="definition.title || `${itemName}s`"
       :disabled="!definition.sortable"
       :item-label="
-        itemType === 'string' ? (item: T) => item as string : undefined
+        itemType === 'string'
+          ? (item: T, index: number) =>
+              (item as string) || `${itemName} ${index + 1}`
+          : undefined
       "
       animated
       handle=".handle"

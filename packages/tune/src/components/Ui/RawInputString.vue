@@ -8,9 +8,11 @@ const model = defineModel<string>();
 // it waits for an input method (IME) to finish composing
 const { text, update } = useFieldText(model, value => value.trim());
 
+// One line, like the field shows it: an agent's value can hold line breaks
 function change(value: string, { event }: { event?: unknown }) {
-  if (event && isComposing(event as InputEvent)) text.value = value;
-  else update(value);
+  const line = value.replace(/[\r\n]/g, '');
+  if (event && isComposing(event as InputEvent)) text.value = line;
+  else update(line);
 }
 </script>
 
@@ -19,7 +21,7 @@ function change(value: string, { event }: { event?: unknown }) {
     :value="text"
     type="text"
     @value-change="change"
-    @compositionend="update(text)"
+    @compositionend="update(($event.target as HTMLInputElement).value)"
     @change="text = text.trim()"
   />
 </template>

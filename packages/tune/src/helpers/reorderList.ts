@@ -123,7 +123,9 @@ export const reorderList = definePrimitive({
       },
       // Without a handle, keys stay the item's own, like Enter on a link
       keydown(event: KeyboardEvent, key: string) {
-        if (dragsFrom(event) && inHandle(event)) reorder.keydown(event, key);
+        if (!context.options().disabled && inHandle(event)) {
+          reorder.keydown(event, key);
+        }
       },
       // For agents, which can't drag: the bridge doesn't check the arguments,
       // and an item without text on the page comes by its label

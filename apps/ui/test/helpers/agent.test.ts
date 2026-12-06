@@ -2,7 +2,13 @@
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { h, nextTick } from 'vue';
-import { UiButton, UiDropdown, UiDropdownItem } from '@snapshot-labs/tune';
+import {
+  UiButton,
+  UiDropdown,
+  UiDropdownItem,
+  UiTab,
+  UiTabs
+} from '@snapshot-labs/tune';
 import { registerAgentTools } from '@/helpers/agent';
 
 type Tool = {
@@ -99,7 +105,10 @@ describe('registerAgentTools', () => {
 
     expect(await press('Save')).toMatchObject({ ok: true });
     expect(onSave).toHaveBeenCalledOnce();
-    expect(await press('Delete')).toMatchObject({ ok: false });
+    expect(await press('Delete')).toMatchObject({
+      ok: false,
+      error: { step: 0, message: expect.stringContaining('refused') }
+    });
     expect(onDelete).not.toHaveBeenCalled();
 
     wrapper.unmount();
@@ -155,9 +164,53 @@ describe('marked menu items', () => {
         { ref: 'More', action: 'press' },
         { ref: 'Cancel proposal', action: 'press' }
       ])
-    ).toMatchObject({ ok: false });
+    ).toMatchObject({
+      ok: false,
+      error: { step: 1, message: expect.stringContaining('refused') }
+    });
     expect(onCancel).not.toHaveBeenCalled();
 
     wrapper.unmount();
+  });
+});
+
+describe('route tabs', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(document, 'modelContext');
+  });
+
+  // A proposal's Overview and Votes: reading them must not wait on each one
+  it('refuses link tabs at once, so a read of closed tabs never waits', async () => {
+    // Frames take time, like in a browser: the bridge waits for some
+    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) =>
+      setTimeout(() => run(performance.now()), 20)
+    );
+    const tools = withModelContext();
+    await registerAgentTools();
+    const wrapper = mount(
+      {
+        render: () =>
+          h(UiTabs, { modelValue: 'overview', 'aria-label': 'Proposal' }, () =>
+            ['overview', 'votes', 'execution'].map(tab =>
+              h(UiTab, { value: tab, to: `#/${tab}` }, () => tab)
+            )
+          )
+      },
+      { attachTo: document.body }
+    );
+    await nextTick();
+
+    const started = performance.now();
+    await tools.query.execute({ closed: true });
+    expect(performance.now() - started).toBeLessThan(200);
+    expect(
+      await tools.act.execute({
+        steps: [{ ref: 'Proposal', action: 'setValue', args: ['votes'] }]
+      })
+    ).toMatchObject({ ok: false, error: { step: 0 } });
+
+    wrapper.unmount();
+    vi.unstubAllGlobals();
+    vi.stubGlobal('requestIdleCallback', idleNow);
   });
 });

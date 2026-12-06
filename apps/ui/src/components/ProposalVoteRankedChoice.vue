@@ -31,6 +31,7 @@ const selectedChoices = ref<RankedChoice>(
       handle=".handle"
       class="flex flex-col gap-2"
       :item-key="(choice: number) => choice"
+      :item-label="(choice: number) => proposal.choices[choice - 1]"
     >
       <template #item="{ element, index }">
         <UiButton :size="48" class="text-left handle cursor-grab touch-none">

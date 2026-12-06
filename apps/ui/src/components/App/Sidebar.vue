@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resolveSpaceItem } from '@/helpers/organizations';
 import { Space } from '@/types';
 
 const followedSpacesStore = useFollowedSpacesStore();
@@ -18,6 +19,7 @@ const followedSpacesStore = useFollowedSpacesStore();
       v-model="followedSpacesStore.followedSpaces"
       :touch-delay="100"
       :item-key="(space: Space) => `${space.network}:${space.id}`"
+      :item-label="(space: Space) => resolveSpaceItem(space).title"
       animated
       aria-label="Followed spaces"
       class="space-y-3 p-2 no-scrollbar overscroll-contain overflow-auto pb-3"

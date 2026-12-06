@@ -19,8 +19,12 @@ function tabs(isRoute: boolean) {
           UiTabs,
           {
             modelValue: value.value,
-            'onUpdate:modelValue': (next: string | number | null | undefined) =>
-              (value.value = next),
+            // Route tabs follow the route, one way, like in the app
+            ...(!isRoute && {
+              'onUpdate:modelValue': (
+                next: string | number | null | undefined
+              ) => (value.value = next)
+            }),
             'aria-label': 'Proposal'
           },
           () =>
@@ -58,7 +62,9 @@ it('keeps an agent from selecting route tabs, so its reads never navigate', asyn
 
   expect(picked.ok).toBe(false);
   expect(route.clicks).toEqual([]);
-  expect(route.value()).toBe('overview');
+  expect(
+    document.querySelector('[role=tab][aria-selected=true]')?.textContent
+  ).toBe('Overview');
 });
 
 it('lets an agent select tabs that are not links', async () => {

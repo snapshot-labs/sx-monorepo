@@ -19,7 +19,7 @@ const props = defineProps<{
   /** Not reorderable, like a list whose handles are hidden */
   disabled?: boolean;
   /** An item's name when its text isn't, like an input's value */
-  itemLabel?: (item: T) => string;
+  itemLabel?: (item: T, index: number) => string;
 }>();
 
 defineSlots<{
@@ -53,10 +53,9 @@ function itemOf(key: string) {
 const labelOf = computed(() => {
   const { itemLabel } = props;
   if (!itemLabel) return;
-  // An empty name falls back to the key, like an empty choice
   return (key: string) => {
-    const item = itemOf(key);
-    return item === undefined ? undefined : itemLabel(item) || undefined;
+    const index = indexes.value.get(key);
+    return index === undefined ? undefined : itemLabel(itemOf(key), index);
   };
 });
 

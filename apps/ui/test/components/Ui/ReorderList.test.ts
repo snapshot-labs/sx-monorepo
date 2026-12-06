@@ -174,3 +174,28 @@ it('lists the rows of a list named by their text', async () => {
 
   wrapper.unmount();
 });
+
+it('names an empty choice by its place, like its field', async () => {
+  const wrapper = mount(ReorderList<string>, {
+    attachTo: document.body,
+    attrs: { 'aria-label': 'Choices' },
+    props: {
+      modelValue: ['Alice', ''],
+      itemKey: (_: string, index: number) => index,
+      itemLabel: (choice: string, index: number) =>
+        choice || `Choice ${index + 1}`
+    },
+    slots: {
+      item: ({ element }: { element: string }) =>
+        h('div', [h('input', { value: element })])
+    }
+  });
+  await nextTick();
+
+  const [list] = (await agent.query({ within: 'Choices' })) as {
+    items?: { label: string }[];
+  }[];
+  expect(list?.items?.map(item => item.label)).toEqual(['Alice', 'Choice 2']);
+
+  wrapper.unmount();
+});

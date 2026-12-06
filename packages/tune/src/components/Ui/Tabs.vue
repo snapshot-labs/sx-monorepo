@@ -15,8 +15,9 @@ function select(
   value: string | null,
   details: { source?: string; cancel: () => void }
 ) {
-  const isRoute = !!list.value?.$el.querySelector('a[role=tab]');
-  if (details.source === 'agent' && isRoute) return details.cancel();
+  const isAgentOnLinks =
+    details.source === 'agent' && list.value?.$el.querySelector('a[role=tab]');
+  if (isAgentOnLinks) return details.cancel();
   // Number values, like an index, stay numbers
   model.value =
     value !== null && typeof model.value === 'number' ? Number(value) : value;
