@@ -24,9 +24,16 @@ function toNumber(value: string) {
 
 const { text, update } = useFieldText(model, toNumber);
 
+// Typing gives a number or nothing: refuse other text an agent sets, like
+// 1,000, 1. (the field would show nothing) or 1e309 (too big to show)
+const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)(e[+-]?\d+)?$/i;
+const isNumber = (value: string) =>
+  NUMBER.test(value) && Number.isFinite(Number(value));
+
 // Like v-model too: a leading zero goes when the number changes ("007" shows
 // 7), and leaving the field shows the number ("1.50" shows 1.5)
-function change(value: string) {
+function change(value: string, details: { cancel: () => void }) {
+  if (value && !isNumber(value)) return details.cancel();
   const number = toNumber(value);
   const isChanged = number !== model.value;
   update(value);

@@ -7,6 +7,10 @@ type ReorderListOptions = {
   handle?: string;
   /** How long a touch holds still before it drags, so a swipe still scrolls */
   touchDelay?: number;
+  /** Not reorderable, like a list whose handles are hidden */
+  disabled?: boolean;
+  /** An item's name when its text isn't, like an input's value */
+  label?: (key: string) => string | undefined;
   onValueChange?: (
     value: string[],
     details: ChangeDetails<ReorderReason>
@@ -20,15 +24,21 @@ export const reorderList = definePrimitive({
     value: 'list',
     handle: 'string',
     touchDelay: 'number',
+    disabled: 'boolean',
+    // A function that returns a name: callbacks become Vue events
+    label: 'value',
     onValueChange: 'callback'
   },
   controlled: ['value'],
   state: (options: ReorderListOptions) => ({
     value: options.value ?? [],
+    disabled: !!options.disabled,
     draft: null as ReorderDraft | null
   }),
-  sync: options =>
-    options.value === undefined ? {} : { value: options.value },
+  sync: options => ({
+    disabled: !!options.disabled,
+    ...(options.value === undefined ? {} : { value: options.value })
+  }),
   api: context => {
     const change = createChange(context);
     const reorder = createReorder(context, {
@@ -38,6 +48,7 @@ export const reorderList = definePrimitive({
       preview: true,
       set: (value, details) => change('value', value, details)
     });
+    const nameOf = (key: string) => context.options().label?.(key) || key;
     const inHandle = (event: Event) => {
       const { handle } = context.options();
       // A selection starts on a text node
@@ -91,7 +102,8 @@ export const reorderList = definePrimitive({
     }
 
     const dragsFrom = (event: Event) =>
-      !context.options().handle || inHandle(event);
+      !context.options().disabled &&
+      (!context.options().handle || inHandle(event));
 
     return {
       reorder,
@@ -111,7 +123,41 @@ export const reorderList = definePrimitive({
       },
       // Without a handle, keys stay the item's own, like Enter on a link
       keydown(event: KeyboardEvent, key: string) {
-        if (inHandle(event)) reorder.keydown(event, key);
+        if (!context.options().disabled && inHandle(event)) {
+          reorder.keydown(event, key);
+        }
+      },
+      // For agents, which can't drag: the bridge doesn't check the arguments,
+      // and an item without text on the page comes by its label
+      move(item: string, index: number) {
+        const { value, disabled } = context.store.get();
+        if (disabled) throw new Error("This list can't be reordered.");
+        // The bridge already turned a name into its key: a key comes first
+        const keys = value.includes(item)
+          ? [item]
+          : value.filter(key => nameOf(key) === item);
+        if (keys.length !== 1) {
+          throw new Error(
+            keys.length
+              ? `"${item}" names ${keys.length} items. Use a key: ${keys.join(', ')}.`
+              : `No item "${item}". Items: ${value.map(nameOf).join(', ')}.`
+          );
+        }
+        if (!Number.isInteger(index) || index < 0 || index >= value.length) {
+          throw new Error(
+            `No position ${index}, use 0 to ${value.length - 1}.`
+          );
+        }
+        return reorder.move(keys[0]!, index);
+      },
+      // Items by name for agents, when the page doesn't show their text, like
+      // inputs. Without a label, none: the bridge reads the rendered rows
+      items() {
+        const { label } = context.options();
+        const { value } = context.store.get();
+        return label
+          ? value.map(key => ({ value: key, label: nameOf(key) }))
+          : undefined;
       }
     };
   },
@@ -132,5 +178,10 @@ export const reorderList = definePrimitive({
       },
       bind: (el, part) => part.api.reorder.bind(el, part)
     })
-  })
+  }),
+  agent: {
+    actions: ['move'],
+    items: api => api.items(),
+    shown: state => !state.disabled
+  }
 });

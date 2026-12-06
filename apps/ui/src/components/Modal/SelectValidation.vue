@@ -375,9 +375,14 @@ watch(
                 v-if="validation.key === 'passport-gated'"
                 variant="secondary"
                 label="Beta"
+                data-agent-hidden
               />
             </div>
-            <div v-text="getValidationInfo(validation.key).description" />
+            <!-- An agent names the choice by its title alone -->
+            <div
+              data-agent-hidden
+              v-text="getValidationInfo(validation.key).description"
+            />
           </div>
         </UiSelector>
       </UiSelectorGroup>

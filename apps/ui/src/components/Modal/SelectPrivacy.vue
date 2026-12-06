@@ -34,8 +34,10 @@ function handleSelect(type: SpacePrivacy) {
       <UiSelector v-for="type in votingTypes" :key="type" :value="type">
         <div>
           <h4 class="text-skin-link" v-text="PRIVACY_TYPES_INFO[type].label" />
+          <!-- An agent names the choice by its title alone -->
           <div
             v-if="PRIVACY_TYPES_INFO[type].description"
+            data-agent-hidden
             v-text="PRIVACY_TYPES_INFO[type].description"
           />
         </div>
