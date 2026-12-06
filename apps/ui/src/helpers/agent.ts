@@ -1,11 +1,14 @@
 export async function registerAgentTools() {
   // The bridge loads only where a browser agent can use it, and only once the
   // browser is idle: with the origin trial that's every Chrome visitor, and it
-  // must not slow the first page
-  const { modelContext } = document as {
-    modelContext?: { registerTool?: unknown };
-  };
-  if (typeof modelContext?.registerTool !== 'function') return;
+  // must not slow the first page. Read as document.modelContext, not
+  // destructured: scanners like is-agentic.com search the bundle for that text
+  if (
+    typeof (document as { modelContext?: { registerTool?: unknown } })
+      .modelContext?.registerTool !== 'function'
+  ) {
+    return;
+  }
   await new Promise(resolve =>
     typeof requestIdleCallback === 'function'
       ? requestIdleCallback(resolve, { timeout: 5000 })
