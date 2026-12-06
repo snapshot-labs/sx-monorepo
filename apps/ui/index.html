@@ -22,6 +22,7 @@
         "image": "https://snapshot.box/icon.svg",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://github.com/snapshot-labs/sx-monorepo", "https://x.com/SnapshotLabs"],
         "publisher": {
           "@type": "Organization",
           "name": "Snapshot Labs",
@@ -37,12 +38,31 @@
         }
       }
     </script>
+    <!-- #app's text is for crawlers and browsers without JavaScript: hidden while the app
+    loads, which replaces it, and shown when JavaScript is off -->
+    <style>
+      #app > .no-js {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    </style>
+    <noscript>
+      <style>
+        #app > .no-js {
+          position: static;
+          width: auto;
+          height: auto;
+          clip-path: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <div id="app"></div>
-    <!-- What crawlers and browsers without JavaScript read: the app needs it -->
-    <noscript>
-      <main class="p-4">
+    <div id="app">
+      <main class="no-js p-4">
         <h1>Snapshot</h1>
         <p>
           Snapshot is where decisions get made. It is an open source voting platform for any group
@@ -62,7 +82,7 @@
           AI agents can connect to the Snapshot MCP at https://mcp.snapshot.box.
         </p>
       </main>
-    </noscript>
+    </div>
     <div id="modal"></div>
     <script type="module" src="/src/main.ts"></script>
     <script>
