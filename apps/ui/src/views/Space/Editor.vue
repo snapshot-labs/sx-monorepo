@@ -612,11 +612,6 @@ watchEffect(() => {
             :loading="isSubmitButtonLoading"
             :disabled="!canSubmit"
             :aria-label="proposal?.originalProposal ? 'Update' : 'Publish'"
-            :data-agent-confirm="
-              proposal?.originalProposal
-                ? 'Updates this proposal'
-                : 'Publishes this proposal'
-            "
             @click="handleProposeClick"
           >
             <span

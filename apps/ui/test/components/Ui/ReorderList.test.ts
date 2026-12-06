@@ -112,3 +112,35 @@ it('lets an agent move an item named by its label, like a choice field', async (
 
   wrapper.unmount();
 });
+
+it('shows an agent the choice names, and a name wins over an index key', async () => {
+  const wrapper = mount(ReorderList<string>, {
+    attachTo: document.body,
+    attrs: { 'aria-label': 'Choices' },
+    props: {
+      modelValue: ['1', '2', '3'],
+      itemKey: (_: string, index: number) => index,
+      itemLabel: (choice: string) => choice,
+      'onUpdate:modelValue': (value: string[]) =>
+        wrapper.setProps({ modelValue: value })
+    },
+    slots: {
+      item: ({ element }: { element: string }) =>
+        h('div', [h('input', { value: element })])
+    }
+  });
+  await nextTick();
+
+  const listed = JSON.stringify(await agent.query({ within: 'Choices' }));
+  for (const choice of ['1', '2', '3']) {
+    expect(listed).toContain(`"label":"${choice}"`);
+  }
+  // Key "1" is the choice "2": the choice named "1" is the one that moves
+  const result = await agent.act({
+    steps: [{ ref: 'Choices', action: 'move', args: ['1', 2] }]
+  });
+  expect(result.ok, result.error?.message).toBe(true);
+  expect(wrapper.props('modelValue')).toEqual(['2', '3', '1']);
+
+  wrapper.unmount();
+});

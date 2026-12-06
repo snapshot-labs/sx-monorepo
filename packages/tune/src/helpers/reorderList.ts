@@ -49,7 +49,7 @@ export const reorderList = definePrimitive({
       label: key => context.options().label?.(key),
       set: (value, details) => change('value', value, details)
     });
-    const nameOf = (key: string) => context.options().label?.(key) ?? key;
+    const nameOf = (key: string) => context.options().label?.(key) || key;
     const inHandle = (event: Event) => {
       const { handle } = context.options();
       // A selection starts on a text node
@@ -131,9 +131,9 @@ export const reorderList = definePrimitive({
       move(item: string, index: number) {
         const { value, disabled } = context.store.get();
         if (disabled) throw new Error("This list can't be reordered.");
-        const keys = value.includes(item)
-          ? [item]
-          : value.filter(key => nameOf(key) === item);
+        // A name first: index keys like "1" mustn't hide a choice named "1"
+        const named = value.filter(key => nameOf(key) === item);
+        const keys = named.length ? named : value.includes(item) ? [item] : [];
         if (keys.length !== 1) {
           throw new Error(
             keys.length
@@ -147,6 +147,15 @@ export const reorderList = definePrimitive({
           );
         }
         return reorder.move(keys[0]!, index);
+      },
+      // Items by name for agents, when the page doesn't show their text, like
+      // inputs: a labelled list gives its labels, others their rendered text
+      items() {
+        const { label } = context.options();
+        const { value } = context.store.get();
+        return label
+          ? value.map(key => ({ value: key, label: nameOf(key) }))
+          : [];
       }
     };
   },
@@ -168,6 +177,9 @@ export const reorderList = definePrimitive({
       bind: (el, part) => part.api.reorder.bind(el, part)
     })
   }),
-  // No items as data: the snapshot lists the rendered ones, by their text
-  agent: { actions: ['move'], items: () => [], shown: state => !state.disabled }
+  agent: {
+    actions: ['move'],
+    items: api => api.items(),
+    shown: state => !state.disabled
+  }
 });

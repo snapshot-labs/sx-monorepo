@@ -17,9 +17,25 @@ vi.mock('@ui-sdk/vue/agent', async importOriginal => {
   return { ...actual, createAgent };
 });
 
+// happy-dom has no idle callbacks: run them right away
+vi.stubGlobal('requestIdleCallback', (run: () => void) => setTimeout(run));
+
+function withModelContext() {
+  const tools: Record<string, Tool> = {};
+  Object.assign(document, {
+    modelContext: {
+      registerTool: async (tool: Tool) => {
+        tools[tool.name] = tool;
+      }
+    }
+  });
+  return tools;
+}
+
 describe('registerAgentTools', () => {
   afterEach(() => {
     Reflect.deleteProperty(document, 'modelContext');
+    createAgent.mockClear();
   });
 
   it('does nothing in a browser without WebMCP', async () => {
@@ -28,15 +44,24 @@ describe('registerAgentTools', () => {
     expect(createAgent).not.toHaveBeenCalled();
   });
 
+  it('waits until the browser is idle, so the first page comes first', async () => {
+    const idle: (() => void)[] = [];
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => idle.push(run));
+    const tools = withModelContext();
+
+    const registering = registerAgentTools();
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(createAgent).not.toHaveBeenCalled();
+    expect(tools).toEqual({});
+
+    idle.forEach(run => run());
+    await registering;
+    expect(Object.keys(tools).sort()).toEqual(['act', 'query', 'snapshot']);
+    vi.stubGlobal('requestIdleCallback', (run: () => void) => setTimeout(run));
+  });
+
   it('lets an agent press buttons, except the ones left to the person', async () => {
-    const tools: Record<string, Tool> = {};
-    Object.assign(document, {
-      modelContext: {
-        registerTool: async (tool: Tool) => {
-          tools[tool.name] = tool;
-        }
-      }
-    });
+    const tools = withModelContext();
     await registerAgentTools();
     await nextTick();
     expect(Object.keys(tools).sort()).toEqual(['act', 'query', 'snapshot']);
@@ -78,14 +103,7 @@ describe('marked menu items', () => {
   it('leaves a marked menu item, like Cancel proposal, to the person', async () => {
     // happy-dom has no Web Animations, which the menu waits on to close
     Element.prototype.getAnimations ??= () => [];
-    const tools: Record<string, Tool> = {};
-    Object.assign(document, {
-      modelContext: {
-        registerTool: async (tool: Tool) => {
-          tools[tool.name] = tool;
-        }
-      }
-    });
+    const tools = withModelContext();
     await registerAgentTools();
     await nextTick();
 

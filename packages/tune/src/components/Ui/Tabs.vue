@@ -8,15 +8,18 @@ const model = defineModel<string | number | null>();
 
 const list = ref<{ $el: HTMLElement }>();
 
-// Number values, like an index, stay numbers
-async function select(value: string | null, details: { source?: string }) {
+// Route tabs are links that only their navigation selects, as in UI SDK's
+// route tabs. An agent reads a closed tab by selecting it and back, which
+// would leave the page and lose what's unsaved, so it can't select them
+function select(
+  value: string | null,
+  details: { source?: string; cancel: () => void }
+) {
+  const isRoute = !!list.value?.$el.querySelector('a[role=tab]');
+  if (details.source === 'agent' && isRoute) return details.cancel();
+  // Number values, like an index, stay numbers
   model.value =
     value !== null && typeof model.value === 'number' ? Number(value) : value;
-  // An agent picks a route tab without clicking it: follow its link
-  if (details.source !== 'agent') return;
-  await nextTick();
-  const tab = list.value?.$el.querySelector('[role=tab][aria-selected=true]');
-  if (tab instanceof HTMLAnchorElement) tab.click();
 }
 </script>
 

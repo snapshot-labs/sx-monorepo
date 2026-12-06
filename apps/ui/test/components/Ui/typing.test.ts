@@ -159,6 +159,11 @@ describe('agent values', () => {
       steps: [{ ref: 'Quorum', action: 'setValue', args: ['1,000'] }]
     });
     expect(input.model()).toBe(5);
+    await agent.act({
+      steps: [{ ref: 'Quorum', action: 'setValue', args: ['1e309'] }]
+    });
+    expect(input.model()).toBe(5);
+    expect(input.dom()).toBe('5');
   });
 
   it('puts a large value in the model before the next step', async () => {

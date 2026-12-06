@@ -48,7 +48,12 @@ function itemOf(key: string) {
 
 const labelOf = computed(() => {
   const { itemLabel } = props;
-  return itemLabel && ((key: string) => itemLabel(itemOf(key)));
+  if (!itemLabel) return;
+  // An empty name falls back to the key, like an empty choice
+  return (key: string) => {
+    const item = itemOf(key);
+    return item === undefined ? undefined : itemLabel(item) || undefined;
+  };
 });
 
 function reorder(order: string[]) {
