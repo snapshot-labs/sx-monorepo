@@ -22,6 +22,29 @@ const currentItems = computed<T[]>(
     items.value || (props.definition.minItems > 0 ? [getDefaultValue()] : [])
 );
 
+// Each row keeps an id through edits and moves, so a row an agent read stays
+// the same row after another one moves. Rows that come or go from outside,
+// like a draft's, get their ids at the end
+type Row = { id: number; value: T };
+let nextId = 0;
+const ids = ref<number[]>([]);
+watch(
+  () => currentItems.value.length,
+  length => {
+    ids.value = Array.from({ length }, (_, i) => ids.value[i] ?? nextId++);
+    itemsRef.value.length = Math.min(itemsRef.value.length, length);
+  },
+  { immediate: true }
+);
+const rows = computed<Row[]>(() =>
+  currentItems.value.map((value, i) => ({ id: ids.value[i]!, value }))
+);
+
+function reorder(moved: Row[]) {
+  ids.value = moved.map(row => row.id);
+  items.value = moved.map(row => row.value);
+}
+
 const inputValues = computed(() => {
   return currentItems.value.map((item, index) => ({
     get value() {
@@ -68,6 +91,8 @@ function deleteItem(index: number) {
   const newItems = [...currentItems.value];
   newItems.splice(index, 1);
   dirtyItems.value.splice(index, 1);
+  ids.value.splice(index, 1);
+  itemsRef.value.splice(index, 1);
   items.value = newItems;
 
   if (newItems.length === 0) return;
@@ -131,24 +156,24 @@ onMounted(() => {
     </slot>
     <UiReorderList
       v-if="inputValues.length"
-      :model-value="currentItems"
+      :model-value="rows"
       :aria-label="definition.title || `${itemName}s`"
       :disabled="!definition.sortable"
       :item-label="
         itemType === 'string'
-          ? (item: T, index: number) =>
-              (item as string) || `${itemName} ${index + 1}`
+          ? (row: Row, index: number) =>
+              (row.value as string) || `${itemName} ${index + 1}`
           : undefined
       "
       animated
       handle=".handle"
       class="s-array-items"
-      :item-key="(_: T, index: number) => index"
+      :item-key="(row: Row) => row.id"
       :class="{
         'space-y-2': itemType === 'string',
         'space-y-2.5': itemType === 'object'
       }"
-      @update:model-value="items = $event"
+      @update:model-value="reorder"
     >
       <template #item="{ index }">
         <div
@@ -166,7 +191,10 @@ onMounted(() => {
             <slot name="input-prefix" :index="index" />
             <UiRawInputString
               :ref="
-                el => (itemsRef[index] = (el as { $el?: HTMLElement })?.$el)
+                el =>
+                  // A removed row's ref clears last: it would clear its
+                  // place, which another row has now
+                  el && (itemsRef[index] = (el as { $el: HTMLElement }).$el)
               "
               :model-value="inputValues[index].value as string"
               :aria-label="`${itemName} ${index + 1}`"
