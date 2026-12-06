@@ -32,7 +32,11 @@ let objectCount = 0;
 const keys = computed(() =>
   model.value.map((item, index) => {
     const key = props.itemKey(item, index);
-    if (typeof key !== 'object') return String(key);
+    // A named item's key can't read as a name, like index 1 next to a choice
+    // named "1": agents find items by key first
+    if (typeof key !== 'object') {
+      return props.itemLabel ? `item-${String(key)}` : String(key);
+    }
     if (!objectKeys.has(key)) objectKeys.set(key, `#${objectCount++}`);
     return objectKeys.get(key)!;
   })

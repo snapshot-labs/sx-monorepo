@@ -18,7 +18,12 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-function callTool(page: Page, name: string, input: object) {
+// The tools register once the browser is idle, after the page shows
+async function callTool(page: Page, name: string, input: object) {
+  await page.waitForFunction(
+    tool => tool in (window as unknown as { tools: object }).tools,
+    name
+  );
   return page.evaluate(
     async ([name, input]) => {
       const { tools } = window as unknown as { tools: Record<string, Tool> };
@@ -90,9 +95,10 @@ test('every component an agent sees has a name', async ({
     offPage?: boolean;
   }[] = await callTool(page, 'snapshot', {});
   expect(components.length).toBeGreaterThan(5);
-  // Past 100 entries the last one is "more", which has no label
+  // Past 100 entries the last one is "more", and a page with closed tabs
+  // ends with "closed": neither has a label
   const shown = components.filter(
-    entry => !entry.offPage && entry.component !== 'more'
+    entry => !entry.offPage && !['more', 'closed'].includes(entry.component)
   );
   for (const { ref, component, label } of shown) {
     expect(label, `${component} ${ref} has no name`).toBeTruthy();

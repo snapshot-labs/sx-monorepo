@@ -113,34 +113,64 @@ it('lets an agent move an item named by its label, like a choice field', async (
   wrapper.unmount();
 });
 
-it('shows an agent the choice names, and a name wins over an index key', async () => {
+// Index keys read like numbers: the choice an agent names is the one that moves
+it.each([
+  [['Alice', '2', 'Carol'], 'Carol', 0, ['Carol', 'Alice', '2']],
+  [['1', 'Alpha', 'Beta'], 'Alpha', 2, ['1', 'Beta', 'Alpha']],
+  [['1', '2', '3'], '1', 2, ['2', '3', '1']]
+])(
+  'moves the choice an agent names: %j, %s to %i',
+  async (choices, name, to, moved) => {
+    const wrapper = mount(ReorderList<string>, {
+      attachTo: document.body,
+      attrs: { 'aria-label': 'Choices' },
+      props: {
+        modelValue: choices,
+        itemKey: (_: string, index: number) => index,
+        itemLabel: (choice: string) => choice,
+        'onUpdate:modelValue': (value: string[]) =>
+          wrapper.setProps({ modelValue: value })
+      },
+      slots: {
+        item: ({ element }: { element: string }) =>
+          h('div', [h('input', { value: element })])
+      }
+    });
+    await nextTick();
+
+    const listed = JSON.stringify(await agent.query({ within: 'Choices' }));
+    for (const choice of choices) {
+      expect(listed).toContain(`"label":"${choice}"`);
+    }
+    const result = await agent.act({
+      steps: [{ ref: 'Choices', action: 'move', args: [name, to] }]
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(wrapper.props('modelValue')).toEqual(moved);
+
+    wrapper.unmount();
+  }
+);
+
+it('lists the rows of a list named by their text', async () => {
   const wrapper = mount(ReorderList<string>, {
     attachTo: document.body,
-    attrs: { 'aria-label': 'Choices' },
+    attrs: { 'aria-label': 'Treasuries' },
     props: {
-      modelValue: ['1', '2', '3'],
-      itemKey: (_: string, index: number) => index,
-      itemLabel: (choice: string) => choice,
-      'onUpdate:modelValue': (value: string[]) =>
-        wrapper.setProps({ modelValue: value })
+      modelValue: ['Main treasury', 'Grants'],
+      itemKey: (name: string) => name
     },
-    slots: {
-      item: ({ element }: { element: string }) =>
-        h('div', [h('input', { value: element })])
-    }
+    slots: { item: ({ element }: { element: string }) => h('div', element) }
   });
   await nextTick();
 
-  const listed = JSON.stringify(await agent.query({ within: 'Choices' }));
-  for (const choice of ['1', '2', '3']) {
-    expect(listed).toContain(`"label":"${choice}"`);
-  }
-  // Key "1" is the choice "2": the choice named "1" is the one that moves
-  const result = await agent.act({
-    steps: [{ ref: 'Choices', action: 'move', args: ['1', 2] }]
-  });
-  expect(result.ok, result.error?.message).toBe(true);
-  expect(wrapper.props('modelValue')).toEqual(['2', '3', '1']);
+  const [list] = (await agent.query({ within: 'Treasuries' })) as {
+    items?: { label: string }[];
+  }[];
+  expect(list?.items?.map(item => item.label)).toEqual([
+    'Main treasury',
+    'Grants'
+  ]);
 
   wrapper.unmount();
 });

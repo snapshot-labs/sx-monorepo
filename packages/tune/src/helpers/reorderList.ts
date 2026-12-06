@@ -46,7 +46,6 @@ export const reorderList = definePrimitive({
       key: 'value',
       draft: 'draft',
       preview: true,
-      label: key => context.options().label?.(key),
       set: (value, details) => change('value', value, details)
     });
     const nameOf = (key: string) => context.options().label?.(key) || key;
@@ -131,9 +130,10 @@ export const reorderList = definePrimitive({
       move(item: string, index: number) {
         const { value, disabled } = context.store.get();
         if (disabled) throw new Error("This list can't be reordered.");
-        // A name first: index keys like "1" mustn't hide a choice named "1"
-        const named = value.filter(key => nameOf(key) === item);
-        const keys = named.length ? named : value.includes(item) ? [item] : [];
+        // The bridge already turned a name into its key: a key comes first
+        const keys = value.includes(item)
+          ? [item]
+          : value.filter(key => nameOf(key) === item);
         if (keys.length !== 1) {
           throw new Error(
             keys.length
@@ -149,13 +149,13 @@ export const reorderList = definePrimitive({
         return reorder.move(keys[0]!, index);
       },
       // Items by name for agents, when the page doesn't show their text, like
-      // inputs: a labelled list gives its labels, others their rendered text
+      // inputs. Without a label, none: the bridge reads the rendered rows
       items() {
         const { label } = context.options();
         const { value } = context.store.get();
         return label
           ? value.map(key => ({ value: key, label: nameOf(key) }))
-          : [];
+          : undefined;
       }
     };
   },

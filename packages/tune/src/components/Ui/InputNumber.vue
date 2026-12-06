@@ -25,8 +25,8 @@ function toNumber(value: string) {
 const { text, update } = useFieldText(model, toNumber);
 
 // Typing gives a number or nothing: refuse other text an agent sets, like
-// 1,000, and numbers too big to show, like 1e309
-const NUMBER = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+// 1,000, 1. (the field would show nothing) or 1e309 (too big to show)
+const NUMBER = /^-?(\d+(\.\d+)?|\.\d+)(e[+-]?\d+)?$/i;
 const isNumber = (value: string) =>
   NUMBER.test(value) && Number.isFinite(Number(value));
 

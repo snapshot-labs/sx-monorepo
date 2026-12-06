@@ -44,6 +44,12 @@ const itemName = computed<string>(() => {
   return props.definition.items.title || 'Item';
 });
 
+// Typing marks a choice dirty even when its trimmed value stays empty, like
+// v-model did. After the event: a render during it would undo the key
+function markDirty(index: number) {
+  setTimeout(() => (dirtyItems.value[index] = true));
+}
+
 function shouldShowError(index: number): boolean {
   return !!(inputErrors.value[index] && dirtyItems.value[index]);
 }
@@ -167,6 +173,7 @@ onMounted(() => {
               @update:model-value="
                 value => (inputValues[index].value = value as T)
               "
+              @input="markDirty(index)"
               @keydown.enter="handlePressEnter(index)"
               @keydown.delete="handlePressDelete(index)"
             />

@@ -123,7 +123,7 @@ const showError = computed<boolean>(
       :placeholder="definition?.examples ? definition.examples[0] : ''"
       class="s-input"
       @value-change="change"
-      @compositionend="update(text)"
+      @compositionend="update(($event.target as HTMLTextAreaElement).value)"
       @change="text = text.trim()"
     />
     <div v-if="showError" class="s-input-error-message leading-6 mt-2">

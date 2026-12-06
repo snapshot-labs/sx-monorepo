@@ -18,7 +18,8 @@ vi.mock('@ui-sdk/vue/agent', async importOriginal => {
 });
 
 // happy-dom has no idle callbacks: run them right away
-vi.stubGlobal('requestIdleCallback', (run: () => void) => setTimeout(run));
+const idleNow = (run: () => void) => setTimeout(run);
+vi.stubGlobal('requestIdleCallback', idleNow);
 
 function withModelContext() {
   const tools: Record<string, Tool> = {};
@@ -36,12 +37,23 @@ describe('registerAgentTools', () => {
   afterEach(() => {
     Reflect.deleteProperty(document, 'modelContext');
     createAgent.mockClear();
+    vi.stubGlobal('requestIdleCallback', idleNow);
   });
 
   it('does nothing in a browser without WebMCP', async () => {
     await registerAgentTools();
+    Object.assign(document, { modelContext: {} });
+    await registerAgentTools();
 
     expect(createAgent).not.toHaveBeenCalled();
+  });
+
+  it('registers without idle callbacks too', async () => {
+    vi.stubGlobal('requestIdleCallback', undefined);
+    const tools = withModelContext();
+
+    await registerAgentTools();
+    expect(Object.keys(tools).sort()).toEqual(['act', 'query', 'snapshot']);
   });
 
   it('waits until the browser is idle, so the first page comes first', async () => {
@@ -57,7 +69,6 @@ describe('registerAgentTools', () => {
     idle.forEach(run => run());
     await registering;
     expect(Object.keys(tools).sort()).toEqual(['act', 'query', 'snapshot']);
-    vi.stubGlobal('requestIdleCallback', (run: () => void) => setTimeout(run));
   });
 
   it('lets an agent press buttons, except the ones left to the person', async () => {

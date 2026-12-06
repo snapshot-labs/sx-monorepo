@@ -153,18 +153,19 @@ describe('Textarea', () => {
 });
 
 describe('agent values', () => {
-  it('refuses text that is not a number', async () => {
-    const input = field(InputNumber, 'Quorum', 5);
-    await agent.act({
-      steps: [{ ref: 'Quorum', action: 'setValue', args: ['1,000'] }]
-    });
-    expect(input.model()).toBe(5);
-    await agent.act({
-      steps: [{ ref: 'Quorum', action: 'setValue', args: ['1e309'] }]
-    });
-    expect(input.model()).toBe(5);
-    expect(input.dom()).toBe('5');
-  });
+  // 1. and 1e309 would leave the number field showing nothing
+  it.each(['1,000', '1.', '1e309'])(
+    'refuses %s, which is no number to show',
+    async text => {
+      const input = field(InputNumber, 'Quorum', 5);
+      const result = await agent.act({
+        steps: [{ ref: 'Quorum', action: 'setValue', args: [text] }]
+      });
+      expect(result.ok).toBe(false);
+      expect(input.model()).toBe(5);
+      expect(input.dom()).toBe('5');
+    }
+  );
 
   it('puts a large value in the model before the next step', async () => {
     const input = field(Textarea, 'Whitelist');
