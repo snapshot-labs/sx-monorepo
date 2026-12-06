@@ -10,9 +10,59 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: light)">
     <link rel="manifest" href="/manifest.json" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Snapshot",
+        "url": "https://snapshot.box",
+        "description": "An open source voting platform for any group that decides together: communities, organizations, DAOs and protocols.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "image": "https://snapshot.box/icon.svg",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "publisher": {
+          "@type": "Organization",
+          "name": "Snapshot Labs",
+          "url": "https://snapshot.box",
+          "logo": "https://snapshot.box/icon.svg",
+          "email": "admin@snapshot.org",
+          "sameAs": [
+            "https://x.com/SnapshotLabs",
+            "https://github.com/snapshot-labs",
+            "https://discord.snapshot.org",
+            "https://t.me/snapshotbox"
+          ]
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="app"></div>
+    <!-- What crawlers and browsers without JavaScript read: the app needs it -->
+    <noscript>
+      <main class="p-4">
+        <h1>Snapshot</h1>
+        <p>
+          Snapshot is where decisions get made. It is an open source voting platform for any group
+          that decides together: communities, organizations, DAOs and protocols. Create a space,
+          publish proposals and vote, offchain with gasless signed messages or fully onchain with
+          Snapshot X.
+        </p>
+        <p>
+          It is free to use and needs no account: people connect with a wallet such as MetaMask or
+          Coinbase. Voting types include basic (for, against, abstain), single choice, approval,
+          ranked choice, weighted and quadratic voting.
+        </p>
+        <h2>This app needs JavaScript</h2>
+        <p>
+          Without it, read the <a href="https://docs.snapshot.box">docs</a>, spaces and proposals as
+          Markdown from the <a href="/sitemap.xml">sitemap</a>, or <a href="/llms.txt">llms.txt</a>.
+          AI agents can connect to the Snapshot MCP at https://mcp.snapshot.box.
+        </p>
+      </main>
+    </noscript>
     <div id="modal"></div>
     <script type="module" src="/src/main.ts"></script>
     <script>
