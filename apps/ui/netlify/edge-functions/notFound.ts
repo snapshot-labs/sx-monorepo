@@ -56,12 +56,22 @@ const HTML = `<!doctype html>
 </html>
 `;
 
-export default (request: Request): Response | undefined => {
+export default async (
+  request: Request,
+  context: { next: () => Promise<Response> }
+): Promise<Response | undefined> => {
   const url = new URL(request.url);
   const first = url.pathname.split('/')[1];
   // The home page, a space (s:ens.eth, its colon maybe encoded), an ENS name or a file
   if (!first || /:|%3a|^[^.].*\./i.test(first) || APP_PATHS.has(first)) {
     return;
+  }
+
+  // Netlify answers first: a real file (the app's /assets) is served as is, and
+  // only what _redirects would send to the app becomes a 404
+  const res = await context.next();
+  if (res.status !== 302 || !res.headers.get('location')?.startsWith('/#/')) {
+    return res;
   }
 
   const isMarkdown = request.headers.get('accept')?.includes('text/markdown');
@@ -76,14 +86,15 @@ export default (request: Request): Response | undefined => {
   });
 };
 
-// The same exclusions as above, so most requests never run the function
+// The same exclusions as above, so most requests never run the function.
+// Netlify matches a pattern against the whole path
 export const config = {
-  pattern: '^/.+',
+  pattern: '^/.+$',
   excludedPattern: [
-    '^/assets/',
-    '^/\\.netlify/',
-    '^/[^/]*(:|%3[aA])',
-    '^/[^./][^/]*\\.'
+    '^/assets/.*$',
+    '^/\\.netlify/.*$',
+    '^/[^/]*(:|%3[aA]).*$',
+    '^/[^./][^/]*\\..*$'
   ],
   onError: 'bypass'
 };
