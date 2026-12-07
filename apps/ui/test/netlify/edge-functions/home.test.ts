@@ -55,4 +55,12 @@ describe('home', () => {
     vi.stubGlobal('fetch', async () => new Response('', { status: 404 }));
     expect(await home(new Request('https://snapshot.box/'))).toBeUndefined();
   });
+
+  it('throws when llms.txt is unreachable, so Netlify serves the app', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new DOMException('timed out', 'TimeoutError');
+    });
+    await expect(home(new Request('https://snapshot.box/'))).rejects.toThrow();
+    expect(config.onError).toBe('bypass');
+  });
 });

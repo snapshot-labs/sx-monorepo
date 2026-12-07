@@ -1,7 +1,7 @@
 // What crawlers and link previews get from snapshot-sidekick (sh5.co), on snapshot.box paths:
 // - snapshot.box/s:ens.eth.md and snapshot.box/s:ens.eth/proposal/0x….md: spaces and proposals as Markdown
 // - snapshot.box/s:ens.eth/proposal/0x…: for bots, the share page with the title, description and image
-// People keep getting the app: this function steps aside and _redirects sends them to /#/.
+// People keep getting the app: this function steps aside and paths.ts sends them to /#/.
 // An edge function because _redirects can't match a ".md" ending or a user agent.
 const ORIGIN = 'https://sh5.co';
 // The same rule as sidekick's share links.

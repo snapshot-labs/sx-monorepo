@@ -89,6 +89,21 @@ describe('paths', () => {
     );
   });
 
+  it.each([
+    '/%2F%2Fevil.com:x',
+    '/http:%2F%2Fevil.com',
+    '/s:a\r\nSet-Cookie: x',
+    '/s:ens.eth/\u2028?x=%0d%0a'
+  ])('never redirects %j off the site', async path => {
+    for (const accept of ['text/html', 'text/markdown']) {
+      const location = (await get(path, accept))!.headers.get('location')!;
+      expect(new URL(location, 'https://snapshot.box').origin).toBe(
+        'https://snapshot.box'
+      );
+      expect(location).not.toMatch(/[\0-\x1f\u2028\u2029]/);
+    }
+  });
+
   it("keeps what Netlify serves when it isn't a 404", async () => {
     const file = new Response('<urlset/>', { status: 200 });
     expect(await get('/sitemaps/s:ens.eth.xml', 'text/markdown', file)).toBe(
