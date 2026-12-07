@@ -18,7 +18,18 @@ describe('server card', () => {
     );
     expect(serverCard.name).toMatch(/^[a-zA-Z0-9.-]+\/[a-zA-Z0-9._-]+$/);
     expect(serverCard.description.length).toBeLessThanOrEqual(100);
-    expect(serverCard).not.toHaveProperty('tools');
+    // Only the extension's fields: tools stay out, agents list them live
+    expect(Object.keys(serverCard).sort()).toEqual([
+      '$schema',
+      'description',
+      'icons',
+      'name',
+      'remotes',
+      'repository',
+      'title',
+      'version',
+      'websiteUrl'
+    ]);
     expect(serverCard.remotes).toEqual([
       expect.objectContaining({
         type: 'streamable-http',
@@ -44,6 +55,10 @@ describe('server card', () => {
       headers: { 'if-none-match': res.headers.get('etag')! }
     });
     expect(again.status).toBe(304);
+    const stale = await fetch(url, {
+      headers: { 'if-none-match': 'W/"stale"' }
+    });
+    expect(stale.status).toBe(200);
   });
 
   it('answers the browser preflight', async () => {
