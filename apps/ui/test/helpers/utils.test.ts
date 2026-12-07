@@ -8,6 +8,7 @@ import {
   createErc1155Metadata,
   escapeHtml,
   formatAddress,
+  getHashUrl,
   getProDaysLeft,
   getSpaceController,
   getStampUrl,
@@ -518,5 +519,16 @@ describe('getProDaysLeft', () => {
     expect(getProDaysLeft(now - 3600)).toBeLessThanOrEqual(0);
     expect(getProDaysLeft(now - 3.5 * 86400)).toBe(-3);
     expect(getProDaysLeft(0)).toBeLessThan(-7);
+  });
+  describe('getHashUrl', () => {
+    it.each([
+      ['/explore', '', '/#/explore'],
+      ['/explore', '?q=ens', '/?q=ens#/explore'],
+      ['/profile/0x1', '', '/#/profile/0x1'],
+      ['/', '?walletId=abc', null],
+      ['/index.html', '', null]
+    ])('%s%s -> %s', (pathname, search, expected) => {
+      expect(getHashUrl(pathname, search)).toBe(expected);
+    });
   });
 });
