@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import paths, { config } from '../../../netlify/edge-functions/paths';
 
 // What Netlify answers without the function: _redirects' 404 with the app
@@ -8,6 +8,9 @@ const get = (path: string, accept = 'text/html', next = appWith404()) =>
   paths(new Request(`https://snapshot.box${path}`, { headers: { accept } }), {
     next: async () => next
   });
+
+// The rest of the chain: crawlers.ts, files, _redirects
+const chain = (res: Response) => vi.fn(async () => res);
 
 // Netlify only runs the function where the config matches the whole path
 const matches = (pattern: string, path: string) =>
@@ -41,6 +44,33 @@ describe('paths', () => {
     expect(res.headers.get('location')).toBe(location);
   });
 
+  it('keeps bot previews from crawlers.ts, which runs later in the chain', async () => {
+    const preview = new Response('<html>share page</html>', { status: 200 });
+    const next = chain(preview);
+    const res = await paths(
+      new Request('https://snapshot.box/s:ens.eth/proposal/0x1', {
+        headers: { 'user-agent': 'Twitterbot/1.0' }
+      }),
+      { next }
+    );
+    expect(res).toBe(preview);
+    expect(next).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't ask the chain when the answer is already known", async () => {
+    const next = chain(appWith404());
+    const markdown = (path: string) =>
+      paths(
+        new Request(`https://snapshot.box${path}`, {
+          headers: { accept: 'text/markdown' }
+        }),
+        { next }
+      );
+    await markdown('/s:ens.eth');
+    await paths(new Request('https://snapshot.box/explore'), { next });
+    expect(next).not.toHaveBeenCalled();
+  });
+
   it.each(['/explore', '/some-path-that-does-not-exist', '/.well-known/x'])(
     'leaves %s to Netlify, which answers 404 with the app',
     async path => {
@@ -72,6 +102,8 @@ describe('paths', () => {
     '/llms.txt',
     '/favicon.svg',
     '/ens.eth',
+    '/s:ens.eth.md',
+    '/s:ens.eth/proposal/0x1.md',
     '/.netlify/x'
   ])("doesn't run on %s", path => {
     expect(runs(path)).toBe(false);
