@@ -59,9 +59,9 @@ const ENS_CONTRACTS: ENSContracts = {
     },
     11155111: {
       universalResolver: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',
-      universalHelper: '0xd453e5Bdb62CC3beA84341B1e306319C8Ffd7DFe',
-      ensV1Resolver: '0x322B7581cA210a69c6D0e0D7c88a7688D2789Cb0',
-      dnsTldResolver: '0x0c9F5E9AE61165140b49919F0dF13C0a6642e80d'
+      universalHelper: '0x11965C28990F0004Ee4BC83A00421Bd6E1B8e4f1',
+      ensV1Resolver: '0x551480F1492C616526BaDad2C84AE3E13524C9f6',
+      dnsTldResolver: '0x03c022AD16fAC585aa876572Dc57834DbFDdB51F'
     }
   },
   universalResolverAbi: [
@@ -81,6 +81,7 @@ const ENS_CONTRACTS: ENSContracts = {
 };
 
 export const ENS_REGISTRY_ADDRESS = ENS_CONTRACTS.registry;
+export const ENS_V2_CONTRACTS = ENS_CONTRACTS.ensV2;
 
 export function dnsEncodeName(name: string): string {
   const value = name.replace(/^\.|\.$/g, '');
