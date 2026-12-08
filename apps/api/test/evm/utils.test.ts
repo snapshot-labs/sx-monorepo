@@ -1,4 +1,4 @@
-import { createPublicClient, http } from 'viem';
+import { createPublicClient, http, PublicClient } from 'viem';
 import { describe, expect, it } from 'vitest';
 import { PartialConfig } from '../../src/evm/types';
 import {
@@ -125,5 +125,22 @@ describe('getTimestampFromBlock', () => {
     });
 
     expect(actual).toBe(1753466099n);
+  });
+
+  it('should estimate the timestamp of a block that does not exist yet from the network block time', async () => {
+    const client = {
+      getBlock: () => Promise.reject(new Error('block not found'))
+    } as unknown as PublicClient;
+
+    // Base Sepolia proposal: 600 blocks of voting, the end block landed 120s after the start block
+    const actual = await getTimestampFromBlock({
+      networkId: 'basesep',
+      blockNumber: 68738869,
+      currentBlockNumber: 68738269,
+      currentTimestamp: 1796669522,
+      client
+    });
+
+    expect(actual).toBe(1796669642n);
   });
 });
