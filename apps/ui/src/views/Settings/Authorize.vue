@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { sanitizeUrl } from '@/helpers/utils';
+
 const route = useRoute();
 const router = useRouter();
 const { web3, web3Account } = useWeb3();
@@ -23,9 +25,11 @@ const isLoading = computed(
 );
 const hasHistory = computed(() => !!window.history.state?.back);
 
-const redirectUri = computed(
-  () => route.query.redirect_uri as string | undefined
-);
+// A javascript: redirect_uri would run in our origin once the user authorizes
+const redirectUri = computed(() => {
+  const uri = route.query.redirect_uri;
+  return typeof uri === 'string' ? sanitizeUrl(uri) : null;
+});
 const countdown = ref(0);
 
 watch(isJustAuthorized, val => {
@@ -120,7 +124,8 @@ watch(isJustAuthorized, val => {
                 v-for="(label, i) in [
                   'Cast a vote',
                   'Publish a proposal',
-                  'Follow a space'
+                  'Follow a space',
+                  'Edit your profile and delegate statement'
                 ]"
                 :key="label"
                 class="flex items-center gap-2 px-4 py-2.5 text-skin-link"
