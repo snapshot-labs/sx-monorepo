@@ -124,8 +124,7 @@ watch(isJustAuthorized, val => {
                 v-for="(label, i) in [
                   'Cast a vote',
                   'Publish a proposal',
-                  'Follow a space',
-                  'Edit your profile and delegate statement'
+                  'Follow a space'
                 ]"
                 :key="label"
                 class="flex items-center gap-2 px-4 py-2.5 text-skin-link"
