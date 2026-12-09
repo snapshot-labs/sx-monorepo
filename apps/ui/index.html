@@ -2,6 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Only our bundled scripts run: blocks injected <script>, inline handlers (onerror=...) and javascript: URLs.
+         The sha256 allows the inline `global` shim at the end of <body>, update it if that script changes. -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' 'sha256-pOq0KsdpJdVSRa+XdxIIzwzKqTOlQCXCiXMw52+giEQ='; worker-src 'self' blob:; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="base:app_id" content="6957f0694d3a403912ed8a57" />
     <!-- Chrome's WebMCP origin trial for snapshot.box and its subdomains, until 2027-03-30 -->
