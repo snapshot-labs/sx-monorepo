@@ -2,7 +2,6 @@ import { expect, test } from './fixtures/base';
 
 type CspWindow = { violations: string[]; xss?: boolean };
 
-// The CSP in index.html: every script the app needs still runs, injected ones don't
 test('runs the app without CSP violations and blocks injected handlers', async ({
   page,
   explorePage
