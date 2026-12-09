@@ -111,6 +111,17 @@ export async function verifyStarknetNetwork(
   ) {
     return;
   }
+  // Xverse cannot switch network, so it has to be on the right one already.
+  if (web3.provider.id === 'xverse') {
+    const walletChainId = await web3.provider.request({
+      type: 'wallet_requestChainId'
+    });
+    if (walletChainId === chainId) return;
+
+    throw new Error(
+      'Xverse is on another network. Switch network in Xverse and try again.'
+    );
+  }
   try {
     await web3.provider.request({
       type: 'wallet_switchStarknetChain',

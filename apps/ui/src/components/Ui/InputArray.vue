@@ -1,6 +1,4 @@
 <script setup lang="ts" generic="T extends string | object">
-import Draggable from 'vuedraggable';
-
 const items = defineModel<T[]>();
 
 const props = defineProps<{
@@ -24,6 +22,29 @@ const currentItems = computed<T[]>(
     items.value || (props.definition.minItems > 0 ? [getDefaultValue()] : [])
 );
 
+// Each row keeps an id through edits and moves, so a row an agent read stays
+// the same row after another one moves. Rows that come or go from outside,
+// like a draft's, get their ids at the end
+type Row = { id: number; value: T };
+let nextId = 0;
+const ids = ref<number[]>([]);
+watch(
+  () => currentItems.value.length,
+  length => {
+    ids.value = Array.from({ length }, (_, i) => ids.value[i] ?? nextId++);
+    itemsRef.value.length = Math.min(itemsRef.value.length, length);
+  },
+  { immediate: true }
+);
+const rows = computed<Row[]>(() =>
+  currentItems.value.map((value, i) => ({ id: ids.value[i]!, value }))
+);
+
+function reorder(moved: Row[]) {
+  ids.value = moved.map(row => row.id);
+  items.value = moved.map(row => row.value);
+}
+
 const inputValues = computed(() => {
   return currentItems.value.map((item, index) => ({
     get value() {
@@ -46,6 +67,15 @@ const itemName = computed<string>(() => {
   return props.definition.items.title || 'Item';
 });
 
+// Typing marks a choice dirty even when its trimmed value stays empty, like
+// v-model did. After the event: a render during it would undo the key
+function markDirty(index: number) {
+  if (dirtyItems.value[index]) return;
+  setTimeout(() => {
+    if (index < currentItems.value.length) dirtyItems.value[index] = true;
+  });
+}
+
 function shouldShowError(index: number): boolean {
   return !!(inputErrors.value[index] && dirtyItems.value[index]);
 }
@@ -61,6 +91,8 @@ function deleteItem(index: number) {
   const newItems = [...currentItems.value];
   newItems.splice(index, 1);
   dirtyItems.value.splice(index, 1);
+  ids.value.splice(index, 1);
+  itemsRef.value.splice(index, 1);
   items.value = newItems;
 
   if (newItems.length === 0) return;
@@ -122,17 +154,26 @@ onMounted(() => {
         {{ definition.minItems > 1 ? 'are' : 'is' }} required.
       </div>
     </slot>
-    <Draggable
+    <UiReorderList
       v-if="inputValues.length"
-      v-model="items"
-      v-bind="{ animation: 200 }"
+      :model-value="rows"
+      :aria-label="definition.title || `${itemName}s`"
+      :disabled="!definition.sortable"
+      :item-label="
+        itemType === 'string'
+          ? (row: Row, index: number) =>
+              (row.value as string) || `${itemName} ${index + 1}`
+          : undefined
+      "
+      animated
       handle=".handle"
       class="s-array-items"
-      :item-key="(_: T, index: number) => index"
+      :item-key="(row: Row) => row.id"
       :class="{
         'space-y-2': itemType === 'string',
         'space-y-2.5': itemType === 'object'
       }"
+      @update:model-value="reorder"
     >
       <template #item="{ index }">
         <div
@@ -143,18 +184,30 @@ onMounted(() => {
           }"
         >
           <div class="s-input-wrapper">
-            <IC-drag v-if="definition.sortable" class="handle cursor-grab" />
+            <IC-drag
+              v-if="definition.sortable"
+              class="handle cursor-grab touch-none"
+            />
             <slot name="input-prefix" :index="index" />
-            <input
-              :ref="el => (itemsRef[index] = el)"
-              v-model.trim="inputValues[index].value"
-              type="text"
-              :readonly="readonly"
+            <UiRawInputString
+              :ref="
+                el =>
+                  // A removed row's ref clears last: it would clear its
+                  // place, which another row has now
+                  el && (itemsRef[index] = (el as { $el: HTMLElement }).$el)
+              "
+              :model-value="inputValues[index].value as string"
+              :aria-label="`${itemName} ${index + 1}`"
+              :read-only="readonly"
               :placeholder="
                 definition.items?.examples?.[index] ||
                 definition.items?.examples?.[0] ||
                 ''
               "
+              @update:model-value="
+                value => (inputValues[index].value = value as T)
+              "
+              @input="markDirty(index)"
               @keydown.enter="handlePressEnter(index)"
               @keydown.delete="handlePressDelete(index)"
             />
@@ -164,14 +217,15 @@ onMounted(() => {
               :item-name="definition.items.title"
               :delete-item="deleteItem"
             >
-              <button
+              <UiButton
+                plain
                 class="text-skin-text"
                 :title="`Delete ${itemName.toLowerCase()}`"
                 :aria-label="`Delete ${itemName.toLowerCase()} ${index + 1}`"
                 @click="deleteItem(index)"
               >
                 <IH-trash />
-              </button>
+              </UiButton>
             </slot>
           </div>
           <div
@@ -182,7 +236,10 @@ onMounted(() => {
         </div>
         <div v-else class="s-form-wrapper">
           <div class="flex items-center gap-2.5">
-            <IC-drag v-if="definition.sortable" class="handle cursor-grab" />
+            <IC-drag
+              v-if="definition.sortable"
+              class="handle cursor-grab touch-none"
+            />
             <slot name="input-prefix" :index="index" />
             <div
               class="flex-1 text-skin-link"
@@ -194,14 +251,15 @@ onMounted(() => {
               :item-name="definition.items.title"
               :delete-item="deleteItem"
             >
-              <button
+              <UiButton
+                plain
                 class="shrink-0 text-skin-text"
                 :title="`Delete ${itemName.toLowerCase()}`"
                 :aria-label="`Delete ${itemName.toLowerCase()} ${index + 1}`"
                 @click="deleteItem(index)"
               >
                 <IH-trash />
-              </button>
+              </UiButton>
             </slot>
           </div>
           <UiForm
@@ -212,7 +270,7 @@ onMounted(() => {
           </UiForm>
         </div>
       </template>
-    </Draggable>
+    </UiReorderList>
     <UiButton
       v-if="!definition.maxItems || currentItems.length < definition.maxItems"
       class="w-full"

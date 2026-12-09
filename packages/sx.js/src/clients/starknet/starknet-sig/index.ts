@@ -58,6 +58,11 @@ export class StarknetSig {
       body
     );
     const json = await res.json();
+    if (json.error) {
+      throw new Error('Relayer failed to send the transaction', {
+        cause: json.error
+      });
+    }
 
     return json.result;
   }

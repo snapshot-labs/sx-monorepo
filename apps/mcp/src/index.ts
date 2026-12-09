@@ -9,6 +9,7 @@ import pkg from '../package.json' with { type: 'json' };
 import { SnapshotOAuthProvider } from './auth.js';
 import instructions from './instructions.md' with { type: 'text' };
 import logger from './logger.js';
+import { ICONS, sendServerCard } from './server-card.js';
 import {
   createResolveContext,
   registerFollowTool,
@@ -30,11 +31,6 @@ process.on('uncaughtException', (err: unknown) => {
 process.on('unhandledRejection', (err: unknown) => {
   logger.error({ err }, 'unhandled rejection');
 });
-
-const ICONS = [
-  { src: 'https://snapshot.box/favicon-dark.svg', mimeType: 'image/svg+xml', sizes: ['any'], theme: 'light' as const },
-  { src: 'https://snapshot.box/favicon.svg', mimeType: 'image/svg+xml', sizes: ['any'], theme: 'dark' as const }
-];
 
 function createMcpServer(mode: 'http' | 'stdio'): McpServer {
   const server = new McpServer(
@@ -87,6 +83,8 @@ if (process.argv.includes('--stdio')) {
   app.get('/favicon.ico', (_req: Request, res: Response): void => {
     res.redirect(301, 'https://snapshot.box/favicon.ico');
   });
+
+  app.route('/server-card').get(sendServerCard).options(sendServerCard);
 
   const provider = new SnapshotOAuthProvider();
   app.use(mcpAuthRouter({ provider, issuerUrl: new URL(baseUrl) }));

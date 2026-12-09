@@ -2,15 +2,88 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' 'sha256-pOq0KsdpJdVSRa+XdxIIzwzKqTOlQCXCiXMw52+giEQ='; worker-src 'self' blob:; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="base:app_id" content="6957f0694d3a403912ed8a57" />
+    <!-- Chrome's WebMCP origin trial for snapshot.box and its subdomains, until 2027-03-30 -->
+    <meta http-equiv="origin-trial" content="ArfqelnX+FfSsDGz00ulpkKKFKmFsADcKrwYuefR9RFPEG5WSXM9rdTQOV8tCPevGddOLJgpeC0d1UJER35aywkAAABfeyJvcmlnaW4iOiJodHRwczovL3NuYXBzaG90LmJveDo0NDMiLCJmZWF0dXJlIjoiV2ViTUNQIiwiZXhwaXJ5IjoxODA2MzY0ODAwLCJpc1N1YmRvbWFpbiI6dHJ1ZX0=" />
     <title>Snapshot</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" media="(prefers-color-scheme: dark)">
     <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: light)">
     <link rel="manifest" href="/manifest.json" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Snapshot",
+        "url": "https://snapshot.box",
+        "description": "An open source voting platform for any group that decides together: communities, organizations, DAOs and protocols.",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "image": "https://snapshot.box/icon.svg",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "sameAs": ["https://github.com/snapshot-labs/sx-monorepo", "https://x.com/SnapshotLabs"],
+        "publisher": {
+          "@type": "Organization",
+          "name": "Snapshot Labs",
+          "url": "https://snapshot.box",
+          "logo": "https://snapshot.box/icon.svg",
+          "email": "admin@snapshot.org",
+          "sameAs": [
+            "https://x.com/SnapshotLabs",
+            "https://github.com/snapshot-labs",
+            "https://discord.snapshot.org",
+            "https://t.me/snapshotbox"
+          ]
+        }
+      }
+    </script>
+    <!-- #app's text is for crawlers and browsers without JavaScript: hidden while the app
+    loads, which replaces it, and shown when JavaScript is off -->
+    <style>
+      #app > .no-js {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+    </style>
+    <noscript>
+      <style>
+        #app > .no-js {
+          position: static;
+          width: auto;
+          height: auto;
+          clip-path: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <main class="no-js p-4">
+        <h1>Snapshot</h1>
+        <p>
+          Snapshot is where decisions get made. It is an open source voting platform for any group
+          that decides together: communities, organizations, DAOs and protocols. Create a space,
+          publish proposals and vote, offchain with gasless signed messages or fully onchain with
+          Snapshot X.
+        </p>
+        <p>
+          It is free to use and needs no account: people connect with a wallet such as MetaMask or
+          Coinbase. Voting types include basic (for, against, abstain), single choice, approval,
+          ranked choice, weighted and quadratic voting.
+        </p>
+        <h2>This app needs JavaScript</h2>
+        <p>
+          Without it, read the <a href="https://docs.snapshot.box">docs</a>, spaces and proposals as
+          Markdown from the <a href="/sitemap.xml">sitemap</a>, or <a href="/llms.txt">llms.txt</a>.
+          AI agents can connect to the Snapshot MCP at https://mcp.snapshot.box.
+        </p>
+      </main>
+    </div>
     <div id="modal"></div>
     <script type="module" src="/src/main.ts"></script>
     <script>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import Draggable from 'vuedraggable';
 import { StrategyWithTreasury } from '@/composables/useTreasuries';
 import {
   parseSafeImportFile,
@@ -266,8 +265,9 @@ watch(
       <template v-if="model.length > 0 && treasury">
         <UiSectionHeader label="Transactions" class="border-t" />
         <div>
-          <Draggable
+          <UiReorderList
             v-model="model"
+            :aria-label="`Transactions from ${treasury.name || shorten(treasury.wallet)}`"
             handle=".handle"
             :item-key="(tx: TransactionType) => tx"
           >
@@ -275,7 +275,7 @@ watch(
               <TransactionsListItem :tx="tx" :chain-id="treasury.network">
                 <template v-if="model.length > 1" #left>
                   <div
-                    class="handle text-skin-link cursor-pointer opacity-50 hover:opacity-100"
+                    class="handle touch-none text-skin-link cursor-pointer opacity-50 hover:opacity-100"
                   >
                     <IH-switch-vertical />
                   </div>
@@ -283,28 +283,28 @@ watch(
                 <template #right>
                   <div class="flex gap-3">
                     <UiTooltip :title="getEditDisabledReason(tx)">
-                      <button
-                        type="button"
+                      <UiButton
+                        plain
                         aria-label="Edit transaction"
                         :disabled="!!getEditDisabledReason(tx)"
                         class="flex disabled:cursor-not-allowed disabled:opacity-40"
                         @click.stop="editTx(i)"
                       >
                         <IH-pencil />
-                      </button>
+                      </UiButton>
                     </UiTooltip>
-                    <button
-                      type="button"
+                    <UiButton
+                      plain
                       aria-label="Remove transaction"
                       @click.stop="removeTx(i)"
                     >
                       <IH-trash />
-                    </button>
+                    </UiButton>
                   </div>
                 </template>
               </TransactionsListItem>
             </template>
-          </Draggable>
+          </UiReorderList>
           <div
             class="border-t px-4 py-2 space-x-2 flex items-center justify-between"
           >
@@ -328,14 +328,14 @@ watch(
               v-else-if="simulationState === null"
               title="Simulate execution"
             >
-              <button
-                type="button"
+              <UiButton
+                plain
                 class="flex"
                 aria-label="Simulate execution"
                 @click="handleSimulateClick"
               >
                 <IH-shield-check class="text-skin-link" />
-              </button>
+              </UiButton>
             </UiTooltip>
             <UiLoading v-else-if="simulationState === 'SIMULATING'" />
             <UiTooltip

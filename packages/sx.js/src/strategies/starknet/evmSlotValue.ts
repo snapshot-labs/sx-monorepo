@@ -81,11 +81,11 @@ export default function createEvmSlotValueStrategy({
 
       const { starkProvider, ethUrl, networkConfig } = clientConfig;
 
-      const spaceContract = new Contract(
-        SpaceAbi,
-        voteEnvelope.data.space,
-        starkProvider
-      );
+      const spaceContract = new Contract({
+        abi: SpaceAbi,
+        address: voteEnvelope.data.space,
+        providerOrAccount: starkProvider
+      });
       const proposalStruct = (await spaceContract.call('proposals', [
         voteEnvelope.data.proposal
       ])) as any;
@@ -94,7 +94,11 @@ export default function createEvmSlotValueStrategy({
       const { herodotusAccumulatesChainId: chainId } = networkConfig;
       const { contractAddress, slotIndex } = metadata;
 
-      const contract = new Contract(StrategyAbi, address, starkProvider);
+      const contract = new Contract({
+        abi: StrategyAbi,
+        address,
+        providerOrAccount: starkProvider
+      });
       const l1BlockNumber = await contract[timestampMethod](startTimestamp);
 
       const storageProof = await getProof(
@@ -154,11 +158,11 @@ export default function createEvmSlotValueStrategy({
         return BigInt(storage);
       }
 
-      const contract = new Contract(
-        StrategyAbi,
-        strategyAddress,
-        clientConfig.starkProvider
-      );
+      const contract = new Contract({
+        abi: StrategyAbi,
+        address: strategyAddress,
+        providerOrAccount: clientConfig.starkProvider
+      });
 
       let l1BlockNumber: bigint;
       try {

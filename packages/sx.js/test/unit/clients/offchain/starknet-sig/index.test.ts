@@ -9,7 +9,11 @@ describe('StarknetSig', () => {
     '0x7d2f37b75a5e779f7da01c22acee1b66c39e8ba470ee5448f05e1462afcedb4';
   const privateKey = '0xcd613e30d8f16adf91b7584a2265b1f5';
 
-  const account = new Account(starkProvider, address, privateKey);
+  const account = new Account({
+    provider: starkProvider,
+    address,
+    signer: privateKey
+  });
 
   const client = new StarknetSig({ networkConfig: offchainStarknetSepolia });
 

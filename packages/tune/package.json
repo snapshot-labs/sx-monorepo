@@ -9,6 +9,7 @@
       "import": "./dist/index.js"
     },
     "./style": "./dist/index.css",
+    "./forms": "./src/styles/forms.scss",
     "./tailwind-preset": "./tailwind.config.ts",
     "./resolver": {
       "types": "./dist/src/resolver.d.ts",
@@ -29,21 +30,13 @@
     "test:visual:update": "playwright test --update-snapshots"
   },
   "peerDependencies": {
-    "@headlessui-float/vue": "^0.15.0",
-    "@headlessui/vue": "^1.7.23",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
     "@vueuse/core": "^10.4.1",
     "dayjs": "^1.11.10",
     "vue": ">=3.5.0"
   },
-  "dependencies": {
-    "@ui-sdk/core": "0.1.0-beta.17",
-    "@ui-sdk/vue": "0.1.0-beta.17",
-    "tippy.js": "^6.3.7",
-    "vue-tippy": "^6.4.1"
-  },
   "devDependencies": {
-    "@headlessui-float/vue": "^0.15.0",
-    "@headlessui/vue": "^1.7.23",
     "@iconify-json/heroicons-outline": "^1.2.1",
     "@iconify-json/heroicons-solid": "^1.2.0",
     "@playwright/test": "^1.56.1",
@@ -53,6 +46,8 @@
     "@storybook/addon-themes": "^9.0.18",
     "@storybook/vue3-vite": "^9.0.18",
     "@types/bun": "^1.3.13",
+    "@ui-sdk/core": "0.1.0-beta.24",
+    "@ui-sdk/vue": "0.1.0-beta.24",
     "@vitejs/plugin-vue": "^6.0.0",
     "@vueuse/core": "^10.4.1",
     "autoprefixer": "^10.4.16",

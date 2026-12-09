@@ -2,6 +2,7 @@ import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router';
 import Splash from '@/components/Layout/Splash.vue';
 import aliases from '@/helpers/aliases.json';
 import { onOrgNavigate } from '@/helpers/organizations';
+import { getHashUrl } from '@/helpers/utils';
 import { metadataNetwork } from '@/networks';
 import defaultRoutes from '@/routes/default';
 
@@ -16,6 +17,14 @@ const splashRoute = {
 const routes: RouteRecordRaw[] = !resolved.value
   ? [splashRoute]
   : defaultRoutes;
+
+// Netlify answers a path link (snapshot.box/explore) with the app and a 404, so
+// crawlers and agents see a real 404 (netlify/edge-functions/paths.ts). Move the
+// path into the hash before the router reads it. Not in Electron, served from files
+const hashUrl =
+  import.meta.env.BASE_URL === '/' &&
+  getHashUrl(window.location.pathname, window.location.search);
+if (hashUrl) window.history.replaceState(null, '', hashUrl);
 
 const router = createRouter({
   history: createWebHashHistory(),

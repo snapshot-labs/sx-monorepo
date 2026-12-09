@@ -6,6 +6,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
   dnsEncodeName,
   ENS_REGISTRY_ADDRESS,
+  ENS_V2_CONTRACTS,
   getEnsTextRecord,
   getNameOwner,
   getResolver,
@@ -38,6 +39,14 @@ afterEach(() => {
 const EMPTY_ADDRESS = '0x0000000000000000000000000000000000000000';
 const UNIVERSAL_HELPER = '0xd453e5Bdb62CC3beA84341B1e306319C8Ffd7DFe';
 const RETIRED_ROOT_REGISTRY = '0xc960f7217d3643b525ef36bec8adf86953cd9ab8';
+
+// The fixtures live on the ENSv2 deployment Sepolia had at SEPOLIA_BLOCK
+ENS_V2_CONTRACTS[11155111] = {
+  universalResolver: '0xeEeEEEeE14D718C2B47D9923Deab1335E144EeEe',
+  universalHelper: UNIVERSAL_HELPER,
+  ensV1Resolver: '0x322B7581cA210a69c6D0e0D7c88a7688D2789Cb0',
+  dnsTldResolver: '0x0c9F5E9AE61165140b49919F0dF13C0a6642e80d'
+};
 const ENS_V2 = new Interface([
   'function ROOT_REGISTRY() view returns (address)',
   'function findExactOwner(bytes) view returns (address)',

@@ -861,3 +861,12 @@ export async function getSpaceController(id: string, network: 's' | 's-tn') {
 
   return getEnsSpaceController(id, chainMapping.ens[network]);
 }
+
+/**
+ * The hash route for a path link, the same URL Netlify's old redirect gave
+ * (/explore?q=ens -> /?q=ens#/explore), or null when the app is at its root.
+ */
+export function getHashUrl(pathname: string, search: string): string | null {
+  if (pathname === '/' || pathname === '/index.html') return null;
+  return `/${search}#${pathname}`;
+}

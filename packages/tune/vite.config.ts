@@ -24,6 +24,7 @@ export default defineConfig({
     }),
     AutoImport({
       imports: ['vue', '@vueuse/core'],
+      dirs: ['./src/composables'],
       eslintrc: {
         enabled: true,
         filepath: resolve(__dirname, '.eslintrc-auto-import.json')
@@ -56,8 +57,6 @@ export default defineConfig({
         'vue',
         'vue-router',
         '@vueuse/core',
-        '@headlessui/vue',
-        '@headlessui-float/vue',
         'dayjs',
         'unplugin-vue-components',
         /^@ui-sdk\//

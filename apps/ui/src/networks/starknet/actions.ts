@@ -838,21 +838,20 @@ export function createActions(
             };
           }
 
-          const strategyMetadata = await parseStrategyMetadata(
-            strategiesMetadata[i].payload
-          );
-
-          const value = await strategy.getVotingPower(
-            address,
-            voterAddress,
-            strategyMetadata,
-            snapshotInfo.at,
-            strategiesParams[i].split(','),
-            {
-              ...clientConfig,
-              networkConfig
-            }
-          );
+          // Unsupported strategies are ignored as a source of voting power
+          const value = helpers.isStrategySupported(address)
+            ? await strategy.getVotingPower(
+                address,
+                voterAddress,
+                await parseStrategyMetadata(strategiesMetadata[i].payload),
+                snapshotInfo.at,
+                strategiesParams[i].split(','),
+                {
+                  ...clientConfig,
+                  networkConfig
+                }
+              )
+            : 0n;
 
           return {
             address,
