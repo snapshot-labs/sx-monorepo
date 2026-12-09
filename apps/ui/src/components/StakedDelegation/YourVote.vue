@@ -107,8 +107,8 @@ const detail = computed(() => {
 
   <div v-else-if="!account" class="p-4">
     <UiMessage type="info">
-      Staked STRK lives on Starknet. Connect a Starknet wallet (Ready, Braavos
-      or Bramble) to manage your delegation.
+      Staked STRK lives on Starknet. Connect a Starknet wallet (Ready, Braavos,
+      Bramble or Xverse) to manage your delegation.
     </UiMessage>
   </div>
 

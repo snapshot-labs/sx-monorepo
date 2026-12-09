@@ -4,7 +4,7 @@ import sepoliaPools from './pools.sn-sep.json';
 import mainnetPools from './pools.sn.json';
 
 /**
- * Staked STRK vote delegation (draft SNIP).
+ * Staked STRK vote delegation (SNIP).
  * @see https://github.com/starknet-innovation/staked-strk-vote-delegation
  */
 

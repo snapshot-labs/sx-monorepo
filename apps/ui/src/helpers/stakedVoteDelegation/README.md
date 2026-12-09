@@ -1,6 +1,6 @@
-# Staked STRK vote delegation (prototype)
+# Staked STRK vote delegation
 
-UI for the draft SNIP
+UI for the SNIP
 [Staked STRK Vote Delegation to Validators](https://github.com/starknet-innovation/staked-strk-vote-delegation/blob/main/snip/snip-staked-vote-delegation.md).
 The page is at `/#/delegation` on the Starknet organization
 (governance.starknet.io), with a "Delegation" nav item. The existing
