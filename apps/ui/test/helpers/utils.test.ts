@@ -413,6 +413,13 @@ describe('utils', () => {
       expect(controller).toBe(expectedController);
     }, 10000);
 
+    it('should return the space controller address for a DNS name on testnet', async () => {
+      const spaceId = 'ethplay.org';
+      const expectedController = '0x8D852E6cC57A855D0D75E1e2af57C9679D555958';
+      const controller = await getSpaceController(spaceId, 's-tn');
+      expect(controller).toBe(expectedController);
+    }, 10000);
+
     it('should return the space controller address for a sonic name on mainnet', async () => {
       const spaceId = 'boorger.sonic';
       const expectedController = '0x220bc93D88C0aF11f1159eA89a885d5ADd3A7Cf6';
