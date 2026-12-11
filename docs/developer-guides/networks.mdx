@@ -5,7 +5,7 @@ description: "Options, prices and setup time to add your network to Snapshot"
 
 Adding your network to Snapshot is free and takes a few days. Both the mainnet and the testnet of your chain can be added.
 
-Once your network is added, spaces can count voting power from the tokens and NFTs on it. A [space](/user-guides/spaces/what-is-a-space) is where an organization votes on Snapshot.
+Once your network is added, spaces can use it in their [voting strategies](/user-guides/voting-strategies), the rules that calculate voting power. A strategy can read any onchain data on your network: token and NFT balances, staking, delegation, or the result of a custom contract call. A [space](/user-guides/spaces/what-is-a-space) is where an organization votes on Snapshot.
 
 Each space that uses your network needs its own paid plan, [Snapshot Plus or Snapshot Pro](/user-guides/spaces/upgrade). Without one, the space cannot create proposals.
 
@@ -42,7 +42,7 @@ Prices are subject to change.
 
 1. [Contact us](/contact-us) to add your network.
 2. We add your network. Your mainnet is added to [snapshot.box](https://snapshot.box) and your testnet to [testnet.snapshot.box](https://testnet.snapshot.box), the Snapshot site for testing.
-3. Spaces select your network in their settings, as their default network or only for some of their [voting strategies](/user-guides/voting-strategies), the rules that count voting power.
+3. Spaces select your network in their settings, as their default network or only for some of their voting strategies.
 
 <Info>
 A space that uses your network for offchain voting, even in a single voting strategy, cannot create new proposals without Plus or Pro. Its existing proposals are not affected, and voting on them continues. The Network plan removes this limit.
@@ -52,7 +52,7 @@ A space that uses your network for offchain voting, even in a single voting stra
 
 Each voting strategy of a space has its own network. A space can keep its current strategies and add new ones that read your network, or replace them.
 
-Strategies can read ERC-20 balances, ERC-721 and ERC-1155 NFTs, and staked tokens when the staking contract has a `balanceOf` method. For other staking contracts, see [How to use a staking contract for voting?](/faq#how-to-use-a-staking-contract-for-voting)
+Snapshot offers more than 400 strategies. The most common ones read ERC-20 balances, ERC-721 and ERC-1155 NFTs, delegated votes and staked tokens. The contract call strategy uses the result of any contract method as voting power, and anyone can [write a custom strategy](/developer-guides/voting-strategy) for more complex rules. For staking contracts, see [How to use a staking contract for voting?](/faq#how-to-use-a-staking-contract-for-voting)
 
 A change of strategies applies to proposals created after it.
 
