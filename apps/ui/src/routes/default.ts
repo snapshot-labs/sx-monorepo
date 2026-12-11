@@ -1,3 +1,4 @@
+import { DOCS_URL } from '@/helpers/constants';
 import App from '@/views/App.vue';
 import CreateSpaceSnapshot from '@/views/CreateSpaceSnapshot.vue';
 import CreateSpaceSnapshotX from '@/views/CreateSpaceSnapshotX.vue';
@@ -7,7 +8,6 @@ import Explore from '@/views/My/Explore.vue';
 import Home from '@/views/My/Home.vue';
 import Notifications from '@/views/My/Notifications.vue';
 import My from '@/views/My.vue';
-import Network from '@/views/Network.vue';
 import Policy from '@/views/Policy.vue';
 import Aliases from '@/views/Settings/Aliases.vue';
 import ApiKeys from '@/views/Settings/ApiKeys.vue';
@@ -31,12 +31,21 @@ export default [
     component: Site,
     children: [
       { path: '/about', name: 'site-landing', component: Landing },
-      { path: '/network', name: 'site-network', component: Network },
       { path: '/ecosystem', name: 'site-ecosystem', component: Ecosystem },
       { path: '/ecosystem/:app', name: 'site-app', component: App },
       { path: '/terms-of-use', name: 'site-terms', component: Terms },
       { path: '/privacy-policy', name: 'site-policy', component: Policy }
     ]
+  },
+  {
+    // The network page moved to the docs, old links still land here.
+    // The navigation stays pending so the router does not cancel the redirect.
+    path: '/network',
+    component: Site,
+    beforeEnter: () =>
+      new Promise<never>(() =>
+        window.location.replace(`${DOCS_URL}/developer-guides/networks`)
+      )
   },
   orgRoute,
   {

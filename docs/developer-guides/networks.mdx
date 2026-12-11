@@ -1,9 +1,74 @@
 ---
 title: "Add a network"
+description: "Options, prices and setup time to add your network to Snapshot"
 ---
 
-To add a new network to Snapshot, you need to subscribe to the Network plan. The Network plan is tailored for projects seeking to integrate their EVM compatible chain network in Snapshot. This plan facilitates governance across your networks by supporting both a mainnet and a testnet network.
+Adding your network to Snapshot is free and takes a few days. Both the mainnet and the testnet of your chain can be added.
 
-### **How to get started**
+Once your network is added, spaces can count voting power from the tokens and NFTs on it. A [space](/user-guides/spaces/what-is-a-space) is where an organization votes on Snapshot.
 
-Refer to [https://snapshot.box/#/network](https://snapshot.box/#/network)
+Each space that uses your network needs its own paid plan, [Snapshot Plus or Snapshot Pro](/user-guides/spaces/upgrade). Without one, the space cannot create proposals.
+
+**Get started:** [contact us](/contact-us).
+
+## Pricing
+
+The Network plan and Snapshot X support are optional. You do not need them to add your network.
+
+|                    | Price            | What you get                                                         |
+| ------------------ | ---------------- | -------------------------------------------------------------------- |
+| Add a network      | Free             | Your mainnet and testnet on Snapshot, for spaces with Plus or Pro    |
+| Network plan       | $14,000 per year | Your mainnet and testnet open to any space, even without Plus or Pro |
+| Snapshot X support | $14,000 per year | Snapshot X on your mainnet and testnet                               |
+
+With the Network plan, your network becomes a [premium network](/faq/networks#what-are-the-premium-networks). The Network plan and Snapshot X support are separate. A network can have both, for $28,000 per year.
+
+Setup takes a few days for a network and about a week for Snapshot X support.
+
+Prices are subject to change.
+
+### Which option do you need?
+
+* **Every space that will use your network has Plus or Pro:** add your network for free. A plan a space already has counts.
+* **Some of these spaces have no plan:** each of them needs its own Plus or Pro plan to create proposals. To open your network to any space instead, choose the Network plan.
+* **You want onchain voting on your network:** choose [Snapshot X support](#snapshot-x-support).
+
+## Requirements
+
+* **EVM compatible:** your network must be EVM compatible. For a non-EVM network, [contact us](/contact-us).
+* **Archive node:** a full archive node is required to calculate voting power at a specific block. Snapshot can use node providers to meet this requirement.
+
+## How it works
+
+1. [Contact us](/contact-us) to add your network.
+2. We add your network. Your mainnet is added to [snapshot.box](https://snapshot.box) and your testnet to [testnet.snapshot.box](https://testnet.snapshot.box), the Snapshot site for testing.
+3. Spaces select your network in their settings, as their default network or only for some of their [voting strategies](/user-guides/voting-strategies), the rules that count voting power.
+
+<Info>
+A space that uses your network for offchain voting, even in a single voting strategy, cannot create new proposals without Plus or Pro. Its existing proposals are not affected, and voting on them continues. The Network plan removes this limit.
+</Info>
+
+## Voting power from your network
+
+Each voting strategy of a space has its own network. A space can keep its current strategies and add new ones that read your network, or replace them.
+
+Strategies can read ERC-20 balances, ERC-721 and ERC-1155 NFTs, and staked tokens when the staking contract has a `balanceOf` method. For other staking contracts, see [How to use a staking contract for voting?](/faq#how-to-use-a-staking-contract-for-voting)
+
+A change of strategies applies to proposals created after it.
+
+## Space IDs and ENS
+
+The ID of a space is a domain name, for example an ENS name. It does not depend on the network the space uses, so a space keeps its ID when it starts using your network.
+
+* On [snapshot.box](https://snapshot.box), ENS names are read from Ethereum mainnet.
+* On [testnet.snapshot.box](https://testnet.snapshot.box), ENS names are read from the Sepolia ENS registry, the only one supported there.
+* An ENS registry deployed on your own network is not read. You do not need to deploy ENS on your network.
+
+Snapshot X spaces are the exception: their ID is their contract address.
+
+## Snapshot X support
+
+[Snapshot X](/snapshot-x/overview) is the fully onchain voting protocol of Snapshot.
+
+* **Without Snapshot X support:** spaces count voting power on your network, and votes stay offchain, as signed messages with no gas fees.
+* **With Snapshot X support:** spaces can run Snapshot X on your network. Voting power is computed onchain and a passed proposal can execute its transactions onchain.

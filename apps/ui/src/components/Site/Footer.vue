@@ -50,7 +50,9 @@ const SOCIALS = [
               <AppLink :to="{ name: 'site-ecosystem' }"> Ecosystem </AppLink>
             </div>
             <div>
-              <AppLink :to="{ name: 'site-network' }"> Add network </AppLink>
+              <AppLink :to="`${DOCS_URL}/developer-guides/networks`">
+                Add network
+              </AppLink>
             </div>
           </div>
         </div>
