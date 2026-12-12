@@ -10,5 +10,6 @@ export {
 export {
   createCustomRoutes,
   onOrgNavigate,
-  resolveOrgLocation
+  resolveOrgLocation,
+  toDefaultRouteName
 } from './router';

@@ -48,3 +48,37 @@ export const WithButtons: Story = {
     </ScrollerHorizontal>`
   })
 };
+
+// Sticky like the proposal tabs: the caller's classes stay on the root
+export const Sticky: Story = {
+  render: () => ({
+    components: { ScrollerHorizontal },
+    template: `
+      <div class="h-[300px] overflow-auto">
+        <ScrollerHorizontal id="sticky" class="sticky" style="top: 20px" with-buttons gradient="xxl">
+          <div class="flex space-x-3 min-w-max px-4 border-b">
+            <span v-for="i in 20" :key="i" class="py-2">Tab {{ i }}</span>
+          </div>
+        </ScrollerHorizontal>
+        <div class="h-[600px]" />
+      </div>
+    `
+  })
+};
+
+// Like the votes table: a minimum width, and a long reason cut with an ellipsis
+export const Table: Story = {
+  render: () => ({
+    components: { ScrollerHorizontal },
+    template: `
+      <ScrollerHorizontal>
+        <div class="min-w-[300px]">
+          <div class="flex">
+            <span class="grow w-[40%] truncate">${'A long reason that goes on and on. '.repeat(20)}</span>
+            <span id="date" class="w-[100px] shrink-0">Date</span>
+          </div>
+        </div>
+      </ScrollerHorizontal>
+    `
+  })
+};

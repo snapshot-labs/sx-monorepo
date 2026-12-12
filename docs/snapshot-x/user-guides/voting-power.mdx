@@ -12,6 +12,6 @@ There are a few reasons why you might have 0 voting power on Snapshot:
 
 You can check your current voting power on the space's proposals page to see if you meet the criteria.
 
-## Why do I need to wait for my voting power to be collected from Ethereum?
+## Why is my balance on Ethereum not counted in a Starknet space?
 
-If you see the message "Please allow a few minutes for the voting power to be collected from Ethereum," it means your space uses a voting strategy that requires data from another blockchain. This process takes about 10 to 15 minutes. During this time, the state is sent from the other chain to the current space chain, where your voting power is verified using storage proofs. Please be patient, and you'll soon be able to see your voting power and cast your vote.
+Some Starknet spaces use a storage proof voting strategy to count balances held on Ethereum. These strategies are deprecated: they relied on a Herodotus service that is no longer available, so Snapshot no longer counts them as voting power. Your voting power from the other strategies of the space still counts. See [Storage proofs](/snapshot-x/user-guides/storage-proofs).

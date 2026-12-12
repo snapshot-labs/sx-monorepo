@@ -9,9 +9,11 @@ import pkg from '../package.json' with { type: 'json' };
 import { SnapshotOAuthProvider } from './auth.js';
 import instructions from './instructions.md' with { type: 'text' };
 import logger from './logger.js';
+import { ICONS, sendServerCard } from './server-card.js';
 import {
   createResolveContext,
   registerFollowTool,
+  registerPrompts,
   registerProposeTool,
   registerQueryTool,
   registerSchemaTool,
@@ -29,11 +31,6 @@ process.on('uncaughtException', (err: unknown) => {
 process.on('unhandledRejection', (err: unknown) => {
   logger.error({ err }, 'unhandled rejection');
 });
-
-const ICONS = [
-  { src: 'https://snapshot.box/favicon-dark.svg', mimeType: 'image/svg+xml', sizes: ['any'], theme: 'light' as const },
-  { src: 'https://snapshot.box/favicon.svg', mimeType: 'image/svg+xml', sizes: ['any'], theme: 'dark' as const }
-];
 
 function createMcpServer(mode: 'http' | 'stdio'): McpServer {
   const server = new McpServer(
@@ -53,6 +50,7 @@ function createMcpServer(mode: 'http' | 'stdio'): McpServer {
   registerVoteTool(server, resolveContext);
   registerProposeTool(server, resolveContext);
   registerFollowTool(server, resolveContext);
+  registerPrompts(server);
   return server;
 }
 
@@ -79,6 +77,14 @@ if (process.argv.includes('--stdio')) {
       : pkg.version;
     res.json({ name: 'snapshot-mcp', version });
   });
+
+  // Claude and other clients show a connector's icon from Google's favicon cache,
+  // which otherwise has nothing for this host.
+  app.get('/favicon.ico', (_req: Request, res: Response): void => {
+    res.redirect(301, 'https://snapshot.box/favicon.ico');
+  });
+
+  app.route('/server-card').get(sendServerCard).options(sendServerCard);
 
   const provider = new SnapshotOAuthProvider();
   app.use(mcpAuthRouter({ provider, issuerUrl: new URL(baseUrl) }));

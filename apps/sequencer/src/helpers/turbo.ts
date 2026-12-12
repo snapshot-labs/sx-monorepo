@@ -23,7 +23,7 @@ const EVM_INDEXERS: Record<string, { chainId: string; maxLag: number }> =
   process.env.NETWORK === 'mainnet'
     ? {
         eth: { chainId: '1', maxLag: 10 },
-        base: { chainId: '8453', maxLag: 60 }
+        base: { chainId: '8453', maxLag: 600 }
       }
     : { sep: { chainId: '11155111', maxLag: 10 } };
 
@@ -67,7 +67,7 @@ export async function updateTurboStatuses(spaces: SpaceStatus[]) {
   // Sync `turbo_expiration` and `credits_deposited` for each space. Ids are
   // matched exactly, whatever the column collation, so a look-alike id can
   // never overwrite another space
-  const cases = spaces.map(() => `WHEN ? THEN ?`).join(' ');
+  const cases = spaces.map(() => 'WHEN ? THEN ?').join(' ');
   const query = `
     UPDATE spaces
     SET

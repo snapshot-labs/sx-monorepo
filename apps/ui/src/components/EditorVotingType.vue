@@ -35,8 +35,10 @@ function updateChoices(currentType: VoteType, previousType: VoteType) {
 }
 
 watch(
-  () => proposal.value.type,
-  (current, previous) => {
+  () => [proposal.value, proposal.value.type] as const,
+  ([draft, current], [previousDraft, previous]) => {
+    // Another draft opened in the editor: its choices are its own
+    if (draft !== previousDraft) return;
     updateChoices(current, previous);
   }
 );
@@ -45,8 +47,8 @@ watch(
 <template>
   <div class="s-base">
     <UiEyebrow class="mb-2.5">Voting system</UiEyebrow>
-    <button
-      type="button"
+    <UiButton
+      plain
       class="border rounded-xl py-2.5 px-3 flex text-left relative border-skin-content w-full"
       :class="{
         '!border-skin-border cursor-not-allowed': !hasMultipleVotingType
@@ -68,7 +70,7 @@ watch(
       >
         <IH-chevron-down />
       </div>
-    </button>
+    </UiButton>
   </div>
   <teleport to="#modal">
     <ModalSelectVotingType

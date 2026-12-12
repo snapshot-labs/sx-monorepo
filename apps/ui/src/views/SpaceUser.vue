@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { isValidDelegation } from '@/helpers/delegation';
+import { toDefaultRouteName } from '@/helpers/organizations';
 import {
   _vp,
   autoLinkText,
@@ -16,6 +17,12 @@ import { Space, UserActivity } from '@/types';
 const props = defineProps<{ space: Space }>();
 
 const route = useRoute();
+
+// The selected tab: org pages and custom routes name these routes
+// org-… or space-offchain-…
+const activeTab = computed(() =>
+  toDefaultRouteName(String(route.name), 'user')
+);
 const usersStore = useUsersStore();
 const { isWhiteLabel } = useWhiteLabel();
 const { organization } = useOrganization();
@@ -203,7 +210,11 @@ watch(
           Delegate
         </UiButton>
         <UiTooltip v-if="!isWhiteLabel && !organization" title="View profile">
-          <UiButton :to="{ name: 'user', params: { user: user.id } }" uniform>
+          <UiButton
+            aria-label="View profile"
+            :to="{ name: 'user', params: { user: user.id } }"
+            uniform
+          >
             <IH-user-circle />
           </UiButton>
         </UiTooltip>
@@ -265,20 +276,25 @@ watch(
       with-buttons
       gradient="xxl"
     >
-      <div class="flex px-4 space-x-3 bg-skin-bg border-b min-w-max">
-        <AppLink
+      <UiTabs
+        :model-value="activeTab"
+        aria-label="Profile"
+        class="flex px-4 space-x-3 bg-skin-bg border-b min-w-max"
+      >
+        <UiTab
           v-for="(item, i) in navigation"
           :key="i"
-          v-slot="{ isExactActive }"
+          v-slot="{ selected }"
+          :value="item.route"
           :to="{ name: item.route, params: { user: rawUserId } }"
         >
           <UiLabel
-            :is-active="isExactActive"
+            :is-active="selected"
             :text="item.label"
             :count="item.count"
           />
-        </AppLink>
-      </div>
+        </UiTab>
+      </UiTabs>
     </UiScrollerHorizontal>
     <router-view :user="user" :space="space" />
     <teleport to="#modal">

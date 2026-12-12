@@ -60,6 +60,7 @@ const currentVote = computed(
   () => votes.value[`${props.proposal.network}:${props.proposal.id}`]
 );
 const pickedChoice = ref<Choice | null>(null);
+const submitId = useId();
 const choice = computed(() => props.choice ?? pickedChoice.value);
 const loading = ref(false);
 const hidden = ref(false);
@@ -233,15 +234,15 @@ watchEffect(async () => {
 <template>
   <UiModal :open="open" :class="{ hidden }" @close="emit('close')">
     <template #header>
-      <button
+      <UiButton
         v-if="pickedChoice"
-        type="button"
+        plain
         aria-label="Back"
         class="absolute left-0 -top-1 p-4"
         @click="pickedChoice = null"
       >
         <IH-arrow-narrow-left class="mr-2" />
-      </button>
+      </UiButton>
       <h3>Cast your vote</h3>
     </template>
     <div class="m-4 mb-3 flex flex-col space-y-3">
@@ -268,6 +269,7 @@ watchEffect(async () => {
         v-show="!pickedChoice"
         :key="web3.account"
         list
+        :submit-to="`#${submitId}`"
         :proposal="proposal"
         :default-choice="currentVote?.choice"
         @vote="pickedChoice = $event"
@@ -310,8 +312,8 @@ watchEffect(async () => {
           />
         </div>
         <div v-if="canVoteViaTx">
-          <button
-            type="button"
+          <UiButton
+            plain
             class="flex items-center gap-1 text-skin-text text-sm"
             @click="isAdvancedOpen = !isAdvancedOpen"
           >
@@ -320,7 +322,7 @@ watchEffect(async () => {
               class="w-[14px] h-[14px] transition-transform"
               :class="{ 'rotate-180': isAdvancedOpen }"
             />
-          </button>
+          </UiButton>
           <div
             class="grid transition-all duration-200"
             :class="isAdvancedOpen ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'"
@@ -351,8 +353,10 @@ watchEffect(async () => {
       </template>
     </div>
 
-    <template v-if="choice" #footer>
-      <div class="flex flex-col xs:flex-row gap-3">
+    <template #footer>
+      <!-- The Vote button of the choices form renders here -->
+      <div v-show="!choice" :id="submitId" class="flex flex-col" />
+      <div v-if="choice" class="flex flex-col xs:flex-row gap-3">
         <UiButton
           class="w-full order-last xs:order-none"
           @click="emit('close')"
@@ -392,7 +396,7 @@ watchEffect(async () => {
       :shareable="{ proposal, choice: selectedChoice! }"
       :network="proposal.network"
       :messages="{
-        title: 'Vote success!'
+        title: 'Your vote is in!'
       }"
       :type="'vote'"
       @close="modalShareOpen = false"

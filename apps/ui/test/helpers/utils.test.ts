@@ -8,6 +8,7 @@ import {
   createErc1155Metadata,
   escapeHtml,
   formatAddress,
+  getHashUrl,
   getProDaysLeft,
   getSpaceController,
   getStampUrl,
@@ -25,7 +26,7 @@ describe('utils', () => {
     });
 
     it('should escape all HTML-sensitive characters', () => {
-      expect(escapeHtml(`<>&"'`)).toBe('&lt;&gt;&amp;&quot;&#39;');
+      expect(escapeHtml('<>&"\'')).toBe('&lt;&gt;&amp;&quot;&#39;');
     });
 
     it('should leave plain text untouched', () => {
@@ -412,6 +413,13 @@ describe('utils', () => {
       expect(controller).toBe(expectedController);
     }, 10000);
 
+    it('should return the space controller address for a DNS name on testnet', async () => {
+      const spaceId = 'ethplay.org';
+      const expectedController = '0x8D852E6cC57A855D0D75E1e2af57C9679D555958';
+      const controller = await getSpaceController(spaceId, 's-tn');
+      expect(controller).toBe(expectedController);
+    }, 10000);
+
     it('should return the space controller address for a sonic name on mainnet', async () => {
       const spaceId = 'boorger.sonic';
       const expectedController = '0x220bc93D88C0aF11f1159eA89a885d5ADd3A7Cf6';
@@ -518,5 +526,17 @@ describe('getProDaysLeft', () => {
     expect(getProDaysLeft(now - 3600)).toBeLessThanOrEqual(0);
     expect(getProDaysLeft(now - 3.5 * 86400)).toBe(-3);
     expect(getProDaysLeft(0)).toBeLessThan(-7);
+  });
+});
+
+describe('getHashUrl', () => {
+  it.each([
+    ['/explore', '', '/#/explore'],
+    ['/explore', '?q=ens', '/?q=ens#/explore'],
+    ['/profile/0x1', '', '/#/profile/0x1'],
+    ['/', '?walletId=abc', null],
+    ['/index.html', '', null]
+  ])('%s%s -> %s', (pathname, search, expected) => {
+    expect(getHashUrl(pathname, search)).toBe(expected);
   });
 });

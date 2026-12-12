@@ -47,8 +47,10 @@ watchEffect(() => setTitle(props.space.name));
         class="relative bg-skin-bg h-[16px] -top-3 rounded-t-[16px] md:hidden"
       />
       <div class="absolute right-4 top-4 flex gap-2">
+        <DropdownSpace :space="space" />
         <UiTooltip title="New proposal">
           <UiButton
+            aria-label="New proposal"
             :to="{
               name: 'space-editor',
               params: { space: `${space.network}:${space.id}` }

@@ -44,11 +44,11 @@ export default function createErc20VotesStrategy(): Strategy {
       const [tokenAddress] = params;
       if (!tokenAddress) throw new Error('Missing token address');
 
-      const contract = new Contract(
-        ERC20VotesTokenAbi,
-        tokenAddress,
-        clientConfig.starkProvider
-      );
+      const contract = new Contract({
+        abi: ERC20VotesTokenAbi,
+        address: tokenAddress,
+        providerOrAccount: clientConfig.starkProvider
+      });
 
       if (timestamp) {
         return contract.get_past_votes(voterAddress, timestamp);

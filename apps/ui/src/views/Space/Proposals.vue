@@ -168,7 +168,7 @@ watchEffect(() => setTitle(`${proposalsLabel.value} - ${props.space.name}`));
             :labels="space.labels"
             :button-props="{
               class: [
-                'flex items-center gap-2 relative rounded-full leading-[100%] min-w-[75px] max-w-[230px] border button h-[42px] top-1 text-skin-link bg-skin-bg'
+                'flex items-center gap-2 relative rounded-full leading-[100%] min-w-[75px] max-w-[230px] border h-[42px] top-1 text-skin-link bg-skin-bg'
               ]
             }"
             :panel-props="{ class: 'sm:min-w-[290px] sm:ml-0 !mt-3' }"
@@ -223,6 +223,7 @@ watchEffect(() => setTitle(`${proposalsLabel.value} - ${props.space.name}`));
         />
         <UiTooltip title="New proposal">
           <UiButton
+            aria-label="New proposal"
             :to="{
               name: 'space-editor',
               params: { space: `${space.network}:${space.id}` }

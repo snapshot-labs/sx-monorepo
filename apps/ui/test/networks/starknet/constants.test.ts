@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createConstants } from '@/networks/starknet/constants';
+import { StrategyTemplate } from '@/networks/types';
 
 describe('Starknet Constants', () => {
   const constants = createConstants('sn', 'eth', 1);
@@ -40,4 +41,38 @@ describe('Starknet Constants', () => {
       });
     });
   });
+
+  describe.each([
+    ['sn', 'eth', 1],
+    ['sn-sep', 'sep', 11155111]
+  ] as const)(
+    'Herodotus storage proof strategies on %s',
+    (networkId, baseNetworkId, baseChainId) => {
+      const constants = createConstants(networkId, baseNetworkId, baseChainId);
+
+      it('should not be supported', () => {
+        expect(constants.STORAGE_PROOF_STRATEGIES_TYPES).toHaveLength(6);
+
+        for (const address of constants.STORAGE_PROOF_STRATEGIES_TYPES) {
+          expect(constants.SUPPORTED_STRATEGIES[address]).toBeUndefined();
+        }
+      });
+
+      it('should be hidden from the add-strategy picker', () => {
+        const strategies: StrategyTemplate[] =
+          constants.EDITOR_VOTING_STRATEGIES;
+        const deprecated = strategies.filter(strategy => strategy.deprecated);
+
+        expect(deprecated.map(strategy => strategy.address).sort()).toEqual(
+          [...constants.STORAGE_PROOF_STRATEGIES_TYPES].sort()
+        );
+        expect(deprecated.every(strategy => strategy.warning)).toBe(true);
+        expect(
+          strategies
+            .filter(strategy => !strategy.deprecated)
+            .map(strategy => strategy.name)
+        ).toEqual(['Whitelist', 'ERC-20 Votes (EIP-5805)']);
+      });
+    }
+  );
 });

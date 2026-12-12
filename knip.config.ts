@@ -9,7 +9,9 @@ const config: KnipConfig = {
   workspaces: {
     '.': {
       entry: ['scripts/*.ts', 'stage.config.js'],
-      ignore: ['docs/**']
+      ignore: ['docs/**'],
+      // `bun fmt` is a Bun command, not a package binary
+      ignoreBinaries: ['fmt']
     },
     'apps/api': {
       ignoreDependencies: ['@logtail/pino', 'pino-pretty']
@@ -44,7 +46,11 @@ const config: KnipConfig = {
         'src/**/*.vue',
         'src/**/*.ts',
         'vite.config.ts',
-        'forge.config.js'
+        // Vitest's setup file, named in vite.config.ts
+        'test/setup.ts',
+        'forge.config.js',
+        // loaded by Netlify by convention, not imported
+        'netlify/edge-functions/*.ts'
       ],
       vite: false,
       ignore: ['src/assets/styles/highlightjs/**'],
@@ -99,7 +105,13 @@ const config: KnipConfig = {
       ignoreDependencies: ['@inco/lightning-js']
     },
     'packages/tune': {
-      entry: ['src/**/*.vue', 'src/**/*.ts', 'vite.config.ts'],
+      entry: [
+        'src/**/*.vue',
+        'src/**/*.ts',
+        'vite.config.ts',
+        // Run by playwright.config.ts as a command
+        'test/serve-storybook.ts'
+      ],
       vite: false,
       ignoreDependencies: [
         '@iconify-json/heroicons-outline',

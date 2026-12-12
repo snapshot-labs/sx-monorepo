@@ -32,7 +32,11 @@ describe('sx-starknet', () => {
   const provider = new JsonRpcProvider(ethUrl);
   const wallet = new Wallet(ethPrivateKey, provider);
   const walletAddress = wallet.address;
-  const account = new Account(starkProvider, entryAddress, entryPrivateKey);
+  const account = new Account({
+    provider: starkProvider,
+    address: entryAddress,
+    signer: entryPrivateKey
+  });
 
   let client: StarknetTx;
   let ethSigClient: EthereumSig;

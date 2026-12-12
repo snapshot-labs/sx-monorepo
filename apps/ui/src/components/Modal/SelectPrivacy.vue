@@ -25,21 +25,23 @@ function handleSelect(type: SpacePrivacy) {
     <template #header>
       <h3>Select privacy</h3>
     </template>
-    <div class="p-4 flex flex-col gap-2.5">
-      <UiSelector
-        v-for="type in votingTypes"
-        :key="type"
-        :is-active="initialState === type"
-        @click="handleSelect(type)"
-      >
+    <UiSelectorGroup
+      :model-value="initialState"
+      aria-label="Privacy"
+      class="p-4 flex flex-col gap-2.5"
+      @select="handleSelect($event as SpacePrivacy)"
+    >
+      <UiSelector v-for="type in votingTypes" :key="type" :value="type">
         <div>
           <h4 class="text-skin-link" v-text="PRIVACY_TYPES_INFO[type].label" />
+          <!-- An agent names the choice by its title alone -->
           <div
             v-if="PRIVACY_TYPES_INFO[type].description"
+            data-agent-hidden
             v-text="PRIVACY_TYPES_INFO[type].description"
           />
         </div>
       </UiSelector>
-    </div>
+    </UiSelectorGroup>
   </UiModal>
 </template>
