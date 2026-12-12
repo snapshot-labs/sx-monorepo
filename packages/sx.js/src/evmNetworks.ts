@@ -180,7 +180,7 @@ export const evmNetworks = {
   oeth: createStandardConfig(10, { blockTime: 2 }),
   sep: createStandardConfig(11155111, {
     blockTime: ethSepoliaBlockTime,
-    strategies: { Oracle: '0x59db2D5A9dC316bdc8015172Cf80891d95E2D201' },
+    strategies: { Oracle: '0x77293F81F57687CAD233f50214160702a2d1aA2d' },
     proposalValidations: { VotingPowerV2: VOTING_POWER_V2 }
   }),
   matic: createStandardConfig(137, { blockTime: 2 }),

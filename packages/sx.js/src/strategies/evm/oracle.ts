@@ -82,17 +82,29 @@ export function encodeOracleParams(oracle: string, strategy: OracleStrategy) {
   );
 }
 
-// The exact raw voting power at a past block, and the oracle signature over it
+// The exact raw voting power the strategy counts at `block`, and the oracle signature over it. Like the OZVotes
+// and Comp strategies, it counts the state at the end of the block before, so that is the block the oracle signs
 async function getSignedVotingPower(
   metadata: Record<string, any> | null,
-  request: {
+  {
+    block,
+    ...request
+  }: {
     address: string;
     network: string;
-    snapshot: number;
+    block: number;
     params: string;
     strategy: string;
   }
 ): Promise<{ vp: string; signature: string }> {
+  if (!(block > 1)) {
+    throw new VotingPowerDetailsError(
+      'Oracle voting power needs a past block',
+      'oracle',
+      'UNAVAILABLE'
+    );
+  }
+
   const [, oracleParams] = defaultAbiCoder.decode(
     ['address', 'bytes'],
     request.params
@@ -107,7 +119,7 @@ async function getSignedVotingPower(
       body: JSON.stringify({
         jsonrpc: '2.0',
         method: 'get_signed_vp',
-        params: { ...request, params: oracleParams },
+        params: { ...request, snapshot: block - 1, params: oracleParams },
         id: null
       }),
       signal: AbortSignal.timeout(ORACLE_TIMEOUT)
@@ -158,19 +170,12 @@ export default function createOracleStrategy(): Strategy {
         } else {
           // Only validations that read voting power at a recent block (VotingPowerV2) can use an oracle
           blockNumber = (data as Propose).blockNumber ?? 0;
-          if (!blockNumber) {
-            throw new VotingPowerDetailsError(
-              'Oracle voting power needs a past block',
-              'oracle',
-              'UNAVAILABLE'
-            );
-          }
         }
 
         const { vp, signature } = await getSignedVotingPower(metadata, {
           address: signerAddress,
           network: String(clientConfig.networkConfig.eip712ChainId),
-          snapshot: blockNumber,
+          block: blockNumber,
           params: strategyConfig.params,
           strategy: strategyConfig.address
         });
@@ -187,8 +192,8 @@ export default function createOracleStrategy(): Strategy {
       }
     },
     // The signed value the vote would carry, as the strategy counts it, so shown and counted voting power are
-    // equal, and an oracle whose signatures the strategy refuses shows an error. Without a block, the latest
-    // one the oracle signs: the safe head
+    // equal, and an oracle whose signatures the strategy refuses shows an error. Without a block, the safe head:
+    // the latest block the strategy can count, as the oracle signs the block before it
     async getVotingPower(
       strategyAddress: string,
       voterAddress: string,
@@ -197,14 +202,14 @@ export default function createOracleStrategy(): Strategy {
       params: string,
       provider: Provider
     ): Promise<bigint> {
-      const [{ chainId }, snapshot] = await Promise.all([
+      const [{ chainId }, at] = await Promise.all([
         provider.getNetwork(),
         block ?? provider.getBlock('safe').then(({ number }) => number)
       ]);
       const { vp, signature } = await getSignedVotingPower(metadata, {
         address: voterAddress,
         network: String(chainId),
-        snapshot,
+        block: at,
         params,
         strategy: strategyAddress
       });
@@ -214,7 +219,7 @@ export default function createOracleStrategy(): Strategy {
         ORACLE_STRATEGY_ABI,
         provider
       ).getVotingPower(
-        snapshot,
+        at,
         voterAddress,
         params,
         defaultAbiCoder.encode(['uint256', 'bytes'], [vp, signature])

@@ -2,6 +2,7 @@ import { defaultAbiCoder, Interface } from '@ethersproject/abi';
 import { StaticJsonRpcProvider } from '@ethersproject/providers';
 import { toUtf8String } from '@ethersproject/strings';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import SpaceAbi from '../../../../src/clients/evm/ethereum-tx/abis/Space.json';
 import createOracleStrategy, {
   canonicalize,
   DEFAULT_ORACLE_URL,
@@ -9,7 +10,7 @@ import createOracleStrategy, {
 } from '../../../../src/strategies/evm/oracle';
 import { VotingPowerDetailsError } from '../../../../src/utils/errors';
 
-const STRATEGY = '0x59db2D5A9dC316bdc8015172Cf80891d95E2D201';
+const STRATEGY = '0x77293F81F57687CAD233f50214160702a2d1aA2d';
 const ORACLE = '0x00000000000000000000000000000000000000AA';
 const VOTER = '0x537f1896541d28F4c70116EEa602b1B34Da95163';
 const params = encodeOracleParams(ORACLE, {
@@ -23,12 +24,26 @@ const SAFE_HEAD = 12_000_050;
 const strategyInterface = new Interface([
   'function getVotingPower(uint32 blockNumber, address voter, bytes params, bytes userParams) view returns (uint256)'
 ]);
-// The strategy contract: counts the signed voting power it is given
+const spaceInterface = new Interface(SpaceAbi);
+const proposalStartBlock = vi.fn(() => 12_000_000);
+// The strategy contract counts the signed voting power it is given, the space returns a proposal's start block
 const provider = {
   _isProvider: true,
   getNetwork: async () => ({ chainId: 11155111 }),
   getBlock: vi.fn(async () => ({ number: SAFE_HEAD })),
   call: vi.fn(async ({ data }: { data: string }) => {
+    if (data.startsWith(spaceInterface.getSighash('proposals'))) {
+      return spaceInterface.encodeFunctionResult('proposals', [
+        VOTER,
+        proposalStartBlock(),
+        VOTER,
+        0,
+        0,
+        0,
+        `0x${'00'.repeat(32)}`,
+        0
+      ]);
+    }
     const [, , , userParams] = strategyInterface.decodeFunctionData(
       'getVotingPower',
       data
@@ -111,7 +126,7 @@ describe('oracle', () => {
     );
   });
 
-  it('should send the signed raw voting power at the chosen block when proposing', async () => {
+  it('should send the voting power signed for the block before the chosen one when proposing', async () => {
     const fetchMock = mockOracle({
       result: { vp: '1514415861332052753', signature: '0x1234' }
     });
@@ -136,7 +151,7 @@ describe('oracle', () => {
       params: {
         address: VOTER,
         network: '11155111',
-        snapshot: 12_000_000,
+        snapshot: 11_999_999,
         params: oracleParams,
         strategy: STRATEGY
       },
@@ -144,21 +159,72 @@ describe('oracle', () => {
     });
   });
 
-  it('should refuse to propose at the current block, which cannot be signed in advance', async () => {
+  it('should send the voting power signed for the block before the proposal starts when voting', async () => {
+    const fetchMock = mockOracle({ result: { vp: '7', signature: '0x1234' } });
+
+    const userParams = await oracleStrategy.getParams(
+      'vote',
+      { index: 0, address: STRATEGY, params },
+      VOTER,
+      null,
+      { ...proposeData, proposal: 1, choice: 1 },
+      clientConfig
+    );
+
+    expect(
+      defaultAbiCoder.decode(['uint256', 'bytes'], userParams).map(String)
+    ).toEqual(['7', '0x1234']);
+    expect(requestOf(fetchMock).body.params.snapshot).toBe(11_999_999);
+  });
+
+  it('should refuse to vote on a proposal that does not exist', async () => {
     const fetchMock = mockOracle({});
+    proposalStartBlock.mockReturnValueOnce(0);
 
     await expect(
       oracleStrategy.getParams(
-        'propose',
+        'vote',
         { index: 0, address: STRATEGY, params },
         VOTER,
         null,
-        { ...proposeData, blockNumber: 0 },
+        { ...proposeData, proposal: 404, choice: 1 },
         clientConfig
       )
-    ).rejects.toThrow('Oracle voting power needs a past block');
+    ).rejects.toMatchObject({
+      message: 'Oracle voting power needs a past block',
+      details: 'UNAVAILABLE'
+    });
     expect(fetchMock).not.toHaveBeenCalled();
   });
+
+  it.each([0, 1, undefined])(
+    'should refuse to propose at block %p: the current block cannot be signed in advance, and nothing precedes block 1',
+    async blockNumber => {
+      const fetchMock = mockOracle({});
+
+      await expect(
+        oracleStrategy.getParams(
+          'propose',
+          { index: 0, address: STRATEGY, params },
+          VOTER,
+          null,
+          { ...proposeData, blockNumber },
+          clientConfig
+        )
+      ).rejects.toThrow('Oracle voting power needs a past block');
+      await expect(
+        oracleStrategy.getVotingPower(
+          STRATEGY,
+          VOTER,
+          null,
+          blockNumber ?? 0,
+          params,
+          provider
+        )
+      ).rejects.toThrow('Oracle voting power needs a past block');
+      expect(fetchMock).not.toHaveBeenCalled();
+    }
+  );
 
   it('should use a custom oracle URL from the metadata', async () => {
     const fetchMock = mockOracle({ result: { vp: '1', signature: '0x' } });
@@ -361,15 +427,15 @@ describe('oracle', () => {
     );
 
     expect(vp).toBe(1_514_415_861_332_052_753n);
+    // Signed for the block before, and counted by the strategy at the block itself
     expect(requestOf(fetchMock).body.params).toEqual({
       address: VOTER,
       network: '11155111',
-      snapshot: 12_000_000,
+      snapshot: 11_999_999,
       params: oracleParams,
       strategy: STRATEGY
     });
     expect(provider.getBlock).not.toHaveBeenCalled();
-    // Counted by the strategy, with the oracle signature
     const [{ to, data }] = provider.call.mock.calls[0];
     expect(to).toBe(STRATEGY);
     expect(
@@ -418,6 +484,10 @@ describe('oracle', () => {
     );
 
     expect(provider.getBlock).toHaveBeenCalledWith('safe');
-    expect(requestOf(fetchMock).body.params.snapshot).toBe(SAFE_HEAD);
+    expect(requestOf(fetchMock).body.params.snapshot).toBe(SAFE_HEAD - 1);
+    const [{ data }] = provider.call.mock.calls[0];
+    expect(
+      strategyInterface.decodeFunctionData('getVotingPower', data)[0]
+    ).toBe(SAFE_HEAD);
   });
 });

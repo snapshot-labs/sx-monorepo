@@ -8,7 +8,7 @@ import { evmSepolia } from '../../../../../src/evmNetworks';
 
 const SPACE = '0x0000000000000000000000000000000000000001';
 const AUTHOR = '0x537f1896541d28F4c70116EEa602b1B34Da95163';
-const ORACLE_STRATEGY = '0x59db2D5A9dC316bdc8015172Cf80891d95E2D201';
+const ORACLE_STRATEGY = '0x77293F81F57687CAD233f50214160702a2d1aA2d';
 const SIGNATURE = `0x${'11'.repeat(32)}${'22'.repeat(32)}1b`;
 // The oracle attestation the author signed, as the strategy params of the gasless message
 const SIGNED_PARAMS = defaultAbiCoder.encode(

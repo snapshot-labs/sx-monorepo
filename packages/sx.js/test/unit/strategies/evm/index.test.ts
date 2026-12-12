@@ -5,7 +5,7 @@ import { VotingPowerDetailsError } from '../../../../src/utils/errors';
 
 const VANILLA = '0xC1245C5DCa7885C73E32294140F1e5d30688c202';
 const WHITELIST = '0x34f0AfFF5A739bBf3E285615F50e40ddAaf2A829';
-const ORACLE = '0x59db2D5A9dC316bdc8015172Cf80891d95E2D201';
+const ORACLE = '0x77293F81F57687CAD233f50214160702a2d1aA2d';
 const config = {
   networkConfig: {
     eip712ChainId: 11155111,

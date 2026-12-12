@@ -461,7 +461,7 @@ export function createActions(
               strategiesWithMetadata.some(s =>
                 compareAddresses(s.address, oracleStrategy)
               )
-                ? // The latest block the oracle signs, as for the proposition power shown before
+                ? // The safe head, as for the proposition power shown before: the oracle signs the block before it
                   (await provider.getBlock('safe')).number
                 : 0
           })
