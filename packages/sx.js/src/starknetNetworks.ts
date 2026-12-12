@@ -16,7 +16,6 @@ function createStarknetConfig(
     masterSpace: network.Meta.masterSpace,
     starknetCommit: network.Meta.starknetCommit,
     starknetCore: network.Meta.starknetCore,
-    feeEstimateOverride: network.Meta.feeEstimateOverride,
     authenticators: buildRegistry(
       [
         [network.Authenticators.Vanilla, { type: 'vanilla' }],
@@ -70,8 +69,7 @@ export const starknetNetworks = {
       masterSpace:
         '0x00f20287bef9f46c6051e425a84094d2436bcc1fef804db353e60f93661961ac',
       starknetCommit: '0xf1ec7b0276aa5af11ecefe56efb0f198a77016e9',
-      starknetCore: '0xc662c410C0ECf747543f5bA90660f6ABeBD9C8c4',
-      feeEstimateOverride: process.env.STARKNET_MAINNET_FEE_ESTIMATE_OVERRIDE
+      starknetCore: '0xc662c410C0ECf747543f5bA90660f6ABeBD9C8c4'
     },
     Authenticators: {
       Vanilla:
@@ -130,8 +128,7 @@ export const starknetNetworks = {
       masterSpace:
         '0x04b61126a7def0956cb4ff342ba72d850ea6b78b0ddb3e0b45f3a99bc9eb5995',
       starknetCommit: '0xf1ec7b0276aa5af11ecefe56efb0f198a77016e9',
-      starknetCore: '0xE2Bb56ee936fd6433DC0F6e7e3b8365C906AA057',
-      feeEstimateOverride: process.env.STARKNET_SEPOLIA_FEE_ESTIMATE_OVERRIDE
+      starknetCore: '0xE2Bb56ee936fd6433DC0F6e7e3b8365C906AA057'
     },
     Authenticators: {
       Vanilla:

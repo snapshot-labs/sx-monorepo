@@ -90,6 +90,24 @@ export async function verifyStarknetNetwork(
   // returns "Unknown request" inside the in-app browser.
   if (web3.provider.name === 'Argent Mobile') return;
   if (web3.provider.isInAppBrowser) return;
+  // Bramble asks to approve every switch, even to the network it is on.
+  if (
+    web3.provider.id === 'bramble' &&
+    (await web3.provider.request({ type: 'wallet_requestChainId' })) === chainId
+  ) {
+    return;
+  }
+  // Xverse cannot switch network, so it has to be on the right one already.
+  if (web3.provider.id === 'xverse') {
+    const walletChainId = await web3.provider.request({
+      type: 'wallet_requestChainId'
+    });
+    if (walletChainId === chainId) return;
+
+    throw new Error(
+      'Xverse is on another network. Switch network in Xverse and try again.'
+    );
+  }
   try {
     await web3.provider.request({
       type: 'wallet_switchStarknetChain',

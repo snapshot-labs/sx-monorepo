@@ -46,6 +46,8 @@ const config: KnipConfig = {
         'src/**/*.vue',
         'src/**/*.ts',
         'vite.config.ts',
+        // Vitest's setup file, named in vite.config.ts
+        'test/setup.ts',
         'forge.config.js',
         // loaded by Netlify by convention, not imported
         'netlify/edge-functions/*.ts'
@@ -102,7 +104,13 @@ const config: KnipConfig = {
       ignoreDependencies: ['@inco/lightning-js']
     },
     'packages/tune': {
-      entry: ['src/**/*.vue', 'src/**/*.ts', 'vite.config.ts'],
+      entry: [
+        'src/**/*.vue',
+        'src/**/*.ts',
+        'vite.config.ts',
+        // Run by playwright.config.ts as a command
+        'test/serve-storybook.ts'
+      ],
       vite: false,
       ignoreDependencies: [
         '@iconify-json/heroicons-outline',

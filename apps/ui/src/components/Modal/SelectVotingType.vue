@@ -40,12 +40,16 @@ function handleSelect(type: AvailableVotingTypes) {
     <template #header>
       <h3>Select voting system</h3>
     </template>
-    <div class="p-4 flex flex-col gap-2.5">
+    <UiSelectorGroup
+      :model-value="initialState"
+      aria-label="Voting system"
+      class="p-4 flex flex-col gap-2.5"
+      @select="handleSelect($event as AvailableVotingTypes)"
+    >
       <UiSelector
         v-for="(type, index) in availableVotingTypes"
         :key="index"
-        :is-active="initialState === type"
-        @click="handleSelect(type)"
+        :value="type"
       >
         <div>
           <div class="flex items-center gap-2">
@@ -57,11 +61,13 @@ function handleSelect(type: AvailableVotingTypes) {
               v-if="getVotingTypeInfo(type).isBeta"
               variant="secondary"
               label="Beta"
+              data-agent-hidden
             />
           </div>
-          <div v-text="getVotingTypeInfo(type).description" />
+          <!-- An agent names the choice by its title alone -->
+          <div data-agent-hidden v-text="getVotingTypeInfo(type).description" />
         </div>
       </UiSelector>
-    </div>
+    </UiSelectorGroup>
   </UiModal>
 </template>

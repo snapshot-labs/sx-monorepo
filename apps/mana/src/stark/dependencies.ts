@@ -1,5 +1,6 @@
 import {
   Account,
+  BlockTag,
   CallData,
   constants,
   ec,
@@ -26,7 +27,12 @@ export const ETH_NODE_URLS = new Map<string, string | undefined>([
 ]);
 
 export function getProvider(chainId: string) {
-  return new RpcProvider({ nodeUrl: NODE_URLS.get(chainId) });
+  return new RpcProvider({
+    nodeUrl: NODE_URLS.get(chainId),
+    // Read the block being built (formerly "pending"), so a nonce includes
+    // the transactions Mana just sent
+    blockIdentifier: BlockTag.PRE_CONFIRMED
+  });
 }
 
 export function generateSpaceStarknetWallet(
@@ -101,7 +107,7 @@ export function createAccountProxy(chainId: string, provider: RpcProvider) {
       const { address, privateKey, starkKeyPubAX } =
         generateSpaceStarknetWallet(networkId, normalizedSpaceAddress);
 
-      const account = new Account(provider, address, privateKey);
+      const account = new Account({ provider, address, signer: privateKey });
       const nonceManager = new NonceManager(account);
 
       const deployAccount = async () => {

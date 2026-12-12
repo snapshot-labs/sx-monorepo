@@ -30,7 +30,7 @@
     "pg": "^8.11.3",
     "pino": "^9.8.0",
     "pino-pretty": "^13.1.1",
-    "starknet": "7.6.4",
+    "starknet": "10.8.0",
     "zod": "^3.22.4"
   },
   "devDependencies": {

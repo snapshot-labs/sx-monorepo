@@ -16,6 +16,8 @@ const ELECTRON = process.env.ELECTRON || false;
 
 export default defineConfig({
   base: ELECTRON ? './' : undefined,
+  // Vitest's own types only extend the Vite it bundles, hence the cast
+  ...({ test: { setupFiles: ['./test/setup.ts'] } } as object),
   define: {
     'process.env': process.env
   },
@@ -84,7 +86,6 @@ export default defineConfig({
       events: require.resolve('events'),
       util: require.resolve('util'),
       buffer: require.resolve('buffer')
-    },
-    dedupe: ['@popperjs/core']
+    }
   }
 });

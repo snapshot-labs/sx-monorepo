@@ -189,7 +189,7 @@ export const evmNetworks = {
     hasNonNativeBlockNumbers: true
   }),
   base: createStandardConfig(8453, {
-    blockTime: 2,
+    blockTime: 0.2,
     proposalValidations: { VotingPowerV2: VOTING_POWER_V2 }
   }),
   bnb: createStandardConfig(56, {
@@ -218,7 +218,7 @@ export const evmNetworks = {
     }
   }),
   basesep: createStandardConfig(84532, {
-    blockTime: 2,
+    blockTime: 0.2,
     incoProxyFactory: '0xfDe801CFc7f9a931eB1CF026e60B08a366B13494',
     incoMasterSpace: '0x3F31D742D3158b07434A041e26B47e9EB94e010C',
     authenticators: {
