@@ -2,9 +2,20 @@
 
 pragma solidity ^0.8.18;
 
+import { stdError } from "forge-std/StdError.sol";
+import { IERC20 } from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import { ERC20, ERC20Wrapper } from "@openzeppelin/contracts/token/ERC20/extensions/ERC20Wrapper.sol";
 import { SpaceTest } from "./utils/Space.t.sol";
+import { ERC20VotesToken } from "./mocks/ERC20VotesToken.sol";
 import { OracleVotingStrategy } from "../src/voting-strategies/OracleVotingStrategy.sol";
+import { OZVotesVotingStrategy } from "../src/voting-strategies/OZVotesVotingStrategy.sol";
 import { Choice, IndexedStrategy, Strategy } from "../src/types.sol";
+
+/// @dev A staked form of the token, as an oracle would count it with a Snapshot strategy
+contract StakedToken is ERC20Wrapper {
+    // solhint-disable-next-line no-empty-blocks
+    constructor(IERC20 token) ERC20("Staked", "sT") ERC20Wrapper(token) {}
+}
 
 interface ISafeProxyFactory {
     function createProxyWithNonce(address singleton, bytes memory initializer, uint256 salt) external returns (address);
@@ -22,6 +33,8 @@ contract OracleVotingStrategyTest is SpaceTest {
     bytes private constant PARAMS = "params";
 
     OracleVotingStrategy private strategy;
+    ERC20VotesToken private token;
+    StakedToken private staked;
     ISafeFallbackHandler private safeHandler;
     address private safe;
 
@@ -47,15 +60,20 @@ contract OracleVotingStrategyTest is SpaceTest {
             0
         );
 
-        // The space's first voting strategy uses the Safe as oracle
+        // The space's first voting strategy uses the Safe as oracle, its second counts a token with OZVotes
+        token = new ERC20VotesToken("Token", "T");
+        staked = new StakedToken(IERC20(address(token)));
         votingStrategies.push(Strategy(address(strategy), abi.encode(safe, PARAMS)));
         votingStrategyMetadataURIs.push("OracleVotingStrategy");
+        votingStrategies.push(Strategy(address(new OZVotesVotingStrategy()), abi.encodePacked(address(token))));
+        votingStrategyMetadataURIs.push("OZVotesVotingStrategy");
         super.setUp();
     }
 
     function testVoteWithSafeOracle() public {
         uint256 proposalId = _createProposal(author, proposalMetadataURI, executionStrategy, new bytes(0));
-        bytes32 digest = _digest(address(strategy), PARAMS, VP, uint32(block.number), voter);
+        // The oracle attests the block before the one the proposal starts at
+        bytes32 digest = _digest(address(strategy), PARAMS, VP, uint32(block.number) - 1, voter);
         IndexedStrategy[] memory strategies = new IndexedStrategy[](1);
         strategies[0] = IndexedStrategy(0, abi.encode(VP, _safeSign(1, 3, digest)));
 
@@ -64,8 +82,43 @@ contract OracleVotingStrategyTest is SpaceTest {
         assertEq(space.votePower(proposalId, Choice.For), VP);
     }
 
+    /// @dev Tokens staked in the start block count once: the oracle attests the state OZVotes reads
+    function testVoteAfterStakingInStartBlock() public {
+        vm.roll(10);
+        token.mint(voter, 50);
+        vm.prank(voter);
+        token.delegate(voter);
+
+        vm.roll(11);
+        uint256 proposalId = _createProposal(author, proposalMetadataURI, executionStrategy, new bytes(0));
+        uint256 stakedBefore = staked.balanceOf(voter);
+        vm.startPrank(voter);
+        token.approve(address(staked), 50);
+        staked.depositFor(voter, 50);
+        vm.stopPrank();
+
+        vm.roll(12);
+        IndexedStrategy[] memory strategies = new IndexedStrategy[](2);
+        strategies[0] = IndexedStrategy(
+            0,
+            abi.encode(stakedBefore, _safeSign(1, 3, _digest(address(strategy), PARAMS, stakedBefore, 10, voter)))
+        );
+        strategies[1] = IndexedStrategy(1, "");
+        _vote(voter, proposalId, Choice.For, strategies, voteMetadataURI);
+
+        assertEq(space.votePower(proposalId, Choice.For), 50);
+        // The staked balance at the start block itself, which would count the 50 tokens twice, is refused
+        _expectInvalid(
+            11,
+            voter,
+            abi.encode(safe, PARAMS),
+            abi.encode(50, _safeSign(1, 3, _digest(address(strategy), PARAMS, 50, 11, voter)))
+        );
+    }
+
     function testGetVotingPower(uint256 vp, uint32 blockNumber, address user, bytes memory params) public view {
-        bytes memory signature = _sign(ORACLE_KEY, _digest(address(strategy), params, vp, blockNumber, user));
+        vm.assume(blockNumber > 0);
+        bytes memory signature = _sign(ORACLE_KEY, _digest(address(strategy), params, vp, blockNumber - 1, user));
 
         assertEq(
             strategy.getVotingPower(
@@ -82,12 +135,22 @@ contract OracleVotingStrategyTest is SpaceTest {
         bytes memory params = abi.encode(vm.addr(ORACLE_KEY), PARAMS);
         bytes memory signature = _sign(ORACLE_KEY, _digest(address(strategy), PARAMS, VP, 1, voter));
 
-        _expectInvalid(2, voter, params, abi.encode(VP, signature));
-        _expectInvalid(1, author, params, abi.encode(VP, signature));
-        _expectInvalid(1, voter, abi.encode(vm.addr(ORACLE_KEY), bytes("other")), abi.encode(VP, signature));
-        _expectInvalid(1, voter, params, abi.encode(VP + 1, signature));
-        _expectInvalid(1, voter, abi.encode(author, PARAMS), abi.encode(VP, signature));
-        _expectInvalid(1, voter, params, abi.encode(VP, ""));
+        // Valid for block 2 only, so each call below fails for the one thing it changes
+        assertEq(strategy.getVotingPower(2, voter, params, abi.encode(VP, signature)), VP);
+        _expectInvalid(1, voter, params, abi.encode(VP, signature));
+        _expectInvalid(3, voter, params, abi.encode(VP, signature));
+        _expectInvalid(2, author, params, abi.encode(VP, signature));
+        _expectInvalid(2, voter, abi.encode(vm.addr(ORACLE_KEY), bytes("other")), abi.encode(VP, signature));
+        _expectInvalid(2, voter, params, abi.encode(VP + 1, signature));
+        _expectInvalid(2, voter, abi.encode(author, PARAMS), abi.encode(VP, signature));
+        _expectInvalid(2, voter, params, abi.encode(VP, ""));
+    }
+
+    function testGetVotingPowerBlockZero() public {
+        bytes memory signature = _sign(ORACLE_KEY, _digest(address(strategy), PARAMS, VP, 0, voter));
+
+        vm.expectRevert(stdError.arithmeticError);
+        strategy.getVotingPower(0, voter, abi.encode(vm.addr(ORACLE_KEY), PARAMS), abi.encode(VP, signature));
     }
 
     function testGetVotingPowerOtherDomain() public {
@@ -95,14 +158,15 @@ contract OracleVotingStrategyTest is SpaceTest {
         address otherStrategy = address(new OracleVotingStrategy("snapshot-x", "1.0.0"));
         bytes memory signature = _sign(ORACLE_KEY, _digest(address(strategy), PARAMS, VP, 1, voter));
 
+        assertEq(strategy.getVotingPower(2, voter, params, abi.encode(VP, signature)), VP);
         _expectInvalid(
-            1,
+            2,
             voter,
             params,
             abi.encode(VP, _sign(ORACLE_KEY, _digest(otherStrategy, PARAMS, VP, 1, voter)))
         );
         vm.chainId(2);
-        _expectInvalid(1, voter, params, abi.encode(VP, signature));
+        _expectInvalid(2, voter, params, abi.encode(VP, signature));
     }
 
     function testGetVotingPowerSafeInvalidSignatures() public {
@@ -110,9 +174,10 @@ contract OracleVotingStrategyTest is SpaceTest {
         bytes32 digest = _digest(address(strategy), PARAMS, VP, 1, voter);
 
         // Below the threshold, with a non-owner, and over the Score digest instead of the SafeMessage
-        _expectInvalid(1, voter, params, abi.encode(VP, _sign(1, _safeHash(digest))));
-        _expectInvalid(1, voter, params, abi.encode(VP, _safeSign(1, 4, digest)));
-        _expectInvalid(1, voter, params, abi.encode(VP, abi.encodePacked(_sign(1, digest), _sign(2, digest))));
+        assertEq(strategy.getVotingPower(2, voter, params, abi.encode(VP, _safeSign(1, 3, digest))), VP);
+        _expectInvalid(2, voter, params, abi.encode(VP, _sign(1, _safeHash(digest))));
+        _expectInvalid(2, voter, params, abi.encode(VP, _safeSign(1, 4, digest)));
+        _expectInvalid(2, voter, params, abi.encode(VP, abi.encodePacked(_sign(1, digest), _sign(2, digest))));
     }
 
     function _deploySafe(string memory dir, string memory name) private returns (address) {

@@ -9,9 +9,11 @@ import { EIP712 } from "@openzeppelin/contracts/utils/cryptography/EIP712.sol";
 /// @title Oracle Voting Strategy
 /// @notice Uses voting power attested by an oracle, an EOA or an EIP-1271 contract such as a Safe, that signs
 ///         an EIP-712 `Score` message.
-/// @dev The attested voting power must be a pure function of (params, blockNumber, voter): anything that
-///      affects the score, including the space, must be encoded in the oracle params. Not usable for proposition
-///      power, which is checked at the current block and so cannot be attested in advance.
+/// @dev The oracle attests the voting power at the end of block `blockNumber - 1`, the state the OZVotes and Comp
+///      strategies read, so tokens converted during `blockNumber` can't count once in each. The `Score` it signs
+///      carries that block, `blockNumber - 1`, and block 0 reverts. The attested voting power must be a pure
+///      function of (params, block, voter): anything that affects the score, including the space, must be encoded
+///      in the oracle params. Proposition power needs a validation that reads a past block, which can be attested.
 contract OracleVotingStrategy is IVotingStrategy, EIP712 {
     /// @notice Thrown when the oracle signature is invalid.
     error InvalidSignature();
@@ -34,7 +36,7 @@ contract OracleVotingStrategy is IVotingStrategy, EIP712 {
         (uint256 votingPower, bytes memory signature) = abi.decode(userParams, (uint256, bytes));
 
         bytes32 digest = _hashTypedDataV4(
-            keccak256(abi.encode(SCORE_TYPEHASH, keccak256(oracleParams), votingPower, blockNumber, voter))
+            keccak256(abi.encode(SCORE_TYPEHASH, keccak256(oracleParams), votingPower, blockNumber - 1, voter))
         );
         if (!SignatureChecker.isValidSignatureNow(oracle, digest, signature)) revert InvalidSignature();
 
