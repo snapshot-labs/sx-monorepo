@@ -67,7 +67,11 @@ for (const network of NETWORKS) {
         apiToken: process.env.HYPERSYNC_API_TOKEN
       })
     : new evm.EvmIndexer(createEvmWriters(network));
-  checkpoint.addIndexer(network, createConfig(network), indexer);
+  const networkConfig = createConfig(network);
+  // With `client=api`, brovider reads new Base blocks from its light node.
+  // Set here because config.ts is part of the indexing hash
+  if (network === 'base') networkConfig.network_node_url += '?client=api';
+  checkpoint.addIndexer(network, networkConfig, indexer);
 }
 
 if (stripe) {
