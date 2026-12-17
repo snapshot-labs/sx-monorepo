@@ -53,7 +53,15 @@ if (process.env.CA_CERT) {
   process.env.CA_CERT = process.env.CA_CERT.replace(/\\n/g, '\n');
 }
 
-const config = createConfig(NETWORK);
+// Every call to brovider names this service. Set here and not in config.ts,
+// which is part of the indexing hash
+function createTaggedConfig(network: Parameters<typeof createConfig>[0]) {
+  const config = createConfig(network);
+  config.network_node_url += '?client=schnaps-api';
+  return config;
+}
+
+const config = createTaggedConfig(NETWORK);
 
 const checkpoint = new Checkpoint(schema, {
   logLevel: LogLevel.Info,
@@ -67,11 +75,7 @@ for (const network of NETWORKS) {
         apiToken: process.env.HYPERSYNC_API_TOKEN
       })
     : new evm.EvmIndexer(createEvmWriters(network));
-  const networkConfig = createConfig(network);
-  // With `client=api`, brovider reads new Base blocks from its light node.
-  // Set here because config.ts is part of the indexing hash
-  if (network === 'base') networkConfig.network_node_url += '?client=api';
-  checkpoint.addIndexer(network, networkConfig, indexer);
+  checkpoint.addIndexer(network, createTaggedConfig(network), indexer);
 }
 
 if (stripe) {
