@@ -406,8 +406,7 @@ export async function getCid(bytes: BufferSource) {
   const bits = [0x01, 0x55, 0x12, 0x20, ...digest]
     .map(byte => byte.toString(2).padStart(8, '0'))
     .join('');
-  const chars = bits.match(/.{1,5}/g) ?? [];
-  return `b${chars.map(chunk => BASE32[parseInt(chunk.padEnd(5, '0'), 2)]).join('')}`;
+  return `b${bits.replace(/.{1,5}/g, chunk => BASE32[parseInt(chunk.padEnd(5, '0'), 2)])}`;
 }
 
 const pools: Partial<Record<StakedDelegationNetworkId, PoolsSnapshot>> = {};
