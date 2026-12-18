@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
-  getStakedDelegationConfig,
+  getPools,
   getValidatorConfigs,
   getValidators,
   totalStake,
@@ -22,7 +22,7 @@ type SortKey = 'power' | 'commission' | 'uptime' | 'record' | 'yours';
 
 const PAGE_SIZE = 20;
 
-const { pools } = getStakedDelegationConfig();
+const pools = getPools();
 
 const search = ref('');
 const limit = ref(PAGE_SIZE);

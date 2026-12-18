@@ -8,6 +8,7 @@ import {
   getValidatorConfigs,
   GOVERNANCE_SPACES,
   isValidStarknetAddress,
+  loadPools,
   Membership,
   normalizeAddress,
   resolvePoolMember,
@@ -22,6 +23,7 @@ import { useProposalsSummaryQuery } from '@/queries/proposals';
 
 export const stakedDelegationKeys = {
   all: ['stakedDelegation', STAKED_DELEGATION_NETWORK] as const,
+  pools: () => [...stakedDelegationKeys.all, 'pools'] as const,
   delegatee: (address: MaybeRefOrGetter<string>) =>
     [...stakedDelegationKeys.all, 'delegatee', address] as const,
   validatorConfig: (staker: MaybeRefOrGetter<string>) =>
@@ -37,6 +39,17 @@ export const stakedDelegationKeys = {
 function isEnabled(address: MaybeRefOrGetter<string>) {
   const value = toValue(address);
   return !!value && isValidStarknetAddress(value);
+}
+
+/** The validator list, loaded once from IPFS when the page opens. */
+export function usePoolsQuery() {
+  return useQuery({
+    queryKey: stakedDelegationKeys.pools(),
+    queryFn: () => loadPools(),
+    staleTime: Infinity,
+    // A gateway that never answers takes 10 s per try
+    retry: 1
+  });
 }
 
 export function useStakedDelegateeQuery(address: MaybeRefOrGetter<string>) {

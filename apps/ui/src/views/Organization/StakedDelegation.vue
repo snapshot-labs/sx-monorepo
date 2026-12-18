@@ -3,7 +3,10 @@ import {
   getStakedDelegationConfig,
   SNIP_URL
 } from '@/helpers/stakedVoteDelegation';
-import { useIsStakerQuery } from '@/queries/stakedVoteDelegation';
+import {
+  useIsStakerQuery,
+  usePoolsQuery
+} from '@/queries/stakedVoteDelegation';
 
 type Tab = 'vote' | 'validator' | 'validators' | 'lookup';
 
@@ -19,6 +22,7 @@ const account = computed(() =>
   isStarknetWallet.value ? web3.value.account : ''
 );
 const { data: isStaker } = useIsStakerQuery(account);
+const { isPending: isPoolsPending, isError: isPoolsError } = usePoolsQuery();
 
 const tabs = computed<{ id: Tab; label: string }[]>(() => [
   { id: 'vote', label: 'Your vote' },
@@ -84,6 +88,10 @@ watchEffect(() => setTitle('Delegation'));
 
     <UiStateWarning v-if="!config.registry" class="px-4 py-3">
       The delegation registry is not deployed on {{ config.name }} yet.
+    </UiStateWarning>
+    <UiLoading v-else-if="isPoolsPending" class="px-4 py-3 block" />
+    <UiStateWarning v-else-if="isPoolsError" class="px-4 py-3">
+      Could not load the validator list. Please try again.
     </UiStateWarning>
     <template v-else>
       <StakedDelegationYourVote

@@ -1,6 +1,6 @@
 import { Account, Call, CallData, hash, num } from 'starknet';
 import { getRpcUrl } from '@/helpers/provider';
-import { shortenAddress } from '@/helpers/utils';
+import { getUrl, shortenAddress } from '@/helpers/utils';
 import {
   getStarknetWalletChainId,
   verifyStarknetNetwork
@@ -8,6 +8,7 @@ import {
 import { createProvider } from '@/networks/starknet/provider';
 import {
   getStakedDelegationConfig,
+  PoolsSnapshot,
   STAKED_DELEGATION_NETWORK,
   StakedDelegationNetworkId,
   ValidatorPool
@@ -396,11 +397,59 @@ export function totalStake(validator: ValidatorPool): bigint {
   return BigInt(validator.own) + BigInt(validator.delegated);
 }
 
+const POOLS_TIMEOUT = 10_000;
+const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
+
+/** CID (v1, raw, sha2-256) of `bytes`: how pineapple names a pinned JSON file. */
+export async function getCid(bytes: BufferSource) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const bits = [0x01, 0x55, 0x12, 0x20, ...digest]
+    .map(byte => byte.toString(2).padStart(8, '0'))
+    .join('');
+  const chars = bits.match(/.{1,5}/g) ?? [];
+  return `b${chars.map(chunk => BASE32[parseInt(chunk.padEnd(5, '0'), 2)]).join('')}`;
+}
+
+const pools: Partial<Record<StakedDelegationNetworkId, PoolsSnapshot>> = {};
+
+/**
+ * Loads the validator list from IPFS. The page waits for it before it renders
+ * anything else, so the helpers below read it synchronously with `getPools`.
+ */
+export async function loadPools(networkId = STAKED_DELEGATION_NETWORK) {
+  if (pools[networkId]) return pools[networkId];
+
+  const { poolsCid } = getStakedDelegationConfig(networkId);
+  const res = await fetch(getUrl(poolsCid)!, {
+    signal: AbortSignal.timeout(POOLS_TIMEOUT)
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to load the validator list (${res.status})`);
+  }
+  const bytes = await res.arrayBuffer();
+  // Only accept the exact file the CID names, whatever the gateway answers.
+  if ((await getCid(bytes)) !== poolsCid) {
+    throw new Error('The validator list does not match its CID');
+  }
+  const snapshot: PoolsSnapshot = JSON.parse(new TextDecoder().decode(bytes));
+  if (snapshot.network !== networkId) {
+    throw new Error(`The validator list is for ${snapshot.network}`);
+  }
+  return (pools[networkId] = snapshot);
+}
+
+/** The validator list. Throws until `loadPools` has resolved. */
+export function getPools(networkId = STAKED_DELEGATION_NETWORK) {
+  const snapshot = pools[networkId];
+  if (!snapshot) throw new Error('The validator list is not loaded');
+  return snapshot;
+}
+
 /** Validators with a STRK pool, largest total stake first. */
 export function getValidators(
   networkId = STAKED_DELEGATION_NETWORK
 ): ValidatorPool[] {
-  const { validators } = getStakedDelegationConfig(networkId).pools;
+  const { validators } = getPools(networkId);
   return validators.map(validator => {
     const profile = getValidatorProfile(validator.staker, networkId);
     return profile ? { ...validator, name: profile.name } : validator;

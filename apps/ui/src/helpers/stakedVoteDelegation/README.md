@@ -32,7 +32,7 @@ to the validators the wallet stakes with. Rows link to Look up; on wide
 screens a Stake / Manage button opens the validator on Voyager.
 
 - **Stake, commission** come from `staker_pool_info` / `get_staker_info_v1`
-  at the block in `pools.<network>.json`.
+  at the block of the validator list.
 - **Uptime** is the share of epochs in the last 30 days in which the
   validator attested (`StakerAttestationSuccessful` events of the
   attestation contract). The denominator is the number of epochs seen in the
@@ -78,7 +78,7 @@ visits while a fresh check runs ("Checking for changes…").
 
 Pools are checked even if they were empty when the list was generated, but
 validators that registered after the list was generated are not known:
-regenerate `pools.<network>.json` before launch and periodically after.
+regenerate the validator list before launch and periodically after.
 
 ## Networks
 
@@ -94,9 +94,13 @@ each Starknet network side by side, like `networks/starknet/metadata.ts`.
 
 ## Validator list
 
-The staking contract cannot list validators, so `pools.<network>.json` is a
-snapshot built from `NewDelegationPool` events plus `staker_pool_info` and
-`get_staker_info_v1`. Regenerate it with:
+The staking contract cannot list validators, so the list is a snapshot built
+from `NewDelegationPool` events plus `staker_pool_info` and
+`get_staker_info_v1`. It is not in the repo: it is pinned to IPFS with
+pineapple, and `config.ts` holds its CID per network (`poolsCid`). The page
+fetches it when it opens, and only accepts content that hashes to that CID.
+
+Regenerate and pin it with:
 
 ```sh
 cd apps/ui
@@ -110,6 +114,9 @@ events, and public endpoints rate-limit it.
 
 - Mainnet: `https://mainnet.nodes.starknet.org/rpc/v0_9`
 - Sepolia: `https://sepolia.nodes.starknet.org/rpc/v0_9`
+
+The script prints the new CID once the gateway serves the pinned list back
+unchanged. Set it as `poolsCid` for that network in `config.ts`.
 
 To find a connected wallet's pools, the page calls `get_pool_member_info_v1`
 on every listed pool (see Speed).
