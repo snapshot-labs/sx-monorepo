@@ -12,12 +12,15 @@ const TYPES_EXECUTABLE_BY_ALIAS: readonly string[] = [
   'vote',
   'vote-array',
   'vote-string',
-  'proposal',
-  'update-proposal',
-  'flag-proposal'
+  'proposal'
 ];
 
+// Starknet wallets can't sign these offchain messages, so their alias has to.
+// EVM accounts sign them with the wallet: a leaked alias key can't edit a pending
+// proposal (e.g. swap its treasury transactions) or hide proposals.
 const TYPES_EXECUTABLE_BY_STARKNET_ALIAS: readonly string[] = [
+  'update-proposal',
+  'flag-proposal',
   'delete-proposal'
 ];
 
