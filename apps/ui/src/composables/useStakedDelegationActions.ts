@@ -10,7 +10,7 @@ import { getUserFacingErrorMessage, isUserAbortError } from '@/helpers/utils';
 import { STARKNET_CONNECTORS } from '@/networks/common/constants';
 import { stakedDelegationKeys } from '@/queries/stakedVoteDelegation';
 
-export type StakedDelegationAction =
+type StakedDelegationAction =
   | 'delegate'
   | 'keep-own'
   | 'reset'
@@ -59,7 +59,7 @@ export function useStakedDelegationActions() {
         queryKey: stakedDelegationKeys.all
       });
       lastSaved.value = { action, txHash };
-      uiStore.addNotification('success', 'Saved on-chain.');
+      uiStore.addNotification('success', 'Saved onchain.');
       return true;
     } catch (err) {
       if (!isUserAbortError(err)) {

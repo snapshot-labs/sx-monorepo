@@ -1,27 +1,42 @@
 <script setup lang="ts">
 import {
+  formatStrk,
   getStakedDelegationConfig,
   getValidator,
   getValidatorProfile,
   getValidators,
   isSameAddress,
+  shareOf,
   shortenVoter,
   totalStake,
   ValidatorConfig
 } from '@/helpers/stakedVoteDelegation';
 import { VotingRecord } from '@/helpers/stakedVoteDelegation/votingRecord';
-import { _p, _vp, shortenAddress } from '@/helpers/utils';
+import { useValidatorNamesQuery } from '@/queries/stakedVoteDelegation';
+import { _p, getSocialNetworksLink, shortenAddress } from '@/helpers/utils';
 
 const props = defineProps<{
   staker: string;
   config?: ValidatorConfig;
   record?: VotingRecord;
   isRecordLoading?: boolean;
+  /** Where the validator's own stake votes, as a delegator. */
+  delegation?: string;
 }>();
 
 const { explorerUrl } = getStakedDelegationConfig();
+const uiStore = useUiStore();
+const { copy } = useClipboard();
+
+function handleCopyAddressClick() {
+  copy(props.staker);
+  uiStore.addNotification('success', 'Address copied.');
+}
 const { request: requestProfile, getProfile } = useSnapshotProfiles();
 watch(() => props.staker, requestProfile, { immediate: true });
+
+// Starknet ID names, as in the validators table
+const { data: names } = useValidatorNamesQuery();
 
 const validator = computed(() => getValidator(props.staker));
 const curated = computed(() => getValidatorProfile(props.staker));
@@ -32,160 +47,183 @@ const displayName = computed(
     curated.value?.name ||
     snapshot.value?.name ||
     validator.value?.name ||
+    names.value?.[props.staker] ||
     shortenAddress(props.staker)
 );
 
 const about = computed(() => curated.value?.about || snapshot.value?.about);
-const links = computed(() => {
-  const list: { label: string; url: string }[] = [];
-  if (curated.value?.website) {
-    list.push({
-      label: curated.value.website.replace(/^https?:\/\//, ''),
-      url: curated.value.website
-    });
-  }
-  if (snapshot.value?.twitter) {
-    list.push({
-      label: `@${snapshot.value.twitter}`,
-      url: `https://x.com/${snapshot.value.twitter}`
-    });
-  }
-  if (snapshot.value?.github) {
-    list.push({
-      label: `github.com/${snapshot.value.github}`,
-      url: `https://github.com/${snapshot.value.github}`
-    });
-  }
-  return list;
-});
+const socials = computed(() =>
+  getSocialNetworksLink({
+    external_url: curated.value?.website,
+    twitter: snapshot.value?.twitter,
+    github: snapshot.value?.github
+  })
+);
 
-function strk(wei: bigint | string) {
-  return _vp(Number(BigInt(wei) / 10n ** 15n) / 1000);
-}
-
-const share = computed(() => {
-  if (!validator.value) return null;
-  const all = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
-  return all > 0n
-    ? Number((totalStake(validator.value) * 1_000_000n) / all) / 1e6
-    : 0;
-});
-
-const stats = computed(() => {
-  const v = validator.value;
-  return [
-    {
-      label: 'Staking power',
-      value: share.value !== null ? _p(share.value) : '—'
-    },
-    {
-      label: 'Stake',
-      value: v ? `${strk(totalStake(v))} STRK` : '—',
-      detail: v ? `${strk(v.own)} self · ${strk(v.delegated)} delegated` : ''
-    },
-    {
-      label: 'Commission',
-      value: v?.commission != null ? `${v.commission / 100}%` : '—'
-    },
-    {
-      label: 'Uptime · 30d',
-      value: v?.liveness !== undefined ? _p(v.liveness, 1) : '—'
-    }
-  ];
-});
+const allStake = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
 </script>
 
 <template>
-  <div class="border rounded-lg">
-    <div class="p-4 flex flex-col sm:flex-row gap-4">
-      <UiStamp :id="staker" type="avatar" :size="64" class="shrink-0" />
-      <div class="flex-1 min-w-0 flex flex-col gap-1.5">
+  <div>
+    <!-- Same hero as the profile page (SpaceUser.vue) -->
+    <div
+      class="relative bg-skin-border h-[156px] md:h-[140px] mb-[-86px] md:mb-[-70px] top-[-1px]"
+    >
+      <div class="size-full overflow-hidden">
+        <UserCover
+          :user="{
+            id: staker,
+            avatar: snapshot?.avatar ?? undefined,
+            cover: snapshot?.cover ?? undefined
+          }"
+          class="!rounded-none w-full min-h-full"
+        />
+      </div>
+      <div
+        class="relative bg-skin-bg h-[16px] -top-3 rounded-t-[16px] md:hidden"
+      />
+      <div class="absolute right-4 top-4 space-x-2 flex">
+        <UiButton :to="`${explorerUrl}/staking?validator=${staker}`" primary>
+          Stake
+          <IH-arrow-sm-right class="-rotate-45 shrink-0" />
+        </UiButton>
+        <UiDropdown>
+          <template #button>
+            <UiButton title="More" uniform>
+              <IH-dots-horizontal />
+            </UiButton>
+          </template>
+          <template #items>
+            <UiDropdownItem :to="`${explorerUrl}/contract/${staker}`">
+              <IH-arrow-sm-right class="-rotate-45" />
+              View on block explorer
+            </UiDropdownItem>
+            <UiDropdownItem @click="handleCopyAddressClick">
+              <IH-duplicate />
+              Copy address
+            </UiDropdownItem>
+          </template>
+        </UiDropdown>
+      </div>
+    </div>
+    <div class="px-4">
+      <div class="mb-5 relative">
+        <UiStamp
+          :id="staker"
+          :size="90"
+          class="relative mb-2 border-4 border-skin-bg !bg-skin-border !rounded-full -left-1"
+        />
         <div class="flex flex-wrap items-center gap-2">
-          <h3
-            class="text-skin-heading text-lg leading-7"
-            v-text="displayName"
-          />
+          <h1 class="break-words min-w-0 max-w-full" v-text="displayName" />
           <UiTooltip
             v-if="curated?.verified"
             title="Profile verified by the Starknet Foundation"
           >
-            <IS-badge-check class="size-[18px] text-skin-link" />
+            <IS-badge-check class="size-[24px] text-skin-link" />
           </UiTooltip>
           <UiPill v-if="validator?.exiting">Exiting</UiPill>
         </div>
-        <AppLink
-          :to="`${explorerUrl}/contract/${staker}`"
-          class="text-skin-text text-[15px] flex items-center gap-1 self-start hover:text-skin-link"
+        <div
+          class="mb-3 text-skin-text flex flex-col xs:flex-row flex-wrap xs:items-center gap-x-2 whitespace-nowrap"
         >
-          {{ shortenAddress(staker) }}
-          <IH-arrow-sm-right class="-rotate-45" />
-        </AppLink>
-        <p
+          <UiAddress :address="staker" copy-button="always" />
+          <div v-if="validator" class="flex items-center gap-2">
+            <span class="hidden xs:inline">·</span>
+            <div>
+              <span
+                class="text-skin-link"
+                v-text="_p(shareOf(totalStake(validator), allStake))"
+              />
+              staking power
+            </div>
+            <template v-if="validator.commission !== null">
+              ·
+              <div>
+                <span
+                  class="text-skin-link"
+                  v-text="`${validator.commission / 100}%`"
+                />
+                commission
+              </div>
+            </template>
+          </div>
+          <div
+            v-if="delegation"
+            class="flex items-center gap-2 whitespace-normal"
+          >
+            <span class="hidden xs:inline">·</span>
+            {{ delegation }}
+          </div>
+        </div>
+        <div
           v-if="about"
-          class="text-skin-text text-[16px] leading-6 max-w-[720px] whitespace-pre-line break-words"
+          class="max-w-[540px] text-skin-link text-md leading-[26px] mb-3 break-words whitespace-pre-line"
           v-text="about"
         />
-        <p v-else class="text-skin-text text-[15px] italic">
-          This validator has not published a profile yet.
-        </p>
-        <div v-if="links.length" class="flex flex-wrap gap-x-3 gap-y-1">
+        <div v-if="socials.length" class="space-x-2 flex">
           <AppLink
-            v-for="link in links"
-            :key="link.url"
-            :to="link.url"
-            class="text-skin-link text-[15px] flex items-center gap-0.5"
+            v-for="social in socials"
+            :key="social.key"
+            :to="social.href"
+            class="text-skin-text hover:text-skin-link"
           >
-            {{ link.label }}
-            <IH-arrow-sm-right class="-rotate-45" />
+            <component :is="social.icon" class="size-[26px]" />
           </AppLink>
         </div>
       </div>
-      <UiButton
-        :to="`${explorerUrl}/staking?validator=${staker}`"
-        primary
-        class="shrink-0 self-start"
-      >
-        Stake
-      </UiButton>
-    </div>
 
-    <div class="border-t grid grid-cols-2 md:grid-cols-3 2xl:grid-cols-6">
-      <div
-        v-for="stat in stats"
-        :key="stat.label"
-        class="px-4 py-3 border-b md:border-r"
-      >
-        <UiEyebrow class="text-skin-text">{{ stat.label }}</UiEyebrow>
-        <div class="text-skin-heading text-md" v-text="stat.value" />
-        <div
-          v-if="stat.detail"
-          class="text-skin-text text-[14px]"
-          v-text="stat.detail"
-        />
-      </div>
-      <div class="px-4 py-3 border-b md:border-r">
-        <UiEyebrow class="text-skin-text">Governance record</UiEyebrow>
-        <div class="pt-1">
-          <StakedDelegationRecordDots
-            :record="record"
-            :is-loading="isRecordLoading"
+      <div class="border rounded-lg grid grid-cols-2 md:grid-cols-4">
+        <div class="px-4 py-3 border-b md:border-b-0 border-r">
+          <UiEyebrow class="text-skin-text">Stake</UiEyebrow>
+          <div
+            class="text-skin-heading text-md"
+            v-text="
+              validator ? `${formatStrk(totalStake(validator))} STRK` : '—'
+            "
+          />
+          <div
+            v-if="validator"
+            class="text-skin-text text-[14px]"
+            v-text="
+              `${formatStrk(validator.own)} self · ${formatStrk(validator.delegated)} delegated`
+            "
           />
         </div>
-      </div>
-      <div class="px-4 py-3">
-        <UiEyebrow class="text-skin-text">Default delegations</UiEyebrow>
-        <UiLoading v-if="!config" class="mt-1" />
-        <template v-else>
-          <div class="text-skin-heading text-md">
-            {{ config.acceptsDefaultDelegations ? 'Accepting' : 'Declined' }}
-          </div>
+        <div class="px-4 py-3 border-b md:border-b-0 md:border-r">
+          <UiEyebrow class="text-skin-text">Uptime · 30d</UiEyebrow>
           <div
-            v-if="!isSameAddress(config.voteReceiver, staker)"
-            class="text-skin-text text-[14px] truncate"
-          >
-            Votes via {{ shortenVoter(config.voteReceiver) }}
+            class="text-skin-heading text-md"
+            v-text="
+              validator?.liveness !== undefined
+                ? _p(validator.liveness, 1)
+                : '—'
+            "
+          />
+        </div>
+        <div class="px-4 py-3 border-r">
+          <UiEyebrow class="text-skin-text">Governance record</UiEyebrow>
+          <div class="pt-1">
+            <StakedDelegationRecordDots
+              :record="record"
+              :is-loading="isRecordLoading"
+            />
           </div>
-        </template>
+        </div>
+        <div class="px-4 py-3">
+          <UiEyebrow class="text-skin-text">Default delegations</UiEyebrow>
+          <UiLoading v-if="!config" class="mt-1" />
+          <template v-else>
+            <div class="text-skin-heading text-md">
+              {{ config.acceptsDefaultDelegations ? 'Accepting' : 'Declined' }}
+            </div>
+            <div
+              v-if="!isSameAddress(config.voteReceiver, staker)"
+              class="text-skin-text text-[14px] truncate"
+            >
+              Votes via {{ shortenVoter(config.voteReceiver) }}
+            </div>
+          </template>
+        </div>
       </div>
     </div>
   </div>

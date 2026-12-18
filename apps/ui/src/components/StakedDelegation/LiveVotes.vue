@@ -14,20 +14,15 @@ const { data: polls, isPending: isPollsPending } = useProposalsSummaryQuery(
   pollSpace.id
 );
 
-const isLoading = computed(() => isVotesPending.value || isPollsPending.value);
-
 const live = computed(() =>
   [...(votes.value ?? []), ...(polls.value ?? [])]
     .filter(p => p.state === 'active' || p.state === 'pending')
     .sort((a, b) => a.max_end - b.max_end)
 );
-
-const TOOLTIP =
-  'Voting power is fixed when a proposal is created, from the staking contract and this registry at that moment.';
 </script>
 
 <template>
-  <UiLoading v-if="isLoading" :size="14" />
+  <UiLoading v-if="isVotesPending || isPollsPending" :size="14" />
   <div v-else class="flex flex-col gap-1 text-[15px] leading-[22px]">
     <div
       v-for="proposal in live"
@@ -64,7 +59,9 @@ const TOOLTIP =
             : 'No vote or poll is open. Changes you make now count for the next one.'
         }}
       </span>
-      <UiTooltip :title="TOOLTIP">
+      <UiTooltip
+        title="Voting power is fixed when a proposal is created, from the staking contract and this registry at that moment."
+      >
         <IH-information-circle class="shrink-0" />
       </UiTooltip>
     </div>

@@ -12,7 +12,6 @@ import {
 } from '@/queries/stakedVoteDelegation';
 
 const props = defineProps<{ account: string }>();
-defineEmits<{ (e: 'browseValidators'): void }>();
 
 const { web3 } = useWeb3();
 const { modalAccountOpen } = useModal();
@@ -25,9 +24,7 @@ const { data: delegatee, isPending: isDelegateePending } =
 const {
   data: memberships,
   isFetching: isFetchingMemberships,
-  isError: isMembershipsError,
-  isPlaceholderData: isMembershipsCached,
-  progress
+  isError: isMembershipsError
 } = useMembershipsQuery(() => props.account);
 
 const { explorerUrl } = getStakedDelegationConfig();
@@ -38,21 +35,10 @@ const isStatusLoading = computed(
     (isFetchingMemberships.value && !memberships.value)
 );
 
-const isHowItWorksOpen = ref(false);
-
 const { data: records } = useVotingRecordsQuery(() =>
   (memberships.value ?? []).map(m => m.config.voteReceiver)
 );
 
-const totalStake = computed(() =>
-  (memberships.value ?? []).reduce((sum, m) => sum + m.amount, 0n)
-);
-const voters = computed(() => {
-  const unique = new Set(
-    (memberships.value ?? []).map(m => m.votesWith.toLowerCase())
-  );
-  return [...unique];
-});
 const mode = computed<'default' | 'self' | 'delegate'>(() => {
   if (!delegatee.value) return 'default';
   return isSameAddress(delegatee.value, props.account) ? 'self' : 'delegate';
@@ -77,11 +63,13 @@ const headline = computed(() => {
 });
 
 const detail = computed(() => {
-  const pools = memberships.value?.length ?? 0;
+  const list = memberships.value ?? [];
+  const pools = list.length;
   if (!pools) return 'No stake in a delegation pool yet';
-  const stake = `${_c(totalStake.value)} STRK in ${pools} ${pools === 1 ? 'pool' : 'pools'}`;
+  const total = list.reduce((sum, m) => sum + m.amount, 0n);
+  const stake = `${_c(total)} STRK in ${pools} ${pools === 1 ? 'pool' : 'pools'}`;
   if (mode.value !== 'default') return `${stake} · your choice`;
-  const n = voters.value.length;
+  const n = new Set(list.map(m => m.votesWith.toLowerCase())).size;
   return `${stake} · default · votes go to ${n} ${n === 1 ? 'address' : 'addresses'}`;
 });
 </script>
@@ -158,7 +146,7 @@ const detail = computed(() => {
             class="flex items-center gap-1.5 text-skin-success text-[15px]"
           >
             <IH-check-circle class="shrink-0" />
-            Saved on-chain.
+            Saved onchain.
             <AppLink
               :to="`${explorerUrl}/tx/${lastSaved.txHash}`"
               class="text-skin-link flex items-center gap-0.5"
@@ -181,48 +169,21 @@ const detail = computed(() => {
     />
 
     <UiSectionHeader label="Where your votes go" />
-    <div class="p-4 flex flex-col gap-3">
-      <StakedDelegationMemberships
-        :memberships="memberships"
-        :member="account"
-        :is-own="true"
-        :records="records"
-        :is-loading="isFetchingMemberships && !memberships"
-        :is-error="isMembershipsError"
-        :is-refreshing="isMembershipsCached"
-        :progress="progress"
-      >
-        <template #empty>
-          <div class="flex flex-col items-start gap-2.5">
-            <span>
-              You have no STRK in a delegation pool on this network. Your choice
-              is saved and applies as soon as you stake.
-            </span>
-            <div class="flex flex-wrap gap-2.5">
-              <UiButton :to="`${explorerUrl}/staking`" primary>
-                Stake STRK
-              </UiButton>
-              <UiButton @click="$emit('browseValidators')">
-                Browse validators
-              </UiButton>
-            </div>
-          </div>
-        </template>
-      </StakedDelegationMemberships>
+    <StakedDelegationMemberships
+      :memberships="memberships"
+      :member="account"
+      is-own
+      :records="records"
+      :is-loading="isFetchingMemberships && !memberships"
+      :is-error="isMembershipsError"
+    >
+      <template #empty>
+        No STRK in a delegation pool on this network. Your choice applies once
+        you stake.
+      </template>
+    </StakedDelegationMemberships>
 
-      <button
-        type="button"
-        class="flex items-center gap-1 text-skin-link text-[16px] self-start"
-        @click="isHowItWorksOpen = !isHowItWorksOpen"
-      >
-        <IH-question-mark-circle />
-        How does this work?
-        <IH-chevron-down
-          class="transition-transform"
-          :class="{ 'rotate-180': isHowItWorksOpen }"
-        />
-      </button>
-      <StakedDelegationHowItWorks v-if="isHowItWorksOpen" />
-    </div>
+    <UiSectionHeader label="How it works" class="mt-4" />
+    <StakedDelegationHowItWorks class="p-4" />
   </template>
 </template>

@@ -56,11 +56,8 @@ const { data: records } = useVotingRecordsQuery(() =>
   config.value ? [config.value.voteReceiver] : []
 );
 
-const validator = computed(() => getValidator(props.staker));
-const record = computed(() =>
-  config.value
-    ? records.value?.[config.value.voteReceiver.toLowerCase()]
-    : undefined
+const record = computed(
+  () => config.value && records.value?.[config.value.voteReceiver.toLowerCase()]
 );
 const hasCustomReceiver = computed(
   () =>
@@ -68,7 +65,7 @@ const hasCustomReceiver = computed(
 );
 
 const summary = computed(() => {
-  const v = validator.value;
+  const v = getValidator(props.staker);
   if (!v) return 'Not in the validator list yet';
   const parts = [
     `${_c(v.own)} STRK self-stake`,
@@ -86,9 +83,9 @@ const isFullAddress = computed(() =>
 );
 const receiverError = computed(() => {
   const value = receiverInput.value;
-  if (!value || !isFullAddress.value) return '';
+  if (!isFullAddress.value) return '';
   if (!isValidStarknetAddress(value)) return 'Enter a valid Starknet address.';
-  if (config.value && isSameAddress(value, config.value.voteReceiver)) {
+  if (isSameAddress(value, config.value?.voteReceiver)) {
     return 'This is already your vote receiver.';
   }
   return '';
@@ -152,22 +149,20 @@ async function saveDefaults() {
   }
 }
 
-const footerNote = computed(() => {
-  if (pendingAction.value) {
-    return 'Confirm in your wallet, then wait for the transaction to be accepted.';
-  }
-  if (isReadOnly.value) {
-    return 'Viewing as a guest. Connect this wallet to save.';
-  }
-  return 'Counts from the next proposal. You can change it at any time.';
-});
+const footerNote = computed(() =>
+  pendingAction.value
+    ? 'Confirm in your wallet, then wait for the transaction to be accepted.'
+    : isReadOnly.value
+      ? 'Viewing as a guest. Connect this wallet to save.'
+      : ''
+);
 </script>
 
 <template>
   <div class="p-4 flex flex-col gap-4">
     <div class="border rounded-lg">
       <div class="p-4 flex items-center gap-3">
-        <StakedDelegationAddress :address="staker" :size="44" compact />
+        <StakedDelegationAddress :address="staker" :size="48" compact />
         <div class="flex-1" />
         <StakedDelegationRecordDots v-if="record" :record="record" />
       </div>
@@ -178,7 +173,7 @@ const footerNote = computed(() => {
           class="flex items-center gap-1.5 text-skin-success"
         >
           <IH-check-circle class="shrink-0" />
-          Saved on-chain.
+          Saved onchain.
           <AppLink
             :to="`${explorerUrl}/tx/${lastSaved.txHash}`"
             class="text-skin-link flex items-center gap-0.5"
@@ -295,7 +290,7 @@ const footerNote = computed(() => {
       <template #header>
         <h3>Vote receiver</h3>
       </template>
-      <div class="p-4 flex flex-col gap-3">
+      <div class="s-box s-input-pb-0 p-4 flex flex-col gap-3">
         <p class="text-skin-text text-[15px] leading-[22px]">
           This address votes with your self-stake and with the stake of
           delegators who made no choice. Your stake does not move. Delegators
@@ -321,6 +316,9 @@ const footerNote = computed(() => {
         >
           Use my staker address instead
         </button>
+        <p class="text-skin-text text-[16px] leading-[22px]">
+          Applies to new proposals, not open ones. You can change it anytime.
+        </p>
       </div>
       <template #footer>
         <div class="flex flex-col gap-2.5">
@@ -333,7 +331,11 @@ const footerNote = computed(() => {
           >
             Save vote receiver
           </UiButton>
-          <span class="text-skin-text text-[15px]" v-text="footerNote" />
+          <span
+            v-if="footerNote"
+            class="text-skin-text text-[15px]"
+            v-text="footerNote"
+          />
         </div>
       </template>
     </UiModal>
@@ -393,6 +395,9 @@ const footerNote = computed(() => {
           Your self-stake always follows your vote receiver. Delegators who
           chose a delegate are not affected.
         </p>
+        <p class="text-skin-text text-[16px] leading-[22px]">
+          Applies to new proposals, not open ones. You can change it anytime.
+        </p>
       </div>
       <template #footer>
         <div class="flex flex-col gap-2.5">
@@ -411,7 +416,11 @@ const footerNote = computed(() => {
                   : 'Decline default delegations'
             }}
           </UiButton>
-          <span class="text-skin-text text-[15px]" v-text="footerNote" />
+          <span
+            v-if="footerNote"
+            class="text-skin-text text-[15px]"
+            v-text="footerNote"
+          />
         </div>
       </template>
     </UiModal>

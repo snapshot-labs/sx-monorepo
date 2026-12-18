@@ -1,27 +1,27 @@
 <script setup lang="ts">
 import { VotingRecord } from '@/helpers/stakedVoteDelegation/votingRecord';
+import { getChoiceText } from '@/helpers/utils';
 
 const props = defineProps<{
   record?: VotingRecord;
   isLoading?: boolean;
 }>();
 
-const tooltip = computed(() => {
-  if (!props.record) return '';
-  return props.record.entries
+const tooltip = computed(() =>
+  props.record?.entries
     .map(
       entry =>
-        `${entry.kind}: ${entry.proposal.title || `#${entry.proposal.proposal_id}`} → ${entry.choice ?? "didn't vote"}`
+        `${entry.kind}: ${entry.proposal.title || `#${entry.proposal.proposal_id}`} → ${entry.choice === null ? 'no vote' : getChoiceText(entry.proposal.choices, entry.choice)}`
     )
-    .join('\n');
-});
+    .join('\n')
+);
 </script>
 
 <template>
   <UiLoading v-if="isLoading && !record" :size="14" />
   <UiTooltip
     v-else-if="record"
-    :title="`Voted on ${record.cast} of the last ${record.total} votes and polls`"
+    :title="`Voted on ${record.cast} of the last ${record.total} proposals`"
   >
     <span
       class="inline-flex items-center gap-1.5 whitespace-nowrap cursor-default"
@@ -31,7 +31,7 @@ const tooltip = computed(() => {
         <span
           v-for="(entry, i) in record.entries"
           :key="i"
-          class="size-[7px] rounded-full"
+          class="size-[7px]"
           :class="entry.choice !== null ? 'bg-skin-link' : 'bg-skin-border'"
         />
       </span>

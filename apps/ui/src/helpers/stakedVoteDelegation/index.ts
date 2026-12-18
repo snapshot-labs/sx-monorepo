@@ -1,6 +1,7 @@
-import { Account, Call, CallData, hash, num } from 'starknet';
+import chunk from 'lodash/chunk';
+import { Account, Call, CallData, hash, num, RawArgs } from 'starknet';
 import { getRpcUrl } from '@/helpers/provider';
-import { getUrl, shortenAddress } from '@/helpers/utils';
+import { _vp, getUrl, shortenAddress } from '@/helpers/utils';
 import {
   getStarknetWalletChainId,
   verifyStarknetNetwork
@@ -13,10 +14,9 @@ import {
   StakedDelegationNetworkId,
   ValidatorPool
 } from './config';
-import { VALIDATOR_PROFILES, ValidatorProfile } from './validatorProfiles';
+import { VALIDATOR_PROFILES } from './validatorProfiles';
 
 export * from './config';
-export type { ValidatorProfile } from './validatorProfiles';
 
 /** Why an address ends up voting with a given stake. */
 export type ResolutionReason =
@@ -46,7 +46,6 @@ const SCAN_CONCURRENCY = 12;
 const MULTICALL =
   '0x05754af3760f3356da99aea5c3ec39ccac7783d925a19666ebbeca58ff0087f4';
 const MULTICALL_BATCH_SIZE = 100;
-const ZERO = 0n;
 
 const providers: Partial<
   Record<StakedDelegationNetworkId, ReturnType<typeof createProvider>>
@@ -74,7 +73,7 @@ export function isValidStarknetAddress(value: string) {
   if (!/^0x[0-9a-fA-F]{1,64}$/.test(value)) return false;
   const n = num.toBigInt(value);
   // Max valid contract address is 2**251 - 1
-  return n > ZERO && n < 2n ** 251n;
+  return n > 0n && n < 2n ** 251n;
 }
 
 function requireRegistry(networkId: StakedDelegationNetworkId) {
@@ -107,7 +106,7 @@ export async function getDelegatee(
     [delegator],
     networkId
   );
-  return num.toBigInt(delegatee) === ZERO ? null : normalizeAddress(delegatee);
+  return num.toBigInt(delegatee) === 0n ? null : normalizeAddress(delegatee);
 }
 
 export async function getValidatorConfig(
@@ -131,7 +130,7 @@ export async function getIsStaker(
     calldata: [address]
   });
   // Option::Some is variant 0
-  return num.toBigInt(variant) === ZERO;
+  return num.toBigInt(variant) === 0n;
 }
 
 /**
@@ -156,8 +155,6 @@ export function resolvePoolMember(
   };
 }
 
-export type VoterShare = { address: string; amount: bigint; share: number };
-
 /**
  * Who votes with `delegator`'s pool stake if their delegate were `delegatee`
  * (`null` = default), summed per voting address, largest first.
@@ -166,8 +163,8 @@ export function aggregateVoters(
   delegator: string,
   memberships: Pick<Membership, 'validator' | 'amount' | 'config'>[],
   delegatee: string | null
-): VoterShare[] {
-  const total = memberships.reduce((sum, m) => sum + m.amount, ZERO);
+) {
+  const total = memberships.reduce((sum, m) => sum + m.amount, 0n);
   const byVoter = new Map<string, bigint>();
   for (const m of memberships) {
     const { votesWith } = resolvePoolMember(
@@ -177,55 +174,47 @@ export function aggregateVoters(
       m.config
     );
     const key = normalizeAddress(votesWith);
-    byVoter.set(key, (byVoter.get(key) ?? ZERO) + m.amount);
+    byVoter.set(key, (byVoter.get(key) ?? 0n) + m.amount);
   }
   return [...byVoter.entries()]
     .map(([address, amount]) => ({
       address,
       amount,
-      share: total > ZERO ? Number((amount * 10000n) / total) / 10000 : 0
+      share: total > 0n ? Number((amount * 10000n) / total) / 10000 : 0
     }))
     .sort((a, b) => (b.amount > a.amount ? 1 : -1));
+}
+
+/** Option::Some(info) => [0, reward_address, amount, ...], None => [1] */
+function parseMemberAmount(result: string[]) {
+  return num.toBigInt(result[0]) === 0n ? num.toBigInt(result[2]) : 0n;
 }
 
 async function getPoolMemberAmount(
   pool: string,
   member: string,
   networkId: StakedDelegationNetworkId
-): Promise<bigint> {
-  const provider = getStarkProvider(networkId);
-  let result: string[];
-  try {
-    result = await provider.callContract({
+) {
+  const call = (entrypoint: string) =>
+    getStarkProvider(networkId).callContract({
       contractAddress: pool,
-      entrypoint: 'get_pool_member_info_v1',
+      entrypoint,
       calldata: [member]
     });
-  } catch {
-    // Pools that were never upgraded only expose the V0 getter.
-    result = await provider.callContract({
-      contractAddress: pool,
-      entrypoint: 'get_pool_member_info',
-      calldata: [member]
-    });
-  }
-  // Option::Some(info) => [0, reward_address, amount, ...], None => [1]
-  if (num.toBigInt(result[0]) !== ZERO) return ZERO;
-  return num.toBigInt(result[2]);
+  // Pools that were never upgraded only expose the V0 getter.
+  return parseMemberAmount(
+    await call('get_pool_member_info_v1').catch(() =>
+      call('get_pool_member_info')
+    )
+  );
 }
-
-type ViewCall = {
-  contractAddress: string;
-  entrypoint: string;
-  calldata: string[];
-};
 
 /**
  * Runs several view calls in one `aggregate` request and returns each call's
  * result. Throws if any call fails.
  */
 async function multicall(
-  calls: ViewCall[],
+  calls: { contractAddress: string; entrypoint: string; calldata: string[] }[],
   networkId: StakedDelegationNetworkId
 ): Promise<string[][]> {
   const callArray: string[] = [];
@@ -251,36 +240,12 @@ async function multicall(
   });
 
   // [block_number, retdata_len, (len, ...retdata) per call]
-  const results: string[][] = [];
   let i = 2;
-  for (let call = 0; call < calls.length; call++) {
+  return calls.map(() => {
     const len = Number(num.toBigInt(result[i]));
-    results.push(result.slice(i + 1, i + 1 + len));
     i += 1 + len;
-  }
-  return results;
-}
-
-/** Member amount in each pool (0 when not a member), in one request. */
-async function getPoolMemberAmountsBatch(
-  pools: string[],
-  member: string,
-  networkId: StakedDelegationNetworkId
-): Promise<bigint[]> {
-  const results = await multicall(
-    pools.map(pool => ({
-      contractAddress: pool,
-      entrypoint: 'get_pool_member_info_v1',
-      calldata: [member]
-    })),
-    networkId
-  );
-  // Option::Some(info) => [0, reward_address, amount, ...], None => [1]
-  return results.map(data =>
-    data.length > 2 && num.toBigInt(data[0]) === ZERO
-      ? num.toBigInt(data[2])
-      : ZERO
-  );
+    return result.slice(i - len, i);
+  });
 }
 
 function parseValidatorConfig([voteReceiver, accepts]: string[]) {
@@ -317,10 +282,9 @@ export async function getValidatorConfigs(
 async function scanPoolsOneByOne(
   pools: ValidatorPool[],
   member: string,
-  networkId: StakedDelegationNetworkId,
-  report: (count: number) => void
+  networkId: StakedDelegationNetworkId
 ) {
-  const found: { validator: ValidatorPool; amount: bigint }[] = [];
+  const found: Pick<Membership, 'validator' | 'amount'>[] = [];
   let cursor = 0;
   const worker = async () => {
     while (cursor < pools.length) {
@@ -331,11 +295,12 @@ async function scanPoolsOneByOne(
           member,
           networkId
         );
-        if (amount > ZERO) found.push({ validator, amount });
+        if (amount > 0n) found.push({ validator, amount });
       } catch (err) {
-        console.warn('pool member lookup failed', validator.pool, err);
-      } finally {
-        report(1);
+        // A pool we could not read may hold stake: fail instead of leaving it
+        // out, so the page says it could not load rather than "no stake".
+        cursor = pools.length;
+        throw err;
       }
     }
   };
@@ -345,43 +310,34 @@ async function scanPoolsOneByOne(
 
 /**
  * Finds the STRK delegation pools `member` holds stake in. The staking
- * contract has no reverse lookup, so this checks every listed pool.
+ * contract has no reverse lookup, so this checks every listed pool, including
+ * ones that were empty when the list was built: they may have received stake
+ * since.
  */
 export async function findMemberships(
   member: string,
-  onProgress?: (done: number, total: number) => void,
   networkId = STAKED_DELEGATION_NETWORK
-): Promise<{ validator: ValidatorPool; amount: bigint }[]> {
-  // Check every listed pool, including ones that were empty when the list was
-  // built: they may have received stake since.
-  const pools = getValidators(networkId);
-  const found: { validator: ValidatorPool; amount: bigint }[] = [];
-  let done = 0;
-  const report = (count: number) => onProgress?.((done += count), pools.length);
-
-  const batches: ValidatorPool[][] = [];
-  for (let i = 0; i < pools.length; i += MULTICALL_BATCH_SIZE) {
-    batches.push(pools.slice(i, i + MULTICALL_BATCH_SIZE));
-  }
-
+) {
+  const found: Pick<Membership, 'validator' | 'amount'>[] = [];
   await Promise.all(
-    batches.map(async batch => {
+    chunk(getValidators(networkId), MULTICALL_BATCH_SIZE).map(async batch => {
       try {
-        const amounts = await getPoolMemberAmountsBatch(
-          batch.map(validator => validator.pool),
-          member,
+        const results = await multicall(
+          batch.map(({ pool }) => ({
+            contractAddress: pool,
+            entrypoint: 'get_pool_member_info_v1',
+            calldata: [member]
+          })),
           networkId
         );
+        const amounts = results.map(parseMemberAmount);
         batch.forEach((validator, i) => {
-          if (amounts[i] > ZERO) found.push({ validator, amount: amounts[i] });
+          if (amounts[i] > 0n) found.push({ validator, amount: amounts[i] });
         });
-        report(batch.length);
       } catch (err) {
         // A pool in the batch may lack the V1 getter: check one by one.
         console.warn('batched pool lookup failed, checking one by one', err);
-        found.push(
-          ...(await scanPoolsOneByOne(batch, member, networkId, report))
-        );
+        found.push(...(await scanPoolsOneByOne(batch, member, networkId)));
       }
     })
   );
@@ -397,7 +353,57 @@ export function totalStake(validator: ValidatorPool): bigint {
   return BigInt(validator.own) + BigInt(validator.delegated);
 }
 
-const POOLS_TIMEOUT = 10_000;
+/**
+ * Stake the validator's voting address votes with if every delegator keeps
+ * the default: its self-stake, plus its delegators' unless it declined them.
+ */
+export function defaultVotingPower(
+  validator: ValidatorPool,
+  config: ValidatorConfig
+): bigint {
+  return config.acceptsDefaultDelegations
+    ? totalStake(validator)
+    : BigInt(validator.own);
+}
+
+/** What validators are ordered by: voting power, or stake if `config` is unknown. */
+export function votingPowerOrStake(
+  validator: ValidatorPool,
+  config?: ValidatorConfig
+): bigint {
+  return config ? defaultVotingPower(validator, config) : totalStake(validator);
+}
+
+/**
+ * Whether a validator matches a search on its name, its other `names` (such as
+ * its Snapshot profile or Starknet ID) or its address.
+ */
+export function matchesValidator(
+  validator: ValidatorPool,
+  search: string,
+  names: (string | undefined)[] = []
+): boolean {
+  const query = search.trim().toLowerCase();
+  if (!query) return true;
+  const hex = query.replace(/^0x0*/, '');
+  return (
+    [validator.name, ...names].some(name =>
+      name?.toLowerCase().includes(query)
+    ) ||
+    (!!hex && validator.staker.toLowerCase().replace(/^0x0*/, '').includes(hex))
+  );
+}
+
+/** A STRK amount in wei, formatted like voting power ("1.2M"). */
+export function formatStrk(wei: bigint | string) {
+  return _vp(Number(BigInt(wei) / 10n ** 15n) / 1000);
+}
+
+/** part / whole, 0–1, for `_p`. */
+export function shareOf(part: bigint | string, whole: bigint) {
+  return whole > 0n ? Number((BigInt(part) * 1_000_000n) / whole) / 1e6 : 0;
+}
+
 const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
 
 /** CID (v1, raw, sha2-256) of `bytes`: how pineapple names a pinned JSON file. */
@@ -420,7 +426,7 @@ export async function loadPools(networkId = STAKED_DELEGATION_NETWORK) {
 
   const { poolsCid } = getStakedDelegationConfig(networkId);
   const res = await fetch(getUrl(poolsCid)!, {
-    signal: AbortSignal.timeout(POOLS_TIMEOUT)
+    signal: AbortSignal.timeout(10_000)
   });
   if (!res.ok) {
     throw new Error(`Failed to load the validator list (${res.status})`);
@@ -459,14 +465,12 @@ export function getValidators(
 export function getValidatorProfile(
   staker: string,
   networkId = STAKED_DELEGATION_NETWORK
-): ValidatorProfile | null {
-  let key: string;
+) {
   try {
-    key = normalizeAddress(staker);
+    return VALIDATOR_PROFILES[networkId][normalizeAddress(staker)] ?? null;
   } catch {
     return null;
   }
-  return VALIDATOR_PROFILES[networkId][key] ?? null;
 }
 
 /** Validator name when known, otherwise a shortened address. */
@@ -487,34 +491,32 @@ export function getValidator(
 
 function registryCall(
   entrypoint: string,
-  calldata: Call['calldata'],
+  args: RawArgs,
   networkId: StakedDelegationNetworkId
 ): Call {
   return {
     contractAddress: requireRegistry(networkId),
     entrypoint,
-    calldata
+    // A plain copy: wallets such as Bramble refuse the array `CallData.compile`
+    // returns (https://github.com/starknet-innovation/bramble/issues/1198).
+    calldata: [...CallData.compile(args)]
   };
 }
 
 export const registryCalls = {
   delegate: (delegatee: string, networkId = STAKED_DELEGATION_NETWORK) =>
-    registryCall('delegate', CallData.compile({ delegatee }), networkId),
+    registryCall('delegate', { delegatee }, networkId),
   resetDelegation: (networkId = STAKED_DELEGATION_NETWORK) =>
-    registryCall('reset_delegation', [], networkId),
+    registryCall('reset_delegation', {}, networkId),
   setVoteReceiver: (receiver: string, networkId = STAKED_DELEGATION_NETWORK) =>
-    registryCall(
-      'set_vote_receiver',
-      CallData.compile({ receiver }),
-      networkId
-    ),
+    registryCall('set_vote_receiver', { receiver }, networkId),
   setAcceptsDefaultDelegations: (
     accepts: boolean,
     networkId = STAKED_DELEGATION_NETWORK
   ) =>
     registryCall(
       'set_accepts_default_delegations',
-      CallData.compile({ accepts: accepts ? 1 : 0 }),
+      { accepts: accepts ? 1 : 0 },
       networkId
     )
 };
@@ -567,7 +569,7 @@ export function assertTransactionSucceeded(receipt: {
   throw new Error(
     known
       ? REVERT_MESSAGES[known]
-      : 'The transaction failed on-chain and nothing was changed.'
+      : 'The transaction failed onchain and nothing was changed.'
   );
 }
 

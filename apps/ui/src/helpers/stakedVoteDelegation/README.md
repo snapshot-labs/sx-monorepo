@@ -4,7 +4,12 @@ UI for the SNIP
 [Staked STRK Vote Delegation to Validators](https://github.com/starknet-innovation/staked-strk-vote-delegation/blob/main/snip/snip-staked-vote-delegation.md).
 The page is at `/#/delegation` on the Starknet organization
 (governance.starknet.io), with a "Delegation" nav item. The existing
-"Delegates" nav item is hidden for Starknet.
+"Delegates" nav item is hidden for Starknet. Its tabs are routes:
+`/#/delegation` (your vote), `/#/delegation/settings` (validator settings)
+and `/#/delegation/validators`. Each validator has a page at
+`/#/delegation/validator/<address>`. Other addresses redirect to their
+profile page (`/#/profile/<address>`), which already shows the same identity
+and votes.
 
 ## What it does
 
@@ -14,8 +19,8 @@ The page is at `/#/delegation` on the Starknet organization
 - **Validators** (connected as the staker address): set a vote receiver
   (`set_vote_receiver`) and decline or accept default delegations
   (`set_accepts_default_delegations`).
-- **Anyone**: look up how any address resolves, and browse validators with
-  their live registry settings.
+- **Anyone**: browse validators with their live registry settings, and open
+  any validator's page.
 - **Voting record**: how each validator's voting address voted on the 6 most
   recent Starknet votes (Snapshot X) and polls (`starknet.eth`), from the
   Snapshot X API and the Snapshot hub (`votingRecord.ts`), for the spaces
@@ -25,11 +30,18 @@ The page is at `/#/delegation` on the Starknet organization
 
 ## Validators dashboard
 
-Columns: staking power (share of all STRK stake), stake (self-stake +
-delegated, STRK only), commission, uptime, governance record, and the
-connected wallet's stake. Every column sorts, and "Your validators" filters
-to the validators the wallet stakes with. Rows link to Look up; on wide
-screens a Stake / Manage button opens the validator on Voyager.
+Columns: voting power, commission, uptime, governance record, and the
+connected wallet's stake. Every column sorts, a "You stake with" switch
+filters to the validators the wallet stakes with, and rows load as you
+scroll. Rows open the validator's page; on wide screens a Stake / Manage
+button opens the validator on Voyager.
+
+- **Voting power** is the STRK stake the validator's voting address votes
+  with if every delegator keeps the default: its self-stake, plus its
+  delegators' stake unless it declined default delegations. Below it: its
+  share of all validators' stake, and the self-stake's share of it. It needs
+  every validator's registry settings, loaded in one request before the rows
+  show. Only staked STRK counts (the SNIP excludes BTC pools).
 
 - **Stake, commission** come from `staker_pool_info` / `get_staker_info_v1`
   at the block of the validator list.
@@ -69,12 +81,13 @@ address:
 ## Speed
 
 Finding a wallet's pools uses the multicall contract (`aggregate` at
-`0x05754af3…87f4`, same address on mainnet and Sepolia): every listed pool is
-checked in batches of 100 per request, then the found validators' registry
-settings in one more request. On Sepolia that is ~1–2 s for 179 pools,
-depending on the RPC. If a batch fails, it falls back to one request per
-pool. The result is also kept in the browser and shown instantly on later
-visits while a fresh check runs ("Checking for changes…").
+`0x05754af3…87f4`, same address on mainnet and Sepolia): every listed pool's
+`get_pool_member_info_v1` is called in batches of 100 per request, then the
+found validators' registry settings are read in one more request. On Sepolia
+that is ~1–2 s for 179 pools, depending on the RPC. If a batch fails, it falls
+back to one request per pool. The result is also kept in the browser and
+shown instantly on later visits, then updated in place when a fresh check
+finishes.
 
 Pools are checked even if they were empty when the list was generated, but
 validators that registered after the list was generated are not known:
@@ -117,9 +130,6 @@ events, and public endpoints rate-limit it.
 
 The script prints the new CID once the gateway serves the pinned list back
 unchanged. Set it as `poolsCid` for that network in `config.ts`.
-
-To find a connected wallet's pools, the page calls `get_pool_member_info_v1`
-on every listed pool (see Speed).
 
 ## Run locally
 

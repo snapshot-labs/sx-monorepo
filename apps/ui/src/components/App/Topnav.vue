@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RouteLocationRaw } from 'vue-router';
 import { getCacheHash, shorten } from '@/helpers/utils';
 
 defineProps<{
@@ -39,6 +40,11 @@ const SEARCH_CONFIG: Record<
 
 const searchInput = ref();
 const searchValue = ref('');
+
+/** Where the back button goes, for routes that set `meta.back`. */
+const backRoute = computed(
+  () => route.meta.back as RouteLocationRaw | undefined
+);
 
 const user = computed(
   () =>
@@ -137,6 +143,16 @@ onUnmounted(() => {
         ]"
       />
     </div>
+
+    <UiButton
+      v-if="backRoute"
+      :to="backRoute"
+      uniform
+      aria-label="Back"
+      class="shrink-0 mr-auto"
+    >
+      <IH-arrow-narrow-left />
+    </UiButton>
 
     <form
       v-if="searchConfig"

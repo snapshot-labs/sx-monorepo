@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/vue-query';
+import chunk from 'lodash/chunk';
 import { MaybeRefOrGetter } from 'vue';
 import {
   findMemberships,
@@ -6,18 +7,21 @@ import {
   getIsStaker,
   getValidatorConfig,
   getValidatorConfigs,
+  getValidators,
   GOVERNANCE_SPACES,
   isValidStarknetAddress,
   loadPools,
   Membership,
   normalizeAddress,
   resolvePoolMember,
-  STAKED_DELEGATION_NETWORK
+  STAKED_DELEGATION_NETWORK,
+  ValidatorConfig
 } from '@/helpers/stakedVoteDelegation';
 import {
   loadVotingRecords,
   pickRecentProposals
 } from '@/helpers/stakedVoteDelegation/votingRecord';
+import { getNames } from '@/helpers/stamp';
 import { lsGet, lsSet } from '@/helpers/utils';
 import { useProposalsSummaryQuery } from '@/queries/proposals';
 
@@ -28,6 +32,10 @@ export const stakedDelegationKeys = {
     [...stakedDelegationKeys.all, 'delegatee', address] as const,
   validatorConfig: (staker: MaybeRefOrGetter<string>) =>
     [...stakedDelegationKeys.all, 'validatorConfig', staker] as const,
+  validatorConfigs: () =>
+    [...stakedDelegationKeys.all, 'validatorConfigs'] as const,
+  validatorNames: () =>
+    [...stakedDelegationKeys.all, 'validatorNames'] as const,
   isStaker: (address: MaybeRefOrGetter<string>) =>
     [...stakedDelegationKeys.all, 'isStaker', address] as const,
   memberships: (address: MaybeRefOrGetter<string>) =>
@@ -66,6 +74,48 @@ export function useValidatorConfigQuery(staker: MaybeRefOrGetter<string>) {
     queryFn: () => getValidatorConfig(normalizeAddress(toValue(staker))),
     enabled: () => isEnabled(staker),
     staleTime: 60_000
+  });
+}
+
+/** Registry settings of every listed validator, keyed by staker. */
+export function useValidatorConfigsQuery() {
+  const queryClient = useQueryClient();
+
+  return useQuery({
+    queryKey: stakedDelegationKeys.validatorConfigs(),
+    queryFn: async (): Promise<Record<string, ValidatorConfig>> => {
+      const stakers = getValidators().map(validator => validator.staker);
+      const configs = await getValidatorConfigs(stakers);
+      return Object.fromEntries(
+        stakers.map((staker, i) => {
+          // Share with the per-validator queries (look-up, settings).
+          queryClient.setQueryData(
+            stakedDelegationKeys.validatorConfig(staker),
+            configs[i]
+          );
+          return [staker, configs[i]];
+        })
+      );
+    },
+    staleTime: 60_000
+  });
+}
+
+/** Addresses per name lookup, the most Stamp accepts. */
+const NAMES_BATCH_SIZE = 50;
+
+/** Starknet ID names of every listed validator, keyed by staker. */
+export function useValidatorNamesQuery() {
+  return useQuery({
+    queryKey: stakedDelegationKeys.validatorNames(),
+    queryFn: async () => {
+      const stakers = getValidators().map(validator => validator.staker);
+      const batches = chunk(stakers, NAMES_BATCH_SIZE).map(batch =>
+        getNames(batch)
+      );
+      return Object.assign({}, ...(await Promise.all(batches)));
+    },
+    staleTime: 5 * 60_000
   });
 }
 
@@ -113,20 +163,16 @@ function writeCachedMemberships(address: string, memberships: Membership[]) {
  * SNIP resolution rules.
  */
 export function useMembershipsQuery(address: MaybeRefOrGetter<string>) {
-  const progress = ref({ done: 0, total: 0 });
   const queryClient = useQueryClient();
 
-  const query = useQuery({
+  return useQuery({
     queryKey: stakedDelegationKeys.memberships(address),
     queryFn: async (): Promise<Membership[]> => {
       const member = normalizeAddress(toValue(address));
-      progress.value = { done: 0, total: 0 };
 
       const [delegatee, pools] = await Promise.all([
         getDelegatee(member),
-        findMemberships(member, (done, total) => {
-          progress.value = { done, total };
-        })
+        findMemberships(member)
       ]);
 
       const configs = await getValidatorConfigs(
@@ -154,8 +200,6 @@ export function useMembershipsQuery(address: MaybeRefOrGetter<string>) {
     enabled: () => isEnabled(address),
     staleTime: 60_000
   });
-
-  return { ...query, progress };
 }
 
 /**

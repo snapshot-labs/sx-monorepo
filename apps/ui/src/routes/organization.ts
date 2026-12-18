@@ -75,9 +75,18 @@ function createOrgChildren(prefix: 'org' | 'space'): RouteRecordRaw[] {
       component: SpaceDelegates
     },
     {
-      path: 'delegation',
+      path: 'delegation/:tab?',
       name: `${prefix}-delegation`,
       component: StakedDelegation
+    },
+    {
+      path: 'delegation/validator/:address',
+      name: `${prefix}-delegation-validator`,
+      component: StakedDelegation,
+      // Back button in the top nav
+      meta: {
+        back: { name: `${prefix}-delegation`, params: { tab: 'validators' } }
+      }
     },
     {
       path: 'treasury/:index?/:tab?',

@@ -1,3 +1,4 @@
+import chunk from 'lodash/chunk';
 import { normalizeAddress } from '@/helpers/stakedVoteDelegation';
 
 /**
@@ -5,11 +6,12 @@ import { normalizeAddress } from '@/helpers/stakedVoteDelegation';
  * loaded in batches from the hub. Validators publish theirs with the regular
  * "Edit profile" dialog, signed by their staker wallet.
  */
-export type SnapshotProfile = {
+type SnapshotProfile = {
   id: string;
   name: string | null;
   about: string | null;
   avatar: string | null;
+  cover: string | null;
   twitter: string | null;
   github: string | null;
 };
@@ -27,8 +29,7 @@ async function flush() {
   timer = null;
   const ids = [...queued];
   queued.clear();
-  for (let i = 0; i < ids.length; i += BATCH_SIZE) {
-    const batch = ids.slice(i, i + BATCH_SIZE);
+  for (const batch of chunk(ids, BATCH_SIZE)) {
     try {
       const res = await fetch(HUB_URL, {
         method: 'POST',
@@ -36,7 +37,7 @@ async function flush() {
         body: JSON.stringify({
           query: `query ($ids: [String]) {
             users(first: 1000, where: { id_in: $ids }) {
-              id name about avatar twitter github
+              id name about avatar cover twitter github
             }
           }`,
           variables: { ids: batch }
@@ -59,7 +60,7 @@ async function flush() {
 
 function keyOf(address: string) {
   try {
-    return normalizeAddress(address).toLowerCase();
+    return normalizeAddress(address);
   } catch {
     return null;
   }

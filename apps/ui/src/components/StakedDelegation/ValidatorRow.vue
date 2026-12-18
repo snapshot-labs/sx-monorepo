@@ -1,19 +1,23 @@
 <script setup lang="ts">
 import {
+  defaultVotingPower,
+  formatStrk,
   getStakedDelegationConfig,
+  getValidatorProfile,
   isSameAddress,
-  totalStake,
+  shareOf,
   ValidatorConfig,
   ValidatorPool
 } from '@/helpers/stakedVoteDelegation';
 import { VotingRecord } from '@/helpers/stakedVoteDelegation/votingRecord';
-import { _p, _vp, shortenAddress } from '@/helpers/utils';
+import { _p, shortenAddress } from '@/helpers/utils';
 
 const props = defineProps<{
   validator: ValidatorPool;
   rank: number;
-  /** Share of all STRK stake (0–1). */
-  share: number;
+  starknetName?: string;
+  /** All validators' stake, in wei. */
+  allStake: bigint;
   record?: VotingRecord;
   isRecordLoading?: boolean;
   config?: ValidatorConfig;
@@ -27,56 +31,49 @@ defineEmits<{ (e: 'select'): void }>();
 const { explorerUrl } = getStakedDelegationConfig();
 const { getProfile } = useSnapshotProfiles();
 
-function strk(wei: bigint | string) {
-  return _vp(Number(BigInt(wei) / 10n ** 15n) / 1000);
+/** Stake it votes with by default, once its settings are known. */
+const votingPower = computed(
+  () => props.config && defaultVotingPower(props.validator, props.config)
+);
+
+function uptimeColor(uptime: number) {
+  if (uptime >= 0.95) return 'bg-skin-success';
+  if (uptime >= 0.8) return 'bg-skin-text';
+  return 'bg-skin-danger';
 }
 
-const total = computed(() => totalStake(props.validator));
-const hasCustomReceiver = computed(
+const displayName = computed(
   () =>
-    !!props.config &&
-    !isSameAddress(props.config.voteReceiver, props.validator.staker)
+    props.validator.name ||
+    getProfile(props.validator.staker)?.name ||
+    props.starknetName ||
+    shortenAddress(props.validator.staker)
 );
-const uptime = computed(() => props.validator.liveness);
-const uptimeColor = computed(() => {
-  if (uptime.value === undefined) return 'bg-skin-border';
-  if (uptime.value >= 0.95) return 'bg-skin-success';
-  if (uptime.value >= 0.8) return 'bg-skin-text';
-  return 'bg-skin-danger';
-});
-const isYours = computed(() => (props.yourStake ?? 0n) > 0n);
-
-/** Second line: who votes, or the address when a name is shown above it. */
-const subtitle = computed(() => {
-  if (hasCustomReceiver.value && props.config) {
-    return `Votes via ${shortenAddress(props.config.voteReceiver)}`;
-  }
-  const hasName =
-    !!props.validator.name || !!getProfile(props.validator.staker)?.name;
-  return hasName ? shortenAddress(props.validator.staker) : '';
-});
 </script>
 
 <template>
   <div
     role="button"
     tabindex="0"
-    class="flex items-center gap-3 px-4 py-3 border-b hover:bg-skin-border/20 transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-skin-link"
-    :class="{ 'shadow-[inset_3px_0_0_0_rgb(var(--link))]': isYours }"
+    class="mx-4 py-3 border-b flex items-center gap-3 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-skin-link"
     @click="$emit('select')"
     @keydown.enter="$emit('select')"
   >
-    <div class="w-[28px] shrink-0 text-skin-text text-sm" v-text="rank" />
+    <div class="w-[28px] shrink-0 text-sm" v-text="rank" />
 
-    <div class="flex-1 min-w-[160px]">
-      <StakedDelegationAddress
-        :address="validator.staker"
-        :linked="false"
-        :compact="!subtitle"
-      >
-        <template #badge>
+    <div class="flex flex-1 min-w-0 items-center gap-x-3 leading-[22px]">
+      <UiStamp :id="validator.staker" :size="32" class="shrink-0" />
+      <div class="flex flex-col min-w-0">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <h4 class="text-skin-link truncate" v-text="displayName" />
+          <UiTooltip
+            v-if="getValidatorProfile(validator.staker)?.verified"
+            title="Profile verified by the Starknet Foundation"
+          >
+            <IS-badge-check class="size-[16px] text-skin-link shrink-0" />
+          </UiTooltip>
           <UiPill
-            v-if="isYours"
+            v-if="yourStake"
             variant="primary"
             class="whitespace-nowrap"
             :class="{ 'lg:hidden': showYourStake }"
@@ -93,44 +90,53 @@ const subtitle = computed(() => {
           >
             Declined defaults
           </UiPill>
-        </template>
-        <template v-if="subtitle" #subtitle>
-          <div class="text-[15px] text-skin-text truncate" v-text="subtitle" />
-        </template>
-      </StakedDelegationAddress>
-    </div>
-
-    <div class="hidden md:flex w-[96px] shrink-0 flex-col items-end gap-1">
-      <span class="text-skin-heading" v-text="_p(share)" />
-      <div class="h-1 w-[64px] rounded-full bg-skin-border overflow-hidden">
+        </div>
         <div
-          class="h-full bg-skin-link"
-          :style="{ width: _p(Math.min(1, share)) }"
+          v-if="config && !isSameAddress(config.voteReceiver, validator.staker)"
+          class="text-[17px] text-skin-text truncate"
+          v-text="`Votes via ${shortenAddress(config.voteReceiver)}`"
+        />
+        <UiAddress
+          v-else
+          :address="validator.staker"
+          class="text-[17px] text-skin-text truncate"
         />
       </div>
     </div>
 
-    <div class="w-[88px] sm:w-[96px] shrink-0 text-right leading-[22px]">
-      <div class="text-skin-heading">{{ strk(total) }}</div>
-      <div class="text-skin-text text-[14px] truncate">
-        {{ strk(validator.own) }} self
-      </div>
+    <div
+      class="w-[120px] sm:w-[160px] shrink-0 text-right leading-[22px] truncate"
+    >
+      <template v-if="votingPower !== undefined">
+        <h4 class="text-skin-link truncate">
+          {{ formatStrk(votingPower) }} STRK
+        </h4>
+        <div class="text-[17px] text-skin-text truncate">
+          {{ _p(shareOf(votingPower, allStake))
+          }}<span class="hidden sm:inline">
+            · {{ _p(shareOf(validator.own, votingPower)) }} self</span
+          >
+        </div>
+      </template>
+      <span v-else class="text-skin-text">—</span>
     </div>
 
     <div
-      class="hidden sm:block w-[100px] shrink-0 text-right text-skin-heading"
-    >
-      {{
+      class="hidden sm:block w-[100px] shrink-0 text-right text-skin-link"
+      v-text="
         validator.commission !== null ? `${validator.commission / 100}%` : '—'
-      }}
-    </div>
+      "
+    />
 
     <div
       class="hidden lg:flex w-[84px] shrink-0 items-center justify-end gap-1.5"
     >
-      <template v-if="uptime !== undefined">
-        <span class="text-skin-heading">{{ _p(uptime, 1) }}</span>
-        <span class="size-[8px] rounded-full shrink-0" :class="uptimeColor" />
+      <template v-if="validator.liveness !== undefined">
+        <span class="text-skin-link" v-text="_p(validator.liveness, 1)" />
+        <span
+          class="size-[8px] rounded-full shrink-0"
+          :class="uptimeColor(validator.liveness)"
+        />
       </template>
       <span v-else class="text-skin-text">—</span>
     </div>
@@ -144,19 +150,19 @@ const subtitle = computed(() => {
 
     <div
       v-if="showYourStake"
-      class="hidden lg:block w-[88px] shrink-0 text-right"
-      :class="isYours ? 'text-skin-heading' : 'text-skin-text'"
-    >
-      {{ isYours ? strk(yourStake!) : '—' }}
-    </div>
+      class="hidden lg:block w-[110px] shrink-0 text-right truncate"
+      :class="yourStake ? 'text-skin-link' : 'text-skin-text'"
+      v-text="yourStake ? `${formatStrk(yourStake)} STRK` : '—'"
+    />
 
-    <div class="hidden 2xl:flex w-[92px] shrink-0 justify-end" @click.stop>
+    <div class="hidden 2xl:flex w-[116px] shrink-0 justify-end" @click.stop>
       <UiButton
         :to="`${explorerUrl}/staking?validator=${validator.staker}`"
-        :primary="!isYours"
+        :primary="!yourStake"
         class="!h-[36px] !px-3"
       >
-        {{ isYours ? 'Manage' : 'Stake' }}
+        {{ yourStake ? 'Manage' : 'Stake' }}
+        <IH-arrow-sm-right class="-rotate-45 shrink-0" />
       </UiButton>
     </div>
   </div>

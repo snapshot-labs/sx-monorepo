@@ -8,11 +8,11 @@ import {
   usePoolsQuery
 } from '@/queries/stakedVoteDelegation';
 
-type Tab = 'vote' | 'validator' | 'validators' | 'lookup';
+type Tab = 'vote' | 'settings' | 'validators';
 
 const route = useRoute();
 const router = useRouter();
-const { setTitle } = useTitle();
+useTitle('Delegation');
 const { web3 } = useWeb3();
 const { isStarknetWallet } = useStakedDelegationActions();
 
@@ -22,37 +22,56 @@ const account = computed(() =>
   isStarknetWallet.value ? web3.value.account : ''
 );
 const { data: isStaker } = useIsStakerQuery(account);
-const { isPending: isPoolsPending, isError: isPoolsError } = usePoolsQuery();
+const {
+  data: pools,
+  isPending: isPoolsPending,
+  isError: isPoolsError
+} = usePoolsQuery();
 
-const tabs = computed<{ id: Tab; label: string }[]>(() => [
+const tabs = computed<{ id: Tab; label: string; count?: number }[]>(() => [
   { id: 'vote', label: 'Your vote' },
   ...(isStaker.value
-    ? [{ id: 'validator' as const, label: 'Validator settings' }]
+    ? [{ id: 'settings' as const, label: 'Validator settings' }]
     : []),
-  { id: 'validators', label: 'Validators' },
-  { id: 'lookup', label: 'Look up' }
+  {
+    id: 'validators',
+    label: 'Validators',
+    count: pools.value?.validators.length
+  }
 ]);
 
-const activeTab = computed<Tab>(() => {
-  const tab = route.query.tab as Tab | undefined;
-  return tabs.value.some(t => t.id === tab) ? tab! : 'vote';
-});
+// 'org' or 'space', depending on the organization route
+const prefix = String(route.name).split('-')[0];
+const isValidatorPage = computed(
+  () => route.name === `${prefix}-delegation-validator`
+);
 
-function selectTab(tab: Tab, query: Record<string, string> = {}) {
-  router.replace({ query: { ...route.query, tab, ...query } });
-}
-
-watchEffect(() => setTitle('Delegation'));
+const activeTab = computed(
+  () => tabs.value.find(t => t.id === route.params.tab)?.id ?? 'vote'
+);
 </script>
 
 <template>
   <div>
-    <div class="p-4 flex flex-col gap-2.5">
-      <h2 class="text-skin-heading">Delegation</h2>
-      <p class="text-skin-text max-w-[720px] leading-[26px]">
+    <div v-if="!isValidatorPage" class="p-4 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-3">
+        <h2 class="text-skin-heading text-[28px]">Delegation</h2>
+        <UiButton
+          :to="`${config.explorerUrl}/staking`"
+          primary
+          class="shrink-0"
+        >
+          Stake
+          <IH-arrow-sm-right class="-rotate-45 shrink-0" />
+        </UiButton>
+      </div>
+      <!-- Same text style as the space and profile descriptions -->
+      <div
+        class="max-w-[540px] text-skin-link text-md leading-[26px] mb-2 break-words"
+      >
         The validator you stake with votes with your staked STRK by default. You
         can keep your own vote or give it to any address, at any time.
-      </p>
+      </div>
       <div class="flex flex-wrap gap-x-3 gap-y-1 text-[16px]">
         <AppLink :to="SNIP_URL" class="flex items-center gap-1 text-skin-link">
           Read the proposal
@@ -70,19 +89,26 @@ watchEffect(() => setTitle('Delegation'));
     </div>
 
     <UiScrollerHorizontal
+      v-if="!isValidatorPage"
       class="z-40 sticky top-header-height-with-offset lg:top-header-height"
       with-buttons
       gradient="xxl"
     >
       <div class="flex px-4 space-x-3 bg-skin-bg border-b min-w-max">
-        <button
+        <AppLink
           v-for="tab in tabs"
           :key="tab.id"
-          type="button"
-          @click="selectTab(tab.id)"
+          :to="{
+            name: `${prefix}-delegation`,
+            params: { tab: tab.id === 'vote' ? '' : tab.id }
+          }"
         >
-          <UiLabel :is-active="activeTab === tab.id" :text="tab.label" />
-        </button>
+          <UiLabel
+            :is-active="activeTab === tab.id"
+            :text="tab.label"
+            :count="tab.count"
+          />
+        </AppLink>
       </div>
     </UiScrollerHorizontal>
 
@@ -94,23 +120,28 @@ watchEffect(() => setTitle('Delegation'));
       Could not load the validator list. Please try again.
     </UiStateWarning>
     <template v-else>
+      <StakedDelegationLookup
+        v-if="isValidatorPage"
+        :raw-address="String(route.params.address)"
+      />
       <StakedDelegationYourVote
-        v-if="activeTab === 'vote'"
+        v-else-if="activeTab === 'vote'"
         :account="account"
-        @browse-validators="selectTab('validators')"
       />
       <StakedDelegationValidatorSettings
-        v-else-if="activeTab === 'validator' && account"
+        v-else-if="activeTab === 'settings' && account"
         :staker="account"
       />
       <StakedDelegationValidators
         v-else-if="activeTab === 'validators'"
         :account="account"
-        @select="staker => selectTab('lookup', { address: staker })"
-      />
-      <StakedDelegationLookup
-        v-else-if="activeTab === 'lookup'"
-        :initial-address="(route.query.address as string) || ''"
+        @select="
+          staker =>
+            router.push({
+              name: `${prefix}-delegation-validator`,
+              params: { address: staker }
+            })
+        "
       />
     </template>
   </div>

@@ -7,13 +7,10 @@ const props = defineProps<{
   memberships?: Membership[];
   isLoading: boolean;
   isError: boolean;
-  progress: { done: number; total: number };
   /** The delegator, to show "You" when the vote stays with them. */
   member?: string;
   /** Voting records keyed by lowercased voting address. */
   records?: Record<string, VotingRecord>;
-  /** Showing a cached result while a fresh scan runs. */
-  isRefreshing?: boolean;
   /** Whether `member` is the person looking (Your vote) or a lookup. */
   isOwn?: boolean;
 }>();
@@ -33,42 +30,20 @@ const totalStake = computed(() =>
 );
 
 function share(amount: bigint) {
-  if (totalStake.value === 0n) return 0;
   return Number((amount * 10000n) / totalStake.value) / 10000;
 }
 </script>
 
 <template>
-  <div class="border rounded-lg overflow-hidden">
-    <div
-      v-if="isLoading"
-      class="px-4 py-5 flex flex-col items-center gap-2.5 text-center"
-    >
-      <UiLoading />
-      <div class="text-skin-text text-[16px]">
-        Finding your pools<template v-if="progress.total">
-          ({{ progress.done }} of {{ progress.total }} checked)</template
-        >…
-      </div>
-      <div
-        v-if="progress.total"
-        class="w-full max-w-[280px] h-1 rounded-full bg-skin-border overflow-hidden"
-      >
-        <div
-          class="h-full bg-skin-link transition-all"
-          :style="{ width: _p(progress.done / progress.total) }"
-        />
-      </div>
-    </div>
-    <UiStateWarning v-else-if="isError" class="px-4 py-3">
+  <!-- A page section, like the delegates list -->
+  <div>
+    <UiLoading v-if="isLoading" class="block px-4 py-3" />
+    <UiStateWarning v-else-if="isError" class="border-b py-3 mx-4">
       Could not load pools. Please try again.
     </UiStateWarning>
-    <div
-      v-else-if="!memberships?.length"
-      class="px-4 py-3 text-skin-text text-[16px]"
-    >
+    <UiStateWarning v-else-if="!memberships?.length" class="border-b py-3 mx-4">
       <slot name="empty">No stake in a STRK delegation pool.</slot>
-    </div>
+    </UiStateWarning>
     <template v-else>
       <div
         v-if="chosenVoter"
@@ -77,9 +52,9 @@ function share(amount: bigint) {
         <span class="text-skin-text">All of this stake votes with</span>
         <StakedDelegationAddress
           :address="chosenVoter"
-          :size="20"
+          :size="24"
           :label="
-            member && isSameAddress(chosenVoter, member)
+            isSameAddress(chosenVoter, member)
               ? isOwn
                 ? 'you'
                 : 'this address'
@@ -90,42 +65,21 @@ function share(amount: bigint) {
         <span class="text-skin-text">
           · {{ isOwn ? 'your' : 'their' }} choice
         </span>
-        <span
-          v-if="isRefreshing"
-          class="flex items-center gap-1.5 text-skin-text text-sm ml-auto"
-        >
-          <UiLoading :size="12" />
-          Checking for changes…
-        </span>
       </div>
       <div
         class="hidden md:flex px-4 py-2 border-b text-skin-text text-sm font-medium gap-3"
       >
         <div class="w-[30%]">Validator</div>
         <div v-if="records" class="w-[110px] shrink-0">
-          <span title="Votes cast on the last 6 Starknet votes and polls">
-            Record
-          </span>
+          <span title="Votes cast on the last 6 proposals"> Record </span>
         </div>
         <div class="w-[24%]">Stake</div>
-        <div
-          v-if="!chosenVoter"
-          class="flex-1 flex items-center justify-between gap-2"
-        >
-          <span>Votes with</span>
-          <span
-            v-if="isRefreshing"
-            class="flex items-center gap-1.5 font-normal"
-          >
-            <UiLoading :size="12" />
-            Checking for changes…
-          </span>
-        </div>
+        <div v-if="!chosenVoter" class="flex-1">Votes with</div>
       </div>
       <div
         v-for="membership in memberships"
         :key="membership.validator.pool"
-        class="flex flex-col md:flex-row md:items-center gap-2.5 md:gap-3 px-4 py-3 border-b last:border-b-0"
+        class="mx-4 py-3 border-b flex flex-col md:flex-row md:items-center gap-2.5 md:gap-3"
       >
         <div class="md:w-[30%] min-w-0">
           <StakedDelegationAddress
@@ -146,25 +100,15 @@ function share(amount: bigint) {
             :record="records[membership.config.voteReceiver.toLowerCase()]"
           />
         </div>
-        <div class="md:w-[24%] flex flex-col gap-1">
+        <div class="md:w-[24%] min-w-0 leading-[22px]">
+          <h4
+            class="text-skin-link truncate"
+            v-text="`${_c(membership.amount)} STRK`"
+          />
           <div
-            class="flex items-baseline justify-between md:justify-start gap-2"
-          >
-            <span class="text-skin-heading whitespace-nowrap">
-              {{ _c(membership.amount) }} STRK
-            </span>
-            <span class="text-skin-text text-sm">
-              {{ _p(share(membership.amount)) }}
-            </span>
-          </div>
-          <div
-            class="h-1 w-full max-w-[160px] rounded-full bg-skin-border overflow-hidden"
-          >
-            <div
-              class="h-full bg-skin-link"
-              :style="{ width: _p(share(membership.amount)) }"
-            />
-          </div>
+            class="text-[17px] text-skin-text truncate"
+            v-text="_p(share(membership.amount))"
+          />
         </div>
         <div v-if="!chosenVoter" class="flex-1 min-w-0 flex items-center gap-2">
           <span class="md:hidden text-skin-text text-sm shrink-0">
@@ -172,14 +116,15 @@ function share(amount: bigint) {
           </span>
           <StakedDelegationAddress
             :address="membership.votesWith"
-            :size="24"
             :label="
-              member && isSameAddress(membership.votesWith, member)
-                ? 'You'
+              isSameAddress(membership.votesWith, member)
+                ? isOwn
+                  ? 'You'
+                  : 'This address'
                 : undefined
             "
           >
-            <template #subtitle>
+            <template #badge>
               <StakedDelegationReasonPill
                 :reason="membership.reason"
                 :is-own="isOwn"

@@ -77,9 +77,6 @@ export async function verifyNetwork(
   }
 }
 
-// Not implemented by Braavos and Argent Mobile
-// Signing and verifying messages on different network should work fine
-// for single signer message
 /** The Starknet wallet's active chain id, or null if it cannot tell. */
 export async function getStarknetWalletChainId(
   web3: any
@@ -94,6 +91,9 @@ export async function getStarknetWalletChainId(
   }
 }
 
+// Not implemented by Braavos and Argent Mobile
+// Signing and verifying messages on different network should work fine
+// for single signer message
 export async function verifyStarknetNetwork(
   web3: any,
   chainId: starknetConstants.StarknetChainId

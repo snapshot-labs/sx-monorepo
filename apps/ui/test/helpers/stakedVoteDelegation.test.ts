@@ -1,9 +1,20 @@
 import { constants } from 'starknet';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi
+} from 'vitest';
 import { getOrganizationConfigById } from '@/helpers/organizations';
 import {
   aggregateVoters,
   assertTransactionSucceeded,
+  defaultVotingPower,
+  findMemberships,
+  formatStrk,
   getCid,
   getValidatorProfile,
   getValidators,
@@ -11,58 +22,59 @@ import {
   isSameAddress,
   isValidStarknetAddress,
   loadPools,
+  matchesValidator,
   normalizeAddress,
   registryCalls,
   resolvePoolMember,
   sendRegistryCall,
   STAKED_DELEGATION_NETWORK,
-  STAKED_DELEGATION_NETWORKS
+  STAKED_DELEGATION_NETWORKS,
+  votingPowerOrStake
 } from '@/helpers/stakedVoteDelegation';
 import {
+  loadVotingRecords,
   pickRecentProposals,
   RECORD_SIZE
 } from '@/helpers/stakedVoteDelegation/votingRecord';
+import { _vp } from '@/helpers/utils';
 import { Proposal } from '@/types';
 
 const MEMBER = '0x111';
 const STAKER = '0x222';
 const RECEIVER = '0x333';
 const DELEGATEE = '0x444';
+const settings = (voteReceiver: string, accepts: boolean) => ({
+  voteReceiver,
+  acceptsDefaultDelegations: accepts
+});
 
 describe('resolvePoolMember', () => {
   it('uses the explicit delegate first, whatever the validator does', () => {
     expect(
-      resolvePoolMember(MEMBER, STAKER, DELEGATEE, {
-        voteReceiver: RECEIVER,
-        acceptsDefaultDelegations: false
-      })
+      resolvePoolMember(MEMBER, STAKER, DELEGATEE, settings(RECEIVER, false))
     ).toEqual({ votesWith: DELEGATEE, reason: 'explicit' });
   });
 
   it('returns the member when the validator declined default delegations', () => {
     expect(
-      resolvePoolMember(MEMBER, STAKER, null, {
-        voteReceiver: RECEIVER,
-        acceptsDefaultDelegations: false
-      })
+      resolvePoolMember(MEMBER, STAKER, null, settings(RECEIVER, false))
     ).toEqual({ votesWith: normalizeAddress(MEMBER), reason: 'declined' });
   });
 
   it('returns the validator by default', () => {
     expect(
-      resolvePoolMember(MEMBER, STAKER, null, {
-        voteReceiver: normalizeAddress(STAKER),
-        acceptsDefaultDelegations: true
-      })
+      resolvePoolMember(
+        MEMBER,
+        STAKER,
+        null,
+        settings(normalizeAddress(STAKER), true)
+      )
     ).toEqual({ votesWith: normalizeAddress(STAKER), reason: 'validator' });
   });
 
   it("returns the validator's vote receiver when one is set", () => {
     expect(
-      resolvePoolMember(MEMBER, STAKER, null, {
-        voteReceiver: RECEIVER,
-        acceptsDefaultDelegations: true
-      })
+      resolvePoolMember(MEMBER, STAKER, null, settings(RECEIVER, true))
     ).toEqual({ votesWith: RECEIVER, reason: 'vote-receiver' });
   });
 });
@@ -101,6 +113,21 @@ describe('registryCalls', () => {
       registryCalls.setAcceptsDefaultDelegations(true, 'sn-sep').calldata
     ).toEqual(['1']);
   });
+
+  it('sends plain arrays, which strict wallets accept', () => {
+    // CallData.compile marks its arrays with a hidden `__compiled__` member.
+    for (const call of [
+      registryCalls.delegate(DELEGATEE, 'sn-sep'),
+      registryCalls.setVoteReceiver(RECEIVER, 'sn-sep'),
+      registryCalls.setAcceptsDefaultDelegations(true, 'sn-sep'),
+      registryCalls.resetDelegation('sn-sep')
+    ]) {
+      expect(Reflect.ownKeys(call.calldata!)).not.toContain('__compiled__');
+    }
+    expect(registryCalls.delegate(DELEGATEE, 'sn-sep').calldata).toEqual([
+      BigInt(DELEGATEE).toString()
+    ]);
+  });
 });
 
 describe('pickRecentProposals', () => {
@@ -128,7 +155,8 @@ describe('aggregateVoters', () => {
   const pool = (
     staker: string,
     amount: number,
-    config: { voteReceiver: string; acceptsDefaultDelegations: boolean }
+    voteReceiver: string,
+    accepts: boolean
   ) => ({
     validator: {
       staker,
@@ -139,18 +167,12 @@ describe('aggregateVoters', () => {
       exiting: false
     },
     amount: BigInt(amount) * STRK,
-    config
+    config: settings(voteReceiver, accepts)
   });
   const memberships = [
-    pool(STAKER, 60, { voteReceiver: STAKER, acceptsDefaultDelegations: true }),
-    pool('0x555', 30, {
-      voteReceiver: RECEIVER,
-      acceptsDefaultDelegations: true
-    }),
-    pool('0x666', 10, {
-      voteReceiver: '0x666',
-      acceptsDefaultDelegations: false
-    })
+    pool(STAKER, 60, STAKER, true),
+    pool('0x555', 30, RECEIVER, true),
+    pool('0x666', 10, '0x666', false)
   ];
 
   it('splits the default across validators, receivers and declines', () => {
@@ -202,7 +224,7 @@ describe('assertTransactionSucceeded', () => {
         execution_status: 'REVERTED',
         revert_reason: 'Out of gas'
       })
-    ).toThrow('The transaction failed on-chain and nothing was changed.');
+    ).toThrow('The transaction failed onchain and nothing was changed.');
   });
 });
 
@@ -352,5 +374,171 @@ describe('loadPools', () => {
 
     await loadPools('sn');
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Uses the one-validator list the loadPools tests above leave loaded.
+describe('findMemberships', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('fails instead of finding no stake when pools cannot be read', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new TypeError('Failed to fetch');
+      })
+    );
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await expect(findMemberships(MEMBER, 'sn')).rejects.toThrow();
+    // starknet.js retries failed requests before giving up
+  }, 15_000);
+});
+
+describe('defaultVotingPower', () => {
+  const validator = {
+    staker: STAKER,
+    pool: '0x555',
+    own: '100',
+    delegated: '900',
+    commission: 500,
+    exiting: false
+  };
+
+  it('votes with its self-stake and its delegators by default', () => {
+    expect(defaultVotingPower(validator, settings(RECEIVER, true))).toBe(1000n);
+  });
+
+  it('keeps only its self-stake when it declines default delegations', () => {
+    expect(defaultVotingPower(validator, settings(STAKER, false))).toBe(100n);
+  });
+
+  it('orders by stake when the settings are unknown', () => {
+    expect(votingPowerOrStake(validator, settings(STAKER, false))).toBe(100n);
+    expect(votingPowerOrStake(validator)).toBe(1000n);
+  });
+});
+
+describe('matchesValidator', () => {
+  const validator = {
+    staker:
+      '0x0475a1ba3f6e2a4ed0e0b9c4f1b8e3d2c1a0f9e8d7c6b5a4f3e2d1c0b9a8a524',
+    pool: '0x555',
+    name: 'Saniksin',
+    own: '0',
+    delegated: '0',
+    commission: null,
+    exiting: false
+  };
+
+  it('matches any name, case-insensitively, after trimming', () => {
+    expect(matchesValidator(validator, '  SANIK ')).toBe(true);
+    expect(matchesValidator(validator, 'teku', [undefined, 'Teku.stark'])).toBe(
+      true
+    );
+    expect(matchesValidator(validator, 'teku', ['other'])).toBe(false);
+    expect(matchesValidator(validator, '')).toBe(true);
+  });
+
+  it('matches the address with or without leading zeros', () => {
+    expect(matchesValidator(validator, '0x475a1b')).toBe(true);
+    expect(matchesValidator(validator, '0x0475A1B')).toBe(true);
+    expect(matchesValidator(validator, 'a8a524')).toBe(true);
+    expect(matchesValidator(validator, '0x999')).toBe(false);
+    // "0x" alone is not an address search
+    expect(matchesValidator({ ...validator, name: 'abc' }, '0x')).toBe(false);
+  });
+});
+
+describe('formatStrk', () => {
+  it('formats wei like voting power', () => {
+    expect(formatStrk(1_234_567n * 10n ** 18n)).toBe(_vp(1_234_567));
+    expect(formatStrk('1500000000000000000')).toBe(_vp(1.5));
+    expect(formatStrk(0n)).toBe(_vp(0));
+  });
+});
+
+describe('loadVotingRecords', () => {
+  const [voteSpace, pollSpace] = GOVERNANCE_SPACES;
+  const vote = {
+    network: voteSpace.network,
+    proposal_id: 7,
+    id: 'vote-7',
+    created: 2,
+    choices: ['For', 'Against', 'Abstain']
+  } as unknown as Proposal;
+  const poll = {
+    network: pollSpace.network,
+    proposal_id: '0xpoll',
+    id: '0xpoll',
+    created: 1,
+    choices: ['A', 'B', 'C']
+  } as unknown as Proposal;
+
+  /** Answers the Snapshot X API and the hub, and records the calls. */
+  function respond(onchainVotes: unknown[], offchainVotes: unknown[]) {
+    const fetchMock = vi.fn(async (url: string, init: RequestInit) => {
+      const { variables } = JSON.parse(init.body as string);
+      const isHub = url.includes('hub.snapshot.org');
+      return Response.json({
+        data: { votes: isHub ? offchainVotes : onchainVotes },
+        variables
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps each address's raw choice, matching addresses in any case", async () => {
+    respond(
+      [{ voter: { id: '0xabc' }, proposal: '7', choice: 1 }],
+      [{ voter: '0xABC', proposal: { id: '0xpoll' }, choice: [1, 3] }]
+    );
+
+    const records = await loadVotingRecords(['0xAbC', '0xdef'], [vote, poll]);
+
+    expect(records['0xabc'].entries.map(e => [e.kind, e.choice])).toEqual([
+      ['Vote', 1],
+      ['Poll', [1, 3]]
+    ]);
+    expect(records['0xabc']).toMatchObject({ cast: 2, total: 2 });
+    expect(records['0xdef'].entries.map(e => e.choice)).toEqual([null, null]);
+    expect(records['0xdef']).toMatchObject({ cast: 0, total: 2 });
+  });
+
+  it('asks the hub in batches it accepts', async () => {
+    const fetchMock = respond([], []);
+    const voters = Array.from({ length: 51 }, (_, i) => `0x${i.toString(16)}`);
+
+    await loadVotingRecords(voters, [poll]);
+
+    // No vote proposals, so only the hub is asked, in two batches
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls.every(([url]) => url.includes('hub'))).toBe(
+      true
+    );
+  });
+
+  it('fails instead of returning empty records when an API errors', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ errors: [{ message: 'boom' }] }))
+    );
+    await expect(loadVotingRecords(['0xabc'], [vote, poll])).rejects.toThrow(
+      'boom'
+    );
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({}, { status: 502 }))
+    );
+    await expect(loadVotingRecords(['0xabc'], [poll])).rejects.toThrow(
+      'GraphQL 502'
+    );
   });
 });

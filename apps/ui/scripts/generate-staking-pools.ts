@@ -11,6 +11,7 @@
  *   node --experimental-strip-types scripts/generate-staking-pools.ts <sn|sn-sep> <rpcUrl>
  */
 import { pin } from '@snapshot-labs/pineapple';
+import chunk from 'lodash/chunk.js';
 import { CallData, hash, num, RpcProvider } from 'starknet';
 
 type NetworkId = 'sn' | 'sn-sep';
@@ -18,17 +19,10 @@ type NetworkId = 'sn' | 'sn-sep';
 const STRK_TOKEN =
   '0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d';
 
-const NETWORKS: Record<NetworkId, { staking: string; fromBlock: number }> = {
-  sn: {
-    staking:
-      '0x00ca1702e64c81d9a07b86bd2c540188d92a2c73cf5cc0e508d949015e7e84a7',
-    fromBlock: 0
-  },
-  'sn-sep': {
-    staking:
-      '0x03745ab04a431fc02871a139be6b93d9260b0ff3e779ad9c8b377183b23109f1',
-    fromBlock: 0
-  }
+/** Staking contract per network. */
+const STAKING: Record<NetworkId, string> = {
+  sn: '0x00ca1702e64c81d9a07b86bd2c540188d92a2c73cf5cc0e508d949015e7e84a7',
+  'sn-sep': '0x03745ab04a431fc02871a139be6b93d9260b0ff3e779ad9c8b377183b23109f1'
 };
 
 /** Gateway the page reads the list from (`VITE_IPFS_GATEWAY`). */
@@ -58,14 +52,6 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
 
 function normalize(address: string | bigint) {
   return num.toHex64(num.toBigInt(address));
-}
-
-function chunk<T>(items: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) {
-    out.push(items.slice(i, i + size));
-  }
-  return out;
 }
 
 /**
@@ -128,17 +114,17 @@ async function loadLiveness(
   } while (continuationToken);
   process.stdout.write('\n');
 
-  const byStaker = new Map<string, number>();
-  for (const [staker, set] of attested) {
-    byStaker.set(staker, epochs.size ? set.size / epochs.size : 0);
-  }
+  // Every attestation adds its epoch, so `epochs` is never empty here.
+  const byStaker = new Map(
+    [...attested].map(([staker, set]) => [staker, set.size / epochs.size])
+  );
   return { byStaker, epochs: epochs.size };
 }
 
 async function main() {
   const [networkId, rpcUrl] = process.argv.slice(2) as [NetworkId, string];
-  const config = NETWORKS[networkId];
-  if (!config || !rpcUrl) {
+  const staking = STAKING[networkId];
+  if (!staking || !rpcUrl) {
     console.error(
       'Usage: generate-staking-pools.ts <sn|sn-sep> <rpcUrl>\n(the RPC URL is not part of the pinned list)'
     );
@@ -157,9 +143,9 @@ async function main() {
   do {
     const page = await withRetry(() =>
       provider.getEvents({
-        address: config.staking,
+        address: staking,
         keys: [[eventKey]],
-        from_block: { block_number: config.fromBlock },
+        from_block: { block_number: 0 },
         to_block: { block_number: block },
         chunk_size: 1000,
         continuation_token: continuationToken
@@ -171,7 +157,7 @@ async function main() {
   } while (continuationToken);
   process.stdout.write('\n');
 
-  const { abi } = await provider.getClassAt(config.staking);
+  const { abi } = await provider.getClassAt(staking);
   const callData = new CallData(abi);
 
   /**
@@ -189,7 +175,7 @@ async function main() {
         .compile(entrypoint, { staker_address: stakerAddress })
         .map(String);
       callArray.push(
-        config.staking,
+        staking,
         hash.getSelectorFromName(entrypoint),
         String(calldata.length),
         String(args.length)
@@ -243,47 +229,39 @@ async function main() {
     batch.forEach((staker, i) => poolInfos.set(staker, results[i]));
   }
 
-  const rows = existing.map(staker => {
-    const info = infos.get(staker);
-    const poolInfo = poolInfos.get(staker);
-    const strkPool = (poolInfo.pools as any[]).find(
-      pool => normalize(pool.token_address) === normalize(STRK_TOKEN)
-    );
-    if (!strkPool) return null;
-    const commission = unwrap(poolInfo.commission);
-    return {
-      staker,
-      pool: normalize(strkPool.pool_contract),
-      delegated: BigInt(strkPool.amount).toString(),
-      own: BigInt(info.amount_own).toString(),
-      commission: commission !== undefined ? Number(commission) : null,
-      exiting: Boolean(unwrap(info.unstake_time))
-    };
-  });
-
-  const liveness = await loadLiveness(provider, config.staking, block);
+  const liveness = await loadLiveness(provider, staking, block);
 
   // Sorted by total stake (self-stake + delegated), i.e. staking power.
   const total = (row: { own: string; delegated: string }) =>
     BigInt(row.own) + BigInt(row.delegated);
-  const validators = rows
-    .filter((row): row is NonNullable<typeof row> => row !== null)
-    .map(row => ({
-      ...row,
-      liveness: liveness.byStaker.get(row.staker) ?? 0
-    }))
+  const validators = existing
+    .flatMap(staker => {
+      const info = infos.get(staker);
+      const poolInfo = poolInfos.get(staker);
+      const strkPool = (poolInfo.pools as any[]).find(
+        pool => normalize(pool.token_address) === normalize(STRK_TOKEN)
+      );
+      if (!strkPool) return [];
+      const commission = unwrap(poolInfo.commission);
+      return {
+        staker,
+        pool: normalize(strkPool.pool_contract),
+        delegated: BigInt(strkPool.amount).toString(),
+        own: BigInt(info.amount_own).toString(),
+        commission: commission !== undefined ? Number(commission) : null,
+        exiting: Boolean(unwrap(info.unstake_time)),
+        liveness: liveness.byStaker.get(staker) ?? 0
+      };
+    })
     .sort((a, b) => (total(b) > total(a) ? 1 : -1));
 
   const output = {
     network: networkId,
     block,
     generatedAt: new Date().toISOString(),
-    staking: config.staking,
+    staking,
     token: STRK_TOKEN,
-    liveness: {
-      days: LIVENESS_DAYS,
-      epochs: liveness.epochs
-    },
+    liveness: { days: LIVENESS_DAYS, epochs: liveness.epochs },
     validators
   };
 

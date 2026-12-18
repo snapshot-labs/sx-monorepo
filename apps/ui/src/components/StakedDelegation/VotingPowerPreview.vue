@@ -9,7 +9,7 @@ import { _c, _p } from '@/helpers/utils';
 const props = defineProps<{
   account: string;
   memberships: Membership[];
-  /** Delegate to preview: `null` for the default, `undefined` to skip. */
+  /** Delegate to preview, `null` for the default. */
   delegatee: string | null;
 }>();
 
@@ -58,7 +58,7 @@ function shade(index: number) {
         />
         <StakedDelegationAddress
           :address="voter.address"
-          :size="20"
+          :size="24"
           :linked="false"
           :label="isSameAddress(voter.address, account) ? 'You' : undefined"
           compact

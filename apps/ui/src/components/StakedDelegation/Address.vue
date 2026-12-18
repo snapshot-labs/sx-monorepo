@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-  getStakedDelegationConfig,
   getValidator,
   getValidatorProfile
 } from '@/helpers/stakedVoteDelegation';
@@ -13,7 +12,7 @@ const props = withDefaults(
     size?: number;
     label?: string;
     subtitle?: string;
-    /** Link the name to the block explorer. Off inside clickable rows. */
+    /** Link the name to the address's page. Off inside clickable rows. */
     linked?: boolean;
     /** Name only, no second line. */
     compact?: boolean;
@@ -22,37 +21,41 @@ const props = withDefaults(
 );
 
 const name = ref('');
+const { request: requestProfile, getProfile } = useSnapshotProfiles();
 
 watch(
   () => props.address,
   async address => {
     name.value = '';
+    requestProfile(address);
     if (!address) return;
-    const names = await getNames([address]);
-    name.value = names[address] || '';
+    name.value = (await getNames([address]))[address] || '';
   },
   { immediate: true }
 );
 
-const { request: requestProfile, getProfile } = useSnapshotProfiles();
-watch(() => props.address, requestProfile, { immediate: true });
-
-const validatorName = computed(() => getValidator(props.address)?.name);
-const snapshotName = computed(() => getProfile(props.address)?.name);
-const profile = computed(() => getValidatorProfile(props.address));
+const validator = computed(() => getValidator(props.address));
 
 const displayName = computed(
   () =>
     props.label ||
-    validatorName.value ||
-    snapshotName.value ||
+    validator.value?.name ||
+    getProfile(props.address)?.name ||
     name.value ||
     shortenAddress(props.address)
 );
 
-const explorerLink = computed(
-  () => `${getStakedDelegationConfig().explorerUrl}/contract/${props.address}`
-);
+// Validators have their page here, other addresses their profile page
+const route = useRoute();
+const page = computed(() => {
+  const prefix = String(route.name).split('-')[0];
+  return validator.value
+    ? {
+        name: `${prefix}-delegation-validator`,
+        params: { address: props.address }
+      }
+    : { name: `${prefix}-user`, params: { user: props.address } };
+});
 </script>
 
 <template>
@@ -61,34 +64,33 @@ const explorerLink = computed(
     <UiStamp :id="address" type="avatar" :size="size" class="shrink-0" />
     <div class="min-w-0 leading-[22px]">
       <div class="flex items-center gap-1.5 min-w-0">
+        <!-- Names as in the validators table -->
         <AppLink
           v-if="linked"
-          :to="explorerLink"
-          class="text-skin-link truncate hover:underline"
-          :title="address"
+          :to="page"
+          class="text-skin-link truncate"
+          :class="{ 'font-semibold text-[19px]': !compact }"
         >
           {{ displayName }}
         </AppLink>
-        <span v-else class="text-skin-link truncate" :title="address">
+        <span
+          v-else
+          class="text-skin-link truncate"
+          :class="{ 'font-semibold text-[19px]': !compact }"
+        >
           {{ displayName }}
         </span>
         <UiTooltip
-          v-if="profile?.verified"
+          v-if="getValidatorProfile(address)?.verified"
           title="Profile verified by the Starknet Foundation"
         >
           <IS-badge-check class="size-[16px] text-skin-link shrink-0" />
         </UiTooltip>
         <slot name="badge" />
       </div>
-      <div v-if="$slots.subtitle" class="mt-0.5">
-        <slot name="subtitle" />
-      </div>
       <div
-        v-else-if="
-          !compact &&
-          (subtitle || label || validatorName || snapshotName || name)
-        "
-        class="text-[15px] text-skin-text truncate"
+        v-if="!compact"
+        class="text-[17px] text-skin-text truncate"
         v-text="subtitle || shortenAddress(address)"
       />
     </div>

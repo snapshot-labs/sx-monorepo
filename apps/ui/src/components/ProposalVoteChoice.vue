@@ -5,7 +5,7 @@ import { Proposal, Vote } from '@/types';
 withDefaults(
   defineProps<{
     proposal: Proposal;
-    vote: Vote;
+    vote: Pick<Vote, 'choice' | 'reason'>;
     showReason?: boolean;
   }>(),
   {
@@ -36,7 +36,7 @@ withDefaults(
         v-text="getChoiceText(proposal.choices, vote.choice)"
       />
     </UiTooltip>
-    <div v-else class="flex items-center gap-2 truncate">
+    <div v-else class="flex items-center gap-2 max-w-full truncate">
       <div
         class="shrink-0 rounded-full choice-bg inline-block size-[18px]"
         :class="`_${vote.choice}`"
