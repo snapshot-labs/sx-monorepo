@@ -100,7 +100,7 @@ describe('EVM Constants', () => {
 
       it.each([
         ['eth', 300],
-        ['base', 1800]
+        ['base', 18000]
       ] as const)(
         'should default %s to 1 hour of blocks (%i) and accept 0 for the current block only',
         (networkId, hour) => {
