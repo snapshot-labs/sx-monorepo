@@ -77,6 +77,20 @@ export async function verifyNetwork(
   }
 }
 
+/** The Starknet wallet's active chain id, or null if it cannot tell. */
+export async function getStarknetWalletChainId(
+  web3: any
+): Promise<string | null> {
+  try {
+    const current = await web3?.provider?.request?.({
+      type: 'wallet_requestChainId'
+    });
+    return typeof current === 'string' && current ? current : null;
+  } catch {
+    return null;
+  }
+}
+
 // Not implemented by Braavos and Argent Mobile
 // Signing and verifying messages on different network should work fine
 // for single signer message

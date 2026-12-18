@@ -50,7 +50,9 @@ const config: KnipConfig = {
         'test/setup.ts',
         'forge.config.js',
         // loaded by Netlify by convention, not imported
-        'netlify/edge-functions/*.ts'
+        'netlify/edge-functions/*.ts',
+        // run by hand to regenerate data files
+        'scripts/*.ts'
       ],
       vite: false,
       ignore: ['src/assets/styles/highlightjs/**'],
