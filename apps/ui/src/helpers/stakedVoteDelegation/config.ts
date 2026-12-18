@@ -1,7 +1,5 @@
 import { constants as starknetConstants } from 'starknet';
 import { getOrganizationConfigById } from '@/helpers/organizations/config';
-import sepoliaPools from './pools.sn-sep.json';
-import mainnetPools from './pools.sn.json';
 
 /**
  * Staked STRK vote delegation (SNIP).
@@ -44,7 +42,8 @@ type NetworkConfig = {
   registry: string | null;
   staking: string;
   explorerUrl: string;
-  pools: PoolsSnapshot;
+  /** IPFS CID of the validator list, from `scripts/generate-staking-pools.ts`. */
+  poolsCid: string;
 };
 
 export const STAKED_DELEGATION_NETWORKS: Record<
@@ -60,7 +59,8 @@ export const STAKED_DELEGATION_NETWORKS: Record<
     staking:
       '0x00ca1702e64c81d9a07b86bd2c540188d92a2c73cf5cc0e508d949015e7e84a7',
     explorerUrl: 'https://voyager.online',
-    pools: mainnetPools as PoolsSnapshot
+    // block 19252981
+    poolsCid: 'bafkreihq4g3zktgxcosvrvc5sz3d5vd64mw6ls5572o26oovprxa6okzta'
   },
   'sn-sep': {
     name: 'Starknet Sepolia',
@@ -71,7 +71,8 @@ export const STAKED_DELEGATION_NETWORKS: Record<
     staking:
       '0x03745ab04a431fc02871a139be6b93d9260b0ff3e779ad9c8b377183b23109f1',
     explorerUrl: 'https://sepolia.voyager.online',
-    pools: sepoliaPools as PoolsSnapshot
+    // block 18625341
+    poolsCid: 'bafkreid5ygd3kgxewbhzri4s6tejkzd4lho3442hxzxkg5osdrmfs5e25m'
   }
 };
 

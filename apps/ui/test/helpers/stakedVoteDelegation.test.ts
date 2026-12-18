@@ -1,18 +1,22 @@
 import { constants } from 'starknet';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { getOrganizationConfigById } from '@/helpers/organizations';
 import {
   aggregateVoters,
   assertTransactionSucceeded,
+  getCid,
   getValidatorProfile,
+  getValidators,
   GOVERNANCE_SPACES,
   isSameAddress,
   isValidStarknetAddress,
+  loadPools,
   normalizeAddress,
   registryCalls,
   resolvePoolMember,
   sendRegistryCall,
-  STAKED_DELEGATION_NETWORK
+  STAKED_DELEGATION_NETWORK,
+  STAKED_DELEGATION_NETWORKS
 } from '@/helpers/stakedVoteDelegation';
 import {
   pickRecentProposals,
@@ -253,5 +257,100 @@ describe('network', () => {
       GOVERNANCE_SPACES.map(({ network, id }) => ({ network, id }))
     ).toEqual(spaceIds);
     expect(STAKED_DELEGATION_NETWORK).toBe('sn');
+  });
+});
+
+describe('getCid', () => {
+  it('gives the CID pineapple gives a pinned JSON file', async () => {
+    // https://ipfs.snapshot.box/ipfs/bafkreib5epjzumf3omr7rth5mtcsz4ugcoh3ut4d46hx5xhwm4b3pqr2vi
+    expect(await getCid(new TextEncoder().encode('{"status":"OK"}'))).toBe(
+      'bafkreib5epjzumf3omr7rth5mtcsz4ugcoh3ut4d46hx5xhwm4b3pqr2vi'
+    );
+  });
+});
+
+describe('loadPools', () => {
+  const config = STAKED_DELEGATION_NETWORKS.sn;
+  const realCid = config.poolsCid;
+  const snapshot = {
+    network: 'sn',
+    block: 1,
+    validators: [
+      {
+        staker: normalizeAddress(STAKER),
+        pool: normalizeAddress('0x555'),
+        delegated: '2',
+        own: '1',
+        commission: 500,
+        exiting: false
+      }
+    ]
+  };
+  const encode = (value: unknown) =>
+    new TextEncoder().encode(JSON.stringify(value));
+  const bytes = encode(snapshot);
+
+  function respond(body: BodyInit, status = 200) {
+    const fetchMock = vi.fn(async () => new Response(body, { status }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  beforeAll(async () => {
+    config.poolsCid = await getCid(bytes);
+  });
+
+  afterAll(() => {
+    config.poolsCid = realCid;
+    vi.unstubAllGlobals();
+  });
+
+  it('has no validator list before it is loaded', () => {
+    expect(() => getValidators('sn')).toThrow('not loaded');
+  });
+
+  it('rejects a gateway error instead of reading its body', async () => {
+    respond(bytes, 504);
+    await expect(loadPools('sn')).rejects.toThrow('504');
+  });
+
+  it('rejects content that does not hash to the CID', async () => {
+    respond(encode({ ...snapshot, validators: [] }));
+    await expect(loadPools('sn')).rejects.toThrow('does not match its CID');
+
+    respond(bytes.slice(0, -1));
+    await expect(loadPools('sn')).rejects.toThrow('does not match its CID');
+  });
+
+  it('rejects a list pinned for another network', async () => {
+    const other = encode({ ...snapshot, network: 'sn-sep' });
+    config.poolsCid = await getCid(other);
+    respond(other);
+    await expect(loadPools('sn')).rejects.toThrow('is for sn-sep');
+    config.poolsCid = await getCid(bytes);
+  });
+
+  it('rejects when the gateway does not answer', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('The operation timed out.', 'TimeoutError');
+      })
+    );
+    await expect(loadPools('sn')).rejects.toThrow('timed out');
+    expect(() => getValidators('sn')).toThrow('not loaded');
+  });
+
+  it('loads the list by CID with a timeout, once', async () => {
+    const fetchMock = respond(bytes);
+    expect(await loadPools('sn')).toEqual(snapshot);
+    expect(fetchMock).toHaveBeenCalledWith(
+      expect.stringMatching(new RegExp(`^https://.+/ipfs/${config.poolsCid}$`)),
+      { signal: expect.any(AbortSignal) }
+    );
+    expect(getValidators('sn')).toEqual(snapshot.validators);
+
+    await loadPools('sn');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

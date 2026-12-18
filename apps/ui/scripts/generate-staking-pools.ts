@@ -4,14 +4,13 @@
  *
  * The staking contract has no getter that lists validators, so we read its
  * `NewDelegationPool` events once, then query `staker_pool_info` and
- * `get_staker_info_v1` for every validator found.
+ * `get_staker_info_v1` for every validator found. The list is pinned to IPFS
+ * and the page loads it from its CID (`poolsCid` in the page's config).
  *
  * Usage:
  *   node --experimental-strip-types scripts/generate-staking-pools.ts <sn|sn-sep> <rpcUrl>
  */
-import { writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { pin } from '@snapshot-labs/pineapple';
 import { CallData, hash, num, RpcProvider } from 'starknet';
 
 type NetworkId = 'sn' | 'sn-sep';
@@ -31,6 +30,9 @@ const NETWORKS: Record<NetworkId, { staking: string; fromBlock: number }> = {
     fromBlock: 0
   }
 };
+
+/** Gateway the page reads the list from (`VITE_IPFS_GATEWAY`). */
+const IPFS_GATEWAY = 'https://ipfs.snapshot.box/ipfs';
 
 /** Validators per multicall request. */
 const BATCH_SIZE = 50;
@@ -138,7 +140,7 @@ async function main() {
   const config = NETWORKS[networkId];
   if (!config || !rpcUrl) {
     console.error(
-      'Usage: generate-staking-pools.ts <sn|sn-sep> <rpcUrl>\n(the RPC URL is not written to the output)'
+      'Usage: generate-staking-pools.ts <sn|sn-sep> <rpcUrl>\n(the RPC URL is not part of the pinned list)'
     );
     process.exit(1);
   }
@@ -285,12 +287,22 @@ async function main() {
     validators
   };
 
-  const outFile = join(
-    dirname(fileURLToPath(import.meta.url)),
-    `../src/helpers/stakedVoteDelegation/pools.${networkId}.json`
+  const { cid } = await pin(output);
+  // The page only accepts the exact pinned file: check the gateway serves it
+  // and that the CID is a plain sha256 of it (`bafkrei…`).
+  const res = await fetch(`${IPFS_GATEWAY}/${cid}`, {
+    signal: AbortSignal.timeout(60_000)
+  });
+  if (
+    !cid.startsWith('bafkrei') ||
+    (await res.text()) !== JSON.stringify(output)
+  ) {
+    throw new Error(`Pinned as ${cid}, but the page cannot load it`);
+  }
+  console.log(
+    `pinned ${validators.length} validators at block ${block}\n` +
+      `set poolsCid for '${networkId}' in src/helpers/stakedVoteDelegation/config.ts to:\n${cid}`
   );
-  writeFileSync(outFile, `${JSON.stringify(output, null, 2)}\n`);
-  console.log(`wrote ${validators.length} validators to ${outFile}`);
 }
 
 main();
