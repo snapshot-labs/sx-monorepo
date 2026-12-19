@@ -21,7 +21,7 @@ const PERIOD_ITEMS = [
 ] as const;
 
 const TYPE_ITEMS = [
-  { key: 'all', label: 'All types' },
+  { key: 'all', label: 'All' },
   ...USAGE_SERIES.map(({ app, label }) => ({ key: app, label }))
 ];
 
@@ -193,7 +193,7 @@ function openDeleteModal(key: ApiKey) {
       <div v-if="!isError" class="mt-4">
         <div class="flex items-center justify-between gap-2 mb-3 px-4">
           <UiEyebrow class="font-medium">Usage</UiEyebrow>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center justify-end gap-2 gap-y-4">
             <div
               class="relative top-1 flex items-center rounded-full border p-1"
             >
