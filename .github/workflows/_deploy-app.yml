@@ -9,7 +9,7 @@ name: Deploy app (reusable)
 #   secrets.DIGITALOCEAN_ACCESS_TOKEN  - DOKS cluster access
 #   secrets.GHCR_PULL_TOKEN            - read:packages PAT for the ghcr pull secret
 #   GitHub environments: <app_key>_<environment> (hold POSTGRES_PASSWORD,
-#     HYPERSYNC_API_TOKEN, and the optional LOGTAIL_* secrets)
+#     HYPERSYNC_API_TOKEN, and the optional BROVIDER_API_KEY and LOGTAIL_* secrets)
 #
 # Image is pushed to GHCR (ghcr.io/<owner>/<image_name>) via the built-in GITHUB_TOKEN.
 
@@ -108,6 +108,7 @@ jobs:
           kubectl -n "$NS" create secret generic "$APP_NAME-secrets" \
             --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
             --from-literal=HYPERSYNC_API_TOKEN="$HYPERSYNC_API_TOKEN" \
+            --from-literal=BROVIDER_API_KEY="$BROVIDER_API_KEY" \
             --dry-run=client -o yaml | kubectl apply -f -
           kubectl -n "$NS" create secret docker-registry ghcr \
             --docker-server=ghcr.io \
@@ -117,6 +118,7 @@ jobs:
         env:
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           HYPERSYNC_API_TOKEN: ${{ secrets.HYPERSYNC_API_TOKEN }}
+          BROVIDER_API_KEY: ${{ secrets.BROVIDER_API_KEY }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
 
       - name: Determine inactive (staging) color
