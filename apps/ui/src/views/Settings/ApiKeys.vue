@@ -53,7 +53,7 @@ const isStarknetAccount = computed(
   () => !!web3Account.value && web3Account.value.length !== 42
 );
 const usageKeyItems = computed(() => [
-  { key: 'all', label: 'All keys' },
+  { key: 'all', label: 'All' },
   // Only admins see the keys of other owners
   ...(keys.value.some(key => !isOwnKey(key))
     ? [
