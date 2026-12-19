@@ -9,9 +9,14 @@ type Source = {
   start: number;
 };
 
+// Keycard key of this service, so brovider knows the requests are ours
+const API_KEY = process.env.BROVIDER_API_KEY
+  ? `&apiKey=${process.env.BROVIDER_API_KEY}`
+  : '';
+
 const NETWORK_NODE_URLS: Record<NetworkID, string> = {
-  eth: 'https://rpc.brovider.xyz/1?client=delegates-api',
-  arb1: 'https://rpc.brovider.xyz/42161?client=delegates-api'
+  eth: `https://rpc.brovider.xyz/1?client=delegates-api${API_KEY}`,
+  arb1: `https://rpc.brovider.xyz/42161?client=delegates-api${API_KEY}`
 };
 
 const TOKEN_SOURCES: Record<NetworkID, Source[]> = {
