@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { UsageBucket } from '@/helpers/keycard/types';
+import { getUsageTotal, USAGE_SERIES } from '@/helpers/keycard';
+import { Usage, UsageBucket } from '@/helpers/keycard/types';
 import { _n } from '@/helpers/utils';
 
 const props = defineProps<{
@@ -25,7 +26,7 @@ const drawingWidth = computed(
 );
 
 const maxTotal = computed(() =>
-  Math.max(...props.series.map(bucket => bucket.hub + bucket.score), 1)
+  Math.max(...props.series.map(getUsageTotal), 1)
 );
 const slot = computed(
   () => drawingWidth.value / Math.max(props.series.length, 1)
@@ -34,8 +35,7 @@ const barWidth = computed(() => slot.value * (1 - GAP_RATIO));
 
 const bars = computed(() =>
   props.series.map((bucket, index) => {
-    const hubHeight = (bucket.hub / maxTotal.value) * CHART_HEIGHT;
-    const scoreHeight = (bucket.score / maxTotal.value) * CHART_HEIGHT;
+    let y = ZERO_Y;
     const slotX = PADDING.left + index * slot.value;
     const x = slotX + (slot.value - barWidth.value) / 2;
     const isFirst = index === 0;
@@ -43,8 +43,7 @@ const bars = computed(() =>
     return {
       index,
       label: bucket.label,
-      hubValue: bucket.hub,
-      scoreValue: bucket.score,
+      usage: bucket,
       slotX,
       x,
       labelX: isFirst
@@ -53,8 +52,11 @@ const bars = computed(() =>
           ? x + barWidth.value
           : x + barWidth.value / 2,
       labelAnchor: isFirst ? 'start' : isLast ? 'end' : 'middle',
-      hub: { y: ZERO_Y - hubHeight, height: hubHeight },
-      score: { y: ZERO_Y - hubHeight - scoreHeight, height: scoreHeight }
+      segments: USAGE_SERIES.map(({ key, color }) => {
+        const height = (bucket[key] / maxTotal.value) * CHART_HEIGHT;
+        y -= height;
+        return { key, color, y, height };
+      })
     };
   })
 );
@@ -75,23 +77,25 @@ const labelStep = computed(() => {
   return Math.max(1, Math.ceil(props.series.length / fit));
 });
 
-const totals = computed(() => ({
-  hub: props.series.reduce((sum, bucket) => sum + bucket.hub, 0),
-  score: props.series.reduce((sum, bucket) => sum + bucket.score, 0)
-}));
+const totals = computed(
+  () =>
+    Object.fromEntries(
+      USAGE_SERIES.map(({ key }) => [
+        key,
+        props.series.reduce((sum, bucket) => sum + bucket[key], 0)
+      ])
+    ) as Usage
+);
 
 const hovered = computed(() =>
   hoveredIndex.value === null ? null : bars.value[hoveredIndex.value]
 );
 
-const shownHub = computed(() =>
-  hovered.value ? hovered.value.hubValue : totals.value.hub
-);
-const shownScore = computed(() =>
-  hovered.value ? hovered.value.scoreValue : totals.value.score
+const shown = computed(() =>
+  hovered.value ? hovered.value.usage : totals.value
 );
 
-const periodTotal = computed(() => totals.value.hub + totals.value.score);
+const periodTotal = computed(() => getUsageTotal(totals.value));
 
 watch(
   () => props.series[0]?.ts,
@@ -105,18 +109,18 @@ watch(
   <div v-if="series.length">
     <div class="flex items-start justify-between gap-2 mb-3 text-sm">
       <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-        <div class="flex items-center gap-1.5">
-          <span class="size-2 rounded-full bg-skin-link" />
-          <span class="text-skin-text">Hub API</span>
+        <div
+          v-for="{ key, label, color } in USAGE_SERIES"
+          :key="key"
+          class="flex items-center gap-1.5"
+        >
+          <span
+            class="size-2 rounded-full"
+            :style="{ backgroundColor: color }"
+          />
+          <span class="text-skin-text" v-text="label" />
           <span class="font-semibold text-skin-link">
-            {{ _n(shownHub) }} req
-          </span>
-        </div>
-        <div class="flex items-center gap-1.5">
-          <span class="size-2 rounded-full bg-skin-text" />
-          <span class="text-skin-text">Score API</span>
-          <span class="font-semibold text-skin-link">
-            {{ _n(shownScore) }} req
+            {{ _n(shown[key]) }} req
           </span>
         </div>
       </div>
@@ -157,21 +161,13 @@ watch(
             fill="transparent"
           />
           <rect
+            v-for="segment in bar.segments"
+            :key="segment.key"
             :x="bar.x"
-            :y="bar.hub.y"
+            :y="segment.y"
             :width="barWidth"
-            :height="bar.hub.height"
-            class="fill-skin-link"
-            :class="{
-              'opacity-40': hoveredIndex !== null && hoveredIndex !== bar.index
-            }"
-          />
-          <rect
-            :x="bar.x"
-            :y="bar.score.y"
-            :width="barWidth"
-            :height="bar.score.height"
-            class="fill-skin-text"
+            :height="segment.height"
+            :style="{ fill: segment.color }"
             :class="{
               'opacity-40': hoveredIndex !== null && hoveredIndex !== bar.index
             }"

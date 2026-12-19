@@ -42,8 +42,20 @@ const TYPES = {
 
 const APP_FIELD: Record<string, keyof Usage> = {
   'snapshot-hub': 'hub',
-  'score-api': 'score'
+  'score-api': 'score',
+  brovider: 'brovider'
 };
+
+// Stacked from the bottom of the usage chart in this order
+export const USAGE_SERIES = [
+  { key: 'hub', label: 'Hub API', color: '#1d76db' },
+  { key: 'score', label: 'Score API', color: 'rgb(var(--success))' },
+  { key: 'brovider', label: 'Brovider', color: 'rgb(var(--danger))' }
+] as const;
+
+export function getUsageTotal(usage: Usage) {
+  return USAGE_SERIES.reduce((sum, { key }) => sum + usage[key], 0);
+}
 
 type KeysResponse = {
   keys: ApiKey[];
@@ -112,7 +124,7 @@ export function buildUsage(
     const field = APP_FIELD[row.app];
     if (!field) continue;
 
-    const usage = totals.get(row.period) ?? { hub: 0, score: 0 };
+    const usage = totals.get(row.period) ?? { hub: 0, score: 0, brovider: 0 };
     usage[field] += row.total;
     totals.set(row.period, usage);
   }
@@ -126,6 +138,7 @@ export function buildUsage(
       ts: date.unix(),
       hub: 0,
       score: 0,
+      brovider: 0,
       ...totals.get(date.format(periodFormat))
     });
   }

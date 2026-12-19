@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { buildUsage, getMonthRequests } from '@/helpers/keycard';
+import { buildUsage, getMonthRequests, getUsageTotal } from '@/helpers/keycard';
 
 beforeAll(() => {
   vi.useFakeTimers();
@@ -29,13 +29,14 @@ describe('buildUsage', () => {
       [
         { app: 'snapshot-hub', period: '25-08-2026', total: 2 },
         { app: 'snapshot-hub', period: '25-08-2026', total: 3 },
-        { app: 'score-api', period: '25-08-2026', total: 7 }
+        { app: 'score-api', period: '25-08-2026', total: 7 },
+        { app: 'brovider', period: '25-08-2026', total: 11 }
       ],
       30,
       'day'
     );
 
-    expect(buckets.at(-1)).toMatchObject({ hub: 5, score: 7 });
+    expect(buckets.at(-1)).toMatchObject({ hub: 5, score: 7, brovider: 11 });
   });
 
   it('ignores unknown apps and periods outside the window', () => {
@@ -78,8 +79,15 @@ describe('getMonthRequests', () => {
         { key: 'a', app: 'score-api', period: '08-2026', total: 3 },
         { key: 'b', app: 'snapshot-hub', period: '08-2026', total: 7 },
         { key: 'b', app: 'snapshot-hub', period: '07-2026', total: 100 },
-        { key: 'b', app: 'other-api', period: '08-2026', total: 100 }
+        { key: 'b', app: 'other-api', period: '08-2026', total: 100 },
+        { key: 'c', app: 'brovider', period: '08-2026', total: 4 }
       ])
-    ).toEqual({ a: 5, b: 7 });
+    ).toEqual({ a: 5, b: 7, c: 4 });
+  });
+});
+
+describe('getUsageTotal', () => {
+  it('adds the requests of every app', () => {
+    expect(getUsageTotal({ hub: 1, score: 2, brovider: 3 })).toBe(6);
   });
 });
