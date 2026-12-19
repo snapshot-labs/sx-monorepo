@@ -40,21 +40,43 @@ const TYPES = {
   ]
 };
 
-const APP_FIELD: Record<string, keyof Usage> = {
-  'snapshot-hub': 'hub',
-  'score-api': 'score',
-  brovider: 'brovider'
-};
-
 // Stacked from the bottom of the usage chart in this order
 export const USAGE_SERIES = [
-  { key: 'hub', label: 'Hub API', color: '#1d76db' },
-  { key: 'score', label: 'Score API', color: 'rgb(var(--success))' },
-  { key: 'brovider', label: 'Brovider', color: 'rgb(var(--danger))' }
+  { key: 'hub', app: 'snapshot-hub', label: 'Hub API', color: '#1d76db' },
+  {
+    key: 'score',
+    app: 'score-api',
+    label: 'Score API',
+    color: 'rgb(var(--success))'
+  },
+  {
+    key: 'brovider',
+    app: 'brovider',
+    label: 'Brovider',
+    color: 'rgb(var(--danger))'
+  }
 ] as const;
+
+const APP_FIELD: Record<string, keyof Usage> = Object.fromEntries(
+  USAGE_SERIES.map(({ app, key }) => [app, key])
+);
 
 export function getUsageTotal(usage: Usage) {
   return USAGE_SERIES.reduce((sum, { key }) => sum + usage[key], 0);
+}
+
+// The series with requests in at least one of these buckets
+export function getActiveSeries(buckets: Usage[]) {
+  return USAGE_SERIES.filter(({ key }) =>
+    buckets.some(bucket => bucket[key] > 0)
+  );
+}
+
+// Rows of one app (all apps for 'all') and, when given, of these keys only
+export function filterUsage(rows: UsageRow[], app: string, keys?: Set<string>) {
+  return rows.filter(
+    row => (app === 'all' || row.app === app) && (!keys || keys.has(row.key))
+  );
 }
 
 type KeysResponse = {

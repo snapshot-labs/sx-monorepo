@@ -1,5 +1,9 @@
 <script setup lang="ts">
-import { getUsageTotal, USAGE_SERIES } from '@/helpers/keycard';
+import {
+  getActiveSeries,
+  getUsageTotal,
+  USAGE_SERIES
+} from '@/helpers/keycard';
 import { Usage, UsageBucket } from '@/helpers/keycard/types';
 import { _n } from '@/helpers/utils';
 
@@ -97,6 +101,9 @@ const shown = computed(() =>
 
 const periodTotal = computed(() => getUsageTotal(totals.value));
 
+// Only the series with requests in the period shown
+const activeSeries = computed(() => getActiveSeries(props.series));
+
 watch(
   () => props.series[0]?.ts,
   () => {
@@ -110,7 +117,7 @@ watch(
     <div class="flex items-start justify-between gap-2 mb-3 text-sm">
       <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
         <div
-          v-for="{ key, label, color } in USAGE_SERIES"
+          v-for="{ key, label, color } in activeSeries"
           :key="key"
           class="flex items-center gap-1.5"
         >

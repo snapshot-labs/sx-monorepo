@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getUsageTotal, USAGE_SERIES } from '@/helpers/keycard';
+import { getActiveSeries, getUsageTotal } from '@/helpers/keycard';
 import { UsageBucket } from '@/helpers/keycard/types';
 import { _n } from '@/helpers/utils';
 
@@ -10,6 +10,9 @@ const props = defineProps<{
 }>();
 
 const visibleCount = ref(PAGE_SIZE);
+
+// Only the series with requests in the period shown
+const activeSeries = computed(() => getActiveSeries(props.series));
 
 const hasActivity = computed(() =>
   props.series.some(bucket => getUsageTotal(bucket) > 0)
@@ -41,7 +44,7 @@ watch(
     <UiColumnHeader :sticky="false" class="space-x-3">
       <div class="grow text-left">Period</div>
       <div
-        v-for="{ key, label } in USAGE_SERIES"
+        v-for="{ key, label } in activeSeries"
         :key="key"
         class="hidden sm:flex w-[120px] justify-end"
         v-text="label"
@@ -59,7 +62,7 @@ watch(
       >
         <div class="grow text-skin-link truncate" v-text="row.label" />
         <div
-          v-for="{ key } in USAGE_SERIES"
+          v-for="{ key } in activeSeries"
           :key="key"
           class="hidden sm:flex w-[120px] shrink-0 justify-end"
           v-text="`${_n(row[key])} req`"
