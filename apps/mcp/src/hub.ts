@@ -1,6 +1,9 @@
 const SNAPSHOT_API_URL =
   process.env.SNAPSHOT_API_URL ?? 'https://hub.snapshot.org/graphql';
 
+// Keycard key of this service, so brovider knows the requests are ours
+const BROVIDER_API_KEY = process.env.BROVIDER_API_KEY;
+
 // Reorg buffer (mirrors sx-monorepo's EDITOR_SNAPSHOT_OFFSET).
 const SNAPSHOT_BLOCK_OFFSET = 4;
 
@@ -12,7 +15,10 @@ export async function getProposalSnapshotBlock(
 ): Promise<number> {
   const res = await fetch(`https://rpc.brovider.xyz/${chainId}?client=mcp`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(BROVIDER_API_KEY ? { 'x-api-key': BROVIDER_API_KEY } : {})
+    },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_blockNumber' }),
     signal: AbortSignal.timeout(TIMEOUT_MS)
   });

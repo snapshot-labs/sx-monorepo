@@ -4,9 +4,13 @@ export const MANA_URL =
   process.env.VITE_MANA_URL || 'https://mana.snapshot.box';
 
 const BROVIDER_URL = 'https://rpc.brovider.xyz';
+// Keycard key of this service, so brovider knows the requests are ours
+const BROVIDER_API_KEY = process.env.BROVIDER_API_KEY;
 
 export const getRpcUrl = (id: string | number) =>
-  `${BROVIDER_URL}/${id}?client=api`;
+  `${BROVIDER_URL}/${id}?client=api${
+    BROVIDER_API_KEY ? `&apiKey=${BROVIDER_API_KEY}` : ''
+  }`;
 
 /**
  * Array of enabled networks. Can be defined using ENABLED_NETWORKS environment variable
