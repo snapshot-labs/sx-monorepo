@@ -1,10 +1,7 @@
 import { createRouter, createWebHashHistory, RouteRecordRaw } from 'vue-router';
 import Splash from '@/components/Layout/Splash.vue';
 import aliases from '@/helpers/aliases.json';
-import {
-  getOrganizationConfigByDomain,
-  onOrgNavigate
-} from '@/helpers/organizations';
+import { onOrgNavigate } from '@/helpers/organizations';
 import { getHashUrl } from '@/helpers/utils';
 import { metadataNetwork } from '@/networks';
 import defaultRoutes from '@/routes/default';
@@ -94,19 +91,5 @@ router.beforeEach((to, _from, next) => {
 });
 
 router.beforeEach(onOrgNavigate(router));
-
-// Staked STRK delegation is Starknet only, other orgs go to their overview
-router.beforeEach(to => {
-  if (!/^(org|space)-delegation/.test(String(to.name))) return;
-
-  const org =
-    getOrganizationConfigByDomain(window.location.hostname)?.id ??
-    to.params.org;
-  if (org === 'starknet') return;
-
-  return to.params.org
-    ? { name: 'org-overview', params: { org: to.params.org } }
-    : { name: 'space-overview' };
-});
 
 export default router;

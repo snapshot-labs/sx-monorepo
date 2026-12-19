@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryHistory, createRouter, RouteRecordRaw } from 'vue-router';
 import {
   getOrganizationConfigByDomain,
+  getOrganizationConfigById,
   OrganizationConfig,
   SpaceRoute
 } from '@/helpers/organizations/config';
@@ -340,6 +341,69 @@ describe('organizations/router', () => {
       const result = guard(to, {} as any, () => {});
 
       expect(result).toBeUndefined();
+    });
+
+    describe('staked delegation', () => {
+      function navigate(name: string, params: Record<string, string> = {}) {
+        const to = { name, params, query: {}, hash: '' } as any;
+        return onOrgNavigate(router)(to, {} as any, () => {});
+      }
+
+      it.each(['space-delegation', 'space-delegation-validator'])(
+        'sends %s to the overview on another whitelabel org',
+        name => {
+          vi.mocked(getOrganizationConfigByDomain).mockReturnValue(ORG);
+
+          expect(navigate(name, { tab: 'validators' })).toEqual({
+            name: 'space-overview'
+          });
+        }
+      );
+
+      it.each(['org-delegation', 'org-delegation-validator'])(
+        'sends %s to the overview of another org',
+        name => {
+          expect(navigate(name, { org: 'ens' })).toEqual({
+            name: 'org-overview',
+            params: { org: 'ens' }
+          });
+        }
+      );
+
+      it.each(['Starknet', 'starknet ', 'starknet.eth'])(
+        'only lets the exact starknet org through, not %j',
+        org => {
+          expect(navigate('org-delegation', { org })).toEqual({
+            name: 'org-overview',
+            params: { org }
+          });
+        }
+      );
+
+      it('keeps the page on the Starknet whitelabel', () => {
+        vi.mocked(getOrganizationConfigByDomain).mockReturnValue(
+          getOrganizationConfigById('starknet')
+        );
+
+        expect(navigate('space-delegation', { tab: 'validators' })).toBe(
+          undefined
+        );
+      });
+
+      it('keeps the page on the Starknet org', () => {
+        expect(
+          navigate('org-delegation-validator', {
+            org: 'starknet',
+            address: '0x1'
+          })
+        ).toBeUndefined();
+      });
+
+      it('leaves other routes alone', () => {
+        vi.mocked(getOrganizationConfigByDomain).mockReturnValue(ORG);
+
+        expect(navigate('space-delegates')).toBeUndefined();
+      });
     });
   });
 });

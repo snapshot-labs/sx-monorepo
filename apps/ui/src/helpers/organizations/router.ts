@@ -185,6 +185,17 @@ export function onOrgNavigate(router: Router): NavigationGuard {
     const whiteLabelOrg = getOrganizationConfigByDomain(
       window.location.hostname
     );
+
+    // Staked STRK delegation is Starknet only, other orgs go to their overview
+    if (
+      /^(org|space)-delegation/.test(String(to.name)) &&
+      (whiteLabelOrg?.id ?? to.params.org) !== 'starknet'
+    ) {
+      return to.params.org
+        ? { name: 'org-overview', params: { org: to.params.org } }
+        : { name: 'space-overview' };
+    }
+
     const custom = resolveCustomRoute(
       whiteLabelOrg,
       String(to.name),
