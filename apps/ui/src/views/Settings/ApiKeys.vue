@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { buildUsage, getMonthRequests } from '@/helpers/keycard';
+import {
+  buildUsage,
+  filterUsage,
+  getMonthRequests,
+  USAGE_SERIES
+} from '@/helpers/keycard';
 import { ApiKey } from '@/helpers/keycard/types';
 import { _n, _t, compareAddresses } from '@/helpers/utils';
 
@@ -14,6 +19,11 @@ const PERIOD_ITEMS = [
   { key: 'day', label: 'Day' },
   { key: 'month', label: 'Month' }
 ] as const;
+
+const TYPE_ITEMS = [
+  { key: 'all', label: 'All' },
+  ...USAGE_SERIES.map(({ app, label }) => ({ key: app, label }))
+];
 
 useTitle('API keys');
 
@@ -35,6 +45,7 @@ const isDeleteModalOpen = ref(false);
 const selectedKey = ref<ApiKey | null>(null);
 const usagePeriod = ref<'day' | 'month'>('day');
 const usageKey = ref('all');
+const usageType = ref('all');
 const usageView = ref<'chart' | 'table'>('chart');
 const sortBy = ref<`${SortType}-${'asc' | 'desc'}`>('requests-desc');
 
@@ -42,27 +53,51 @@ const isStarknetAccount = computed(
   () => !!web3Account.value && web3Account.value.length !== 42
 );
 const usageKeyItems = computed(() => [
-  { key: 'all', label: 'All keys' },
+  { key: 'all', label: 'All' },
+  // Only admins see the keys of other owners
+  ...(keys.value.some(key => !isOwnKey(key))
+    ? [
+        { key: 'own', label: 'Your keys' },
+        { key: 'other', label: 'Other keys' }
+      ]
+    : []),
   ...keys.value
     .map(key => ({ key: key.key, label: key.name }))
     .sort((a, b) => a.label.localeCompare(b.label))
 ]);
+const filteredKeys = computed(() =>
+  keys.value.filter(key =>
+    ['all', key.key, isOwnKey(key) ? 'own' : 'other'].includes(usageKey.value)
+  )
+);
+// All keys also keeps the usage of deleted keys
+const usageKeySet = computed(() =>
+  usageKey.value === 'all'
+    ? undefined
+    : new Set(filteredKeys.value.map(key => key.key))
+);
 const usageSeries = computed(() => {
   const isDaily = usagePeriod.value === 'day';
-  const rows = (isDaily ? dailyUsage.value : monthlyUsage.value).filter(
-    row => usageKey.value === 'all' || row.key === usageKey.value
+  const rows = filterUsage(
+    isDaily ? dailyUsage.value : monthlyUsage.value,
+    usageType.value,
+    usageKeySet.value
   );
   return buildUsage(rows, isDaily ? 30 : 12, usagePeriod.value);
 });
 const sortedKeys = computed(() => {
   const [type, direction] = sortBy.value.split('-') as [SortType, string];
-  const requests = getMonthRequests(monthlyUsage.value);
-  return keys.value
+  const requests = getMonthRequests(
+    filterUsage(monthlyUsage.value, usageType.value, usageKeySet.value)
+  );
+  // With a type picked, only the keys that used it this month
+  return filteredKeys.value
     .map(key => ({
       ...key,
       requests: requests[key.key] ?? 0,
-      isOwn: !key.owner || compareAddresses(key.owner, web3Account.value)
+      isOwn: isOwnKey(key)
     }))
+    .filter(key => usageType.value === 'all' || key.requests > 0)
     .sort((a, b) => {
       const sign = direction === 'asc' ? 1 : -1;
       if (type !== 'name') return sign * (a[type] - b[type]);
@@ -75,11 +110,15 @@ const usageRangeLabel = computed(() =>
   usagePeriod.value === 'day' ? 'Last 30 days' : 'Last 12 months'
 );
 
-watch(keys, () => {
-  if (!keys.value.some(key => key.key === usageKey.value)) {
+watch(usageKeyItems, () => {
+  if (!usageKeyItems.value.some(item => item.key === usageKey.value)) {
     usageKey.value = 'all';
   }
 });
+
+function isOwnKey(key: ApiKey) {
+  return !key.owner || compareAddresses(key.owner, web3Account.value);
+}
 
 function handleSortChange(type: SortType) {
   if (sortBy.value.startsWith(type)) {
@@ -154,7 +193,7 @@ function openDeleteModal(key: ApiKey) {
       <div v-if="!isError" class="mt-4">
         <div class="flex items-center justify-between gap-2 mb-3 px-4">
           <UiEyebrow class="font-medium">Usage</UiEyebrow>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center justify-end gap-2 gap-y-4">
             <div
               class="relative top-1 flex items-center rounded-full border p-1"
             >
@@ -191,6 +230,12 @@ function openDeleteModal(key: ApiKey) {
               title="API key"
               placement="end"
               :items="usageKeyItems"
+            />
+            <UiSelectDropdown
+              v-model="usageType"
+              title="Type"
+              placement="end"
+              :items="TYPE_ITEMS"
             />
             <UiSelectDropdown
               v-model="usagePeriod"
@@ -244,6 +289,9 @@ function openDeleteModal(key: ApiKey) {
       </div>
       <UiStateWarning v-else-if="keys.length === 0" class="px-4 py-3">
         You don't have any API keys yet.
+      </UiStateWarning>
+      <UiStateWarning v-else-if="sortedKeys.length === 0" class="px-4 py-3">
+        No keys match these filters.
       </UiStateWarning>
       <div v-else class="px-4">
         <div

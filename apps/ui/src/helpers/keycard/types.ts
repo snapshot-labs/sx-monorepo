@@ -8,6 +8,7 @@ export type ApiKey = {
 export type Usage = {
   hub: number;
   score: number;
+  brovider: number;
 };
 
 export type UsageBucket = Usage & {
