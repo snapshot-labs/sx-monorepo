@@ -106,6 +106,11 @@ describe('ens', () => {
         expect(owner).toBe('0xC5ceB655E63c1B990150FeeFf4f63d8A43BbD6cb');
       });
 
+      it('should resolve a DNS-imported domain through its DNS owner on mainnet', async () => {
+        const owner = await getNameOwner('ens.domains', 1);
+        expect(owner).toBe('0xb8c2C29ee19D8307cb7255e1Cd9CbDE883A267d5');
+      }, 10000);
+
       it('should resolve the same address as the space controller', async () => {
         const controller = await getSpaceController('fox.eth', 11155111);
         expect(controller).toBe('0x7Bc153b2a4C8a2f3428bd0da77a901b81c6dD809');
