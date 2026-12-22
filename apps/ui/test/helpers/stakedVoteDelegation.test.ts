@@ -1,4 +1,4 @@
-import { constants } from 'starknet';
+import { constants, hash, num, RpcProvider } from 'starknet';
 import {
   afterAll,
   afterEach,
@@ -24,6 +24,7 @@ import {
   loadPools,
   matchesValidator,
   normalizeAddress,
+  readLivePools,
   registryCalls,
   resolvePoolMember,
   sendRegistryCall,
@@ -291,12 +292,200 @@ describe('getCid', () => {
   });
 });
 
+const STRK_TOKEN =
+  '0x04718f5a0fc34cc1af16a1cdee98ffb20c31f5cd61d6ab07201858f4287c938d';
+const BTC_TOKEN =
+  '0x036834a40984312f7f7de8d31e3f6305b325389eaeea5b1c0664b2fb936461a4';
+const STAKING = STAKED_DELEGATION_NETWORKS.sn.staking;
+
+/**
+ * get_staker_info_v1 felts: Some(info) with its STRK pool
+ * ([pool, delegated, commission]), and `unstake_time` once exiting.
+ */
+const stakerInfo = (
+  own: number,
+  [pool, delegated, commission]: [string, number, number],
+  unstakeTime?: number
+) => [
+  '0x0',
+  '0xa', // reward_address
+  '0xb', // operational_address
+  ...(unstakeTime ? ['0x0', `${unstakeTime}`] : ['0x1']),
+  `${own}`,
+  '0x0', // unclaimed_rewards_own
+  '0x0', // pool_info: Some
+  pool,
+  `${delegated}`,
+  `${commission}`
+];
+
+/**
+ * A staking contract behind the multicall contract, answering
+ * get_staker_info_v1 from `infos` (by staker) and failing for any other
+ * call. Serves `events` (keys of `NewDelegationPool` events) one per page,
+ * after a moment. Records each request, the event scan once it has answered.
+ */
+function fakeStaking(infos: Record<string, string[]>, events: string[][] = []) {
+  const requests: string[] = [];
+  const selector = num.toBigInt(hash.getSelectorFromName('get_staker_info_v1'));
+  vi.spyOn(RpcProvider.prototype, 'callContract').mockImplementation(
+    async ({ calldata }) => {
+      // [n, (to, selector, offset, len) per call, data_len, ...data]
+      const args = (calldata as string[]).map(num.toBigInt);
+      const count = Number(args[0]);
+      const data = args.slice(2 + 4 * count);
+      const stakers = Array.from({ length: count }, (_, i) => {
+        const [to, called, offset] = args.slice(1 + 4 * i);
+        const staker = normalizeAddress(data[Number(offset)]);
+        if (to !== num.toBigInt(STAKING) || called !== selector) {
+          throw new Error('Execution failed');
+        }
+        return staker;
+      });
+      requests.push(`get_staker_info_v1 ${stakers.join(',')}`);
+      const results = stakers.map(staker => {
+        if (!infos[staker]) throw new Error('Execution failed');
+        return infos[staker];
+      });
+      // [block_number, retdata_len, (len, ...retdata) per call]
+      return ['0x1', '0x0', ...results.flatMap(r => [`${r.length}`, ...r])];
+    }
+  );
+  vi.spyOn(RpcProvider.prototype, 'getEvents').mockImplementation((async ({
+    from_block,
+    continuation_token
+  }: {
+    from_block: { block_number: number };
+    continuation_token?: string;
+  }) => {
+    const page = Number(continuation_token ?? 0);
+    await new Promise(resolve => setTimeout(resolve));
+    if (page === 0) requests.push(`events from ${from_block.block_number}`);
+    return {
+      events: events.slice(page, page + 1).map(keys => ({
+        keys: [hash.getSelectorFromName('NewDelegationPool'), ...keys],
+        data: ['0x1f4']
+      })),
+      continuation_token: page + 1 < events.length ? `${page + 1}` : undefined
+    };
+  }) as never);
+  return requests;
+}
+
+describe('readLivePools', () => {
+  const [A, B, C, D, E] = ['0xa1', '0xb1', '0xc1', '0xd1', '0xe1'].map(
+    normalizeAddress
+  );
+  const list = {
+    network: 'sn' as const,
+    block: 100,
+    generatedAt: '',
+    staking: STAKING,
+    token: STRK_TOKEN,
+    validators: [A, B, C].map(staker => ({
+      staker,
+      pool: normalizeAddress('0x1'),
+      own: '1',
+      delegated: '1',
+      commission: 500,
+      exiting: false,
+      liveness: 0.9
+    }))
+  };
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('reads stake, commission and exits live, and adds new STRK pools', async () => {
+    const requests = fakeStaking(
+      {
+        [A]: stakerInfo(10, ['0xa2', 20, 800]),
+        [B]: stakerInfo(5, ['0xb2', 50, 0], 1_700_000_000), // exiting
+        [C]: ['0x1'], // exited: None
+        [D]: stakerInfo(1, ['0xd2', 100, 300])
+      },
+      [
+        [A, '0xa3', BTC_TOKEN], // a BTC pool of a listed validator
+        [D, '0xd2', STRK_TOKEN], // a STRK pool opened after the list
+        [E, '0xe2', BTC_TOKEN] // a validator with only a BTC pool
+      ]
+    );
+
+    const live = await readLivePools(list, 'sn');
+
+    // Largest total stake first; C has fully exited, E has no STRK pool.
+    expect(live).toEqual({
+      ...list,
+      validators: [
+        {
+          staker: D,
+          pool: normalizeAddress('0xd2'),
+          own: '1',
+          delegated: '100',
+          commission: 300,
+          exiting: false,
+          liveness: undefined
+        },
+        {
+          staker: B,
+          pool: normalizeAddress('0xb2'),
+          own: '5',
+          delegated: '50',
+          commission: 0,
+          exiting: true,
+          liveness: 0.9
+        },
+        {
+          staker: A,
+          pool: normalizeAddress('0xa2'),
+          own: '10',
+          delegated: '20',
+          commission: 800,
+          exiting: false,
+          liveness: 0.9
+        }
+      ]
+    });
+    // The listed validators are read while the events load, then the added
+    // one.
+    expect(requests).toEqual([
+      `get_staker_info_v1 ${A},${B},${C}`,
+      'events from 101',
+      `get_staker_info_v1 ${D}`
+    ]);
+  });
+
+  it('reads the listed validators in one round when no pool was opened', async () => {
+    const requests = fakeStaking({
+      [A]: stakerInfo(1, ['0xa2', 1, 500]),
+      [B]: stakerInfo(1, ['0xb2', 1, 500]),
+      [C]: stakerInfo(1, ['0xc2', 1, 500])
+    });
+
+    const live = await readLivePools(list, 'sn');
+
+    expect(live.validators.map(v => v.staker)).toEqual([A, B, C]);
+    expect(requests).toEqual([
+      `get_staker_info_v1 ${A},${B},${C}`,
+      'events from 101'
+    ]);
+  });
+
+  it('fails instead of showing no stake when a view cannot be read', async () => {
+    fakeStaking({});
+    await expect(readLivePools(list, 'sn')).rejects.toThrow('Execution failed');
+  });
+});
+
 describe('loadPools', () => {
   const config = STAKED_DELEGATION_NETWORKS.sn;
   const realCid = config.poolsCid;
   const snapshot = {
     network: 'sn',
     block: 1,
+    staking: STAKING,
+    token: STRK_TOKEN,
     validators: [
       {
         staker: normalizeAddress(STAKER),
@@ -325,6 +514,7 @@ describe('loadPools', () => {
   afterAll(() => {
     config.poolsCid = realCid;
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('has no validator list before it is loaded', () => {
@@ -363,8 +553,18 @@ describe('loadPools', () => {
     expect(() => getValidators('sn')).toThrow('not loaded');
   });
 
+  it('fails instead of showing the list as current when stake cannot be read live', async () => {
+    respond(bytes);
+    fakeStaking({});
+    await expect(loadPools('sn')).rejects.toThrow('Execution failed');
+    expect(() => getValidators('sn')).toThrow('not loaded');
+  });
+
   it('loads the list by CID with a timeout, once', async () => {
     const fetchMock = respond(bytes);
+    fakeStaking({
+      [normalizeAddress(STAKER)]: stakerInfo(1, ['0x555', 2, 500])
+    });
     expect(await loadPools('sn')).toEqual(snapshot);
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(new RegExp(`^https://.+/ipfs/${config.poolsCid}$`)),

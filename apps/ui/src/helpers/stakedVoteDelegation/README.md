@@ -43,12 +43,18 @@ button opens the validator on Voyager.
   every validator's registry settings, loaded in one request before the rows
   show. Only staked STRK counts (the SNIP excludes BTC pools).
 
-- **Stake, commission** come from `staker_pool_info` / `get_staker_info_v1`
-  at the block of the validator list.
+- **Stake, commission, exiting** are read at the latest block when the page
+  opens (`readLivePools`), with `get_staker_info_v1` for every validator: its
+  `pool_info` is the STRK pool, and it returns None for stakers that fully
+  exited, which are left out. In parallel, `NewDelegationPool` events since
+  the list's block find validators that opened a STRK pool after it; they are
+  read and added. If this read fails the page says it could not load, it
+  never falls back to the list's numbers.
 - **Uptime** is the share of epochs in the last 30 days in which the
   validator attested (`StakerAttestationSuccessful` events of the
-  attestation contract). The denominator is the number of epochs seen in the
-  window, so validators that joined recently read lower than they are.
+  attestation contract), from the validator list, so it is missing for
+  validators added after it. The denominator is the number of epochs seen in
+  the window, so validators that joined recently read lower than they are.
 - **Defaults, vote receivers and records** are read live.
 
 ## Validator profiles
@@ -89,9 +95,8 @@ back to one request per pool. The result is also kept in the browser and
 shown instantly on later visits, then updated in place when a fresh check
 finishes.
 
-Pools are checked even if they were empty when the list was generated, but
-validators that registered after the list was generated are not known:
-regenerate the validator list before launch and periodically after.
+Pools are checked even if they were empty when the list was generated, and
+pools opened since are checked too.
 
 ## Networks
 
@@ -109,7 +114,9 @@ each Starknet network side by side, like `networks/starknet/metadata.ts`.
 
 The staking contract cannot list validators, so the list is a snapshot built
 from `NewDelegationPool` events plus `staker_pool_info` and
-`get_staker_info_v1`. It is not in the repo: it is pinned to IPFS with
+`get_staker_info_v1`. The page only takes from it which validators existed at
+its block and their uptime: regenerate it to refresh uptime and keep the event
+scan short. It is not in the repo: it is pinned to IPFS with
 pineapple, and `config.ts` holds its CID per network (`poolsCid`). The page
 fetches it when it opens, and only accepts content that hashes to that CID.
 

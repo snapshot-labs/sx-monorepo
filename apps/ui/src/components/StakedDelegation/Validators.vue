@@ -145,10 +145,12 @@ watch(
 <template>
   <div>
     <div class="px-4 py-2.5 text-sm italic">
-      Stake at block {{ _n(pools.block)
-      }}{{ pools.liveness ? `, uptime over ${pools.liveness.days} days` : '' }}.
-      Voting power assumes delegators keep the default. Validator settings and
-      records are live.
+      {{
+        pools.liveness
+          ? `Uptime over the ${pools.liveness.days} days before block ${_n(pools.block)}. `
+          : ''
+      }}Voting power assumes delegators keep the default. Stake, validator
+      settings and records are live.
     </div>
     <div class="flex items-center gap-3 px-4 border-y min-h-[62px]">
       <IH-search class="shrink-0" />
