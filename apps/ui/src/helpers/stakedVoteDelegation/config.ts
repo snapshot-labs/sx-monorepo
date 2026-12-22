@@ -59,8 +59,8 @@ export const STAKED_DELEGATION_NETWORKS: Record<
     staking:
       '0x00ca1702e64c81d9a07b86bd2c540188d92a2c73cf5cc0e508d949015e7e84a7',
     explorerUrl: 'https://voyager.online',
-    // block 19252981
-    poolsCid: 'bafkreihq4g3zktgxcosvrvc5sz3d5vd64mw6ls5572o26oovprxa6okzta'
+    // block 19900276
+    poolsCid: 'bafkreihrl3tbj3xk7f5qkcq3byw3axpq46ggihjywaoltbpoz54u4oeasa'
   },
   'sn-sep': {
     name: 'Starknet Sepolia',
@@ -71,8 +71,8 @@ export const STAKED_DELEGATION_NETWORKS: Record<
     staking:
       '0x03745ab04a431fc02871a139be6b93d9260b0ff3e779ad9c8b377183b23109f1',
     explorerUrl: 'https://sepolia.voyager.online',
-    // block 18625341
-    poolsCid: 'bafkreid5ygd3kgxewbhzri4s6tejkzd4lho3442hxzxkg5osdrmfs5e25m'
+    // block 20023260
+    poolsCid: 'bafkreih2e6bzpjcgmqvhemtryysyww6n2o45h257k6pkyge3fqjeheqm3i'
   }
 };
 
