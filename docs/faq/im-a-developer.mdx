@@ -9,7 +9,7 @@ You can find the networks’ IDs here: [https://github.com/snapshot-labs/snapsho
 </Accordion>
 
 <Accordion title="Do we need to deploy an ENS contract on our custom network to be able to support Snapshot?">
-No, it’s not needed.
+No. ENS names are read from Ethereum mainnet on snapshot.box and from Sepolia on testnet.snapshot.box. See [Space IDs and ENS](/developer-guides/networks#space-ids-and-ens).
 </Accordion>
 
 <Accordion title="I think I found a vulnerability on Snapshot. Do you have a bug bounty?">
@@ -19,7 +19,7 @@ Yes, we do. Please create report on the respective repository as showed below:
 </Accordion>
 
 <Accordion title="Is it possible to test Snapshot without creating ENS on mainnet?">
-Yes. You can use [https://testnet.snapshot.org](https://testnet.snapshot.org) with an ENS domain on Goerli Testnet.
+Yes. You can use [testnet.snapshot.box](https://testnet.snapshot.box) with an ENS domain on Sepolia Testnet.
 </Accordion>
 
 <Accordion title="How does Snapshot use IPFS?">
@@ -77,7 +77,7 @@ Have a look at our documentation here: [#create-or-edit-a-space](/tools/snapshot
 ### Adding a network
 
 <Accordion title="How can I add our network to Snapshot?">
-Follow our documentation to learn all the steps to add a new network to Snapshot: [#add-a-new-network](/developer-guides/networks#add-a-new-network)
+Adding an EVM-compatible network to Snapshot is free and takes a few days. A space needs [Snapshot Plus or Snapshot Pro](/user-guides/spaces/upgrade) to use it, unless the network has the Network plan ($14,000 per year), which opens it to any space. See [Add a network](/developer-guides/networks) for the steps, all prices and Snapshot X support. For a non-EVM network, [contact us](/contact-us).
 </Accordion>
 
 <Accordion title="How can I check if the RPC node is a Full Archive Node?">
