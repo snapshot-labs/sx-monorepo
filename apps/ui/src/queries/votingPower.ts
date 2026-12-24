@@ -80,7 +80,7 @@ export async function getVotingPower(
     if (
       err instanceof utils.errors.VotingPowerDetailsError &&
       err.details === 'NOT_READY_YET' &&
-      err.source === 'apeGas'
+      ['apeGas', 'oracle'].includes(err.source)
     ) {
       throw new Error('NOT_READY_YET');
     }
