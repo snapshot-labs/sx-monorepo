@@ -29,7 +29,9 @@ describe('proposals resolver query', () => {
     const [sql, params] = queryAsync.mock.lastCall;
     const [, page, rest] = sql
       .replace(/\s+/g, ' ')
-      .match(/FROM \( (SELECT p\.id FROM .*) \) page (.*)/);
+      .match(
+        /FROM \( (SELECT p\.id, p\.end AS sortValue FROM .*) \) page (.*)/
+      );
 
     expect(page).toContain('AND p.space IN (?)');
     expect(page).toContain('AND LOWER(p.title) LIKE ?');
@@ -37,8 +39,17 @@ describe('proposals resolver query', () => {
     expect(page).toMatch(/ORDER BY p\.end ASC, p\.id ASC LIMIT \?, \?$/);
     expect(params).toEqual([['ens.eth', 'gmx.eth'], '%grant%', 40, 20]);
 
-    // The join does not keep the order of the page.
-    expect(rest).toMatch(/ORDER BY p\.end ASC, p\.id ASC $/);
+    // The join does not keep the order of the page, and sorting on p.* columns
+    // would copy full rows again.
+    expect(rest).toMatch(/ORDER BY page\.sortValue ASC, page\.id ASC $/);
     expect(rest).not.toContain('?');
+  });
+
+  it('reports a database failure instead of an empty list', async () => {
+    queryAsync.mockRejectedValueOnce(new Error('db down'));
+
+    await expect(fetchProposals(null, { first: 20, skip: 0 })).rejects.toThrow(
+      'request failed'
+    );
   });
 });
