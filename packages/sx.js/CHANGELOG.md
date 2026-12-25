@@ -1,5 +1,21 @@
 # @snapshot-labs/sx
 
+## 0.1.12
+
+### Patch Changes
+
+- 018793a: Set Base and Base Sepolia block time to 0.2s
+- cb368c0: Use the decoded transfer recipient for ERC-20 sendToken executions instead of the token contract
+- 1681c74: Add basesep SnapshotX contracts
+- 3ac9f35: Add evmSlotValueV2 and ozVotesStorageProofV2 strategies on Starknet
+- a515e59: Zero-pad merkle whitelist proof elements to 32 bytes before encoding. The whitelist proof server (wls.snapshot.box) can return proof elements with a stripped leading zero byte (31 bytes), which caused an on-chain `InvalidProof()` revert for whitelisted voters whose proof contained a hash starting with a zero byte.
+- e691305: Accept an optional `blockNumber` when proposing on EVM, sent before the strategies for the VotingPowerV2 proposal validation (0 for the current block), and point VotingPowerV2 to its new address
+- 7c2bd7a: Remove the Highlight client (`HighlightEthereumSigClient`), `HIGHLIGHT_DOMAIN`, the Townhall constants and the `Receipt` type
+- b5e7dae: Upgrade starknet.js to 10.8.0 (RPC 0.9 and 0.10), throw when the relayer fails to send a transaction, and remove the unused `feeEstimateOverride` network option
+- 5edbbec: Build with TypeScript 7 compatible tsconfigs (`moduleResolution: Bundler`, explicit `rootDir`). The published JavaScript is unchanged; one declaration file now references `SignatureData` through the package root instead of `./types`.
+- 5f22fe8: Add the VotingPowerV2 proposal validation strategy address to Ethereum, Base and Sepolia
+- 3ebf494: Add VotingPowerWithCooldown proposal validation strategy address to EVM networks
+
 ## 0.1.11
 
 ### Patch Changes
