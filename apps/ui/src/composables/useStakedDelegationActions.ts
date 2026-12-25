@@ -56,7 +56,9 @@ export function useStakedDelegationActions() {
       );
       await waitForRegistryTransaction(txHash);
       await queryClient.invalidateQueries({
-        queryKey: stakedDelegationKeys.all
+        queryKey: stakedDelegationKeys.all,
+        // A registry change leaves the pools and their stake as they are
+        predicate: ({ queryKey }) => queryKey[2] !== 'pools'
       });
       lastSaved.value = { action, txHash };
       uiStore.addNotification('success', 'Saved onchain.');

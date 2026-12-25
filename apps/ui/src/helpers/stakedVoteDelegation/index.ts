@@ -55,6 +55,8 @@ const SCAN_CONCURRENCY = 12;
 const MULTICALL =
   '0x05754af3760f3356da99aea5c3ec39ccac7783d925a19666ebbeca58ff0087f4';
 const MULTICALL_BATCH_SIZE = 100;
+/** Longest wait for the live stake reads, which the RPC provider never times out. */
+const LIVE_TIMEOUT = 20_000;
 
 const providers: Partial<
   Record<StakedDelegationNetworkId, ReturnType<typeof createProvider>>
@@ -461,8 +463,13 @@ async function getStakerInfos(
   );
   return batches
     .flat()
-    .map(result => stakingCallData.parse('get_staker_info_v1', result))
-    .map(info => info as CairoOption<StakerInfo>);
+    .map(
+      result =>
+        stakingCallData.parse(
+          'get_staker_info_v1',
+          result
+        ) as CairoOption<StakerInfo>
+    );
 }
 
 /** Validators that opened a STRK pool after the list's block. */
@@ -487,6 +494,12 @@ async function getNewPoolStakers(
         .filter(({ keys }) => isSameAddress(keys[3], token))
         .map(({ keys }) => normalizeAddress(keys[1]))
     );
+    if (
+      page.continuation_token &&
+      page.continuation_token === continuationToken
+    ) {
+      throw new Error('getEvents repeated its continuation token');
+    }
     continuationToken = page.continuation_token;
   } while (continuationToken);
   return stakers;
@@ -507,7 +520,10 @@ export async function readLivePools(
     getNewPoolStakers(snapshot, networkId),
     getStakerInfos(snapshot, listed, networkId)
   ]);
-  const added = newStakers.filter(staker => !listed.includes(staker));
+  // A validator that exited and staked again opened a second pool
+  const added = [...new Set(newStakers)].filter(
+    staker => !listed.includes(staker)
+  );
   const infos = [
     ...listedInfos,
     ...(await getStakerInfos(snapshot, added, networkId))
@@ -535,16 +551,34 @@ export async function readLivePools(
   return { ...snapshot, validators };
 }
 
+const lists: Partial<Record<StakedDelegationNetworkId, PoolsSnapshot>> = {};
 const pools: Partial<Record<StakedDelegationNetworkId, PoolsSnapshot>> = {};
 
 /**
- * Loads the validator list from IPFS, with stake read live (`readLivePools`).
- * The page waits for it before it renders anything else, so the helpers below
- * read it synchronously with `getPools`.
+ * Loads the validator list from IPFS once, then reads its stake live
+ * (`readLivePools`) on every call. The page waits for it before it renders
+ * anything else, so the helpers below read it synchronously with `getPools`.
  */
 export async function loadPools(networkId = STAKED_DELEGATION_NETWORK) {
-  if (pools[networkId]) return pools[networkId];
+  const list = (lists[networkId] ??= await fetchList(networkId));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('Reading the stake timed out')),
+      LIVE_TIMEOUT
+    );
+  });
+  try {
+    return (pools[networkId] = await Promise.race([
+      readLivePools(list, networkId),
+      timeout
+    ]));
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
+async function fetchList(networkId: StakedDelegationNetworkId) {
   const { poolsCid } = getStakedDelegationConfig(networkId);
   const res = await fetch(getUrl(poolsCid)!, {
     signal: AbortSignal.timeout(10_000)
@@ -561,7 +595,7 @@ export async function loadPools(networkId = STAKED_DELEGATION_NETWORK) {
   if (snapshot.network !== networkId) {
     throw new Error(`The validator list is for ${snapshot.network}`);
   }
-  return (pools[networkId] = await readLivePools(snapshot, networkId));
+  return snapshot;
 }
 
 /** The validator list. Throws until `loadPools` has resolved. */

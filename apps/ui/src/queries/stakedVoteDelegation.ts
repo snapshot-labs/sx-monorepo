@@ -49,13 +49,13 @@ function isEnabled(address: MaybeRefOrGetter<string>) {
   return !!value && isValidStarknetAddress(value);
 }
 
-/** The validator list, loaded once from IPFS when the page opens. */
+/** The validator list with its live stake, loaded when the page opens. */
 export function usePoolsQuery() {
   return useQuery({
     queryKey: stakedDelegationKeys.pools(),
     queryFn: () => loadPools(),
     staleTime: Infinity,
-    // A gateway that never answers takes 10 s per try
+    // A gateway or node that never answers takes 10 s or 20 s per try
     retry: 1
   });
 }

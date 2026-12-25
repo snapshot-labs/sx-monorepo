@@ -48,8 +48,12 @@ button opens the validator on Voyager.
   `pool_info` is the STRK pool, and it returns None for stakers that fully
   exited, which are left out. In parallel, `NewDelegationPool` events since
   the list's block find validators that opened a STRK pool after it; they are
-  read and added. If this read fails the page says it could not load, it
-  never falls back to the list's numbers.
+  read and added. If this read fails, or takes more than 20 seconds twice
+  (it is retried once), the page says it could not load, it never falls back
+  to the list's numbers.
+  The list itself is fetched once per session. The stake is read again when
+  the page opens more than 5 minutes after it was last left (Vue Query's
+  garbage collection), so coming back sooner shows the earlier read.
 - **Uptime** is the share of epochs in the last 30 days in which the
   validator attested (`StakerAttestationSuccessful` events of the
   attestation contract), from the validator list, so it is missing for

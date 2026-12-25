@@ -382,14 +382,14 @@ describe('readLivePools', () => {
     generatedAt: '',
     staking: STAKING,
     token: STRK_TOKEN,
-    validators: [A, B, C].map(staker => ({
+    validators: [A, B, C].map((staker, i) => ({
       staker,
       pool: normalizeAddress('0x1'),
       own: '1',
       delegated: '1',
       commission: 500,
       exiting: false,
-      liveness: 0.9
+      liveness: [0.9, 0.8, 0.7][i]
     }))
   };
 
@@ -407,7 +407,8 @@ describe('readLivePools', () => {
       },
       [
         [A, '0xa3', BTC_TOKEN], // a BTC pool of a listed validator
-        [D, '0xd2', STRK_TOKEN], // a STRK pool opened after the list
+        [D, '0xd0', STRK_TOKEN], // a STRK pool opened after the list,
+        [D, '0xd2', STRK_TOKEN], // and again after D exited and staked again
         [E, '0xe2', BTC_TOKEN] // a validator with only a BTC pool
       ]
     );
@@ -434,7 +435,7 @@ describe('readLivePools', () => {
           delegated: '50',
           commission: 0,
           exiting: true,
-          liveness: 0.9
+          liveness: 0.8
         },
         {
           staker: A,
@@ -476,6 +477,21 @@ describe('readLivePools', () => {
     fakeStaking({});
     await expect(readLivePools(list, 'sn')).rejects.toThrow('Execution failed');
   });
+
+  it('stops when getEvents repeats its continuation token', async () => {
+    fakeStaking({
+      [A]: stakerInfo(1, ['0xa2', 1, 500]),
+      [B]: stakerInfo(1, ['0xb2', 1, 500]),
+      [C]: stakerInfo(1, ['0xc2', 1, 500])
+    });
+    vi.spyOn(RpcProvider.prototype, 'getEvents').mockResolvedValue({
+      events: [],
+      continuation_token: 'same'
+    } as never);
+    await expect(readLivePools(list, 'sn')).rejects.toThrow(
+      'repeated its continuation token'
+    );
+  });
 });
 
 describe('loadPools', () => {
@@ -511,10 +527,14 @@ describe('loadPools', () => {
     config.poolsCid = await getCid(bytes);
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
   afterAll(() => {
     config.poolsCid = realCid;
     vi.unstubAllGlobals();
-    vi.restoreAllMocks();
   });
 
   it('has no validator list before it is loaded', () => {
@@ -554,26 +574,56 @@ describe('loadPools', () => {
   });
 
   it('fails instead of showing the list as current when stake cannot be read live', async () => {
-    respond(bytes);
+    const fetchMock = respond(bytes);
     fakeStaking({});
     await expect(loadPools('sn')).rejects.toThrow('Execution failed');
     expect(() => getValidators('sn')).toThrow('not loaded');
-  });
-
-  it('loads the list by CID with a timeout, once', async () => {
-    const fetchMock = respond(bytes);
-    fakeStaking({
-      [normalizeAddress(STAKER)]: stakerInfo(1, ['0x555', 2, 500])
-    });
-    expect(await loadPools('sn')).toEqual(snapshot);
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(new RegExp(`^https://.+/ipfs/${config.poolsCid}$`)),
       { signal: expect.any(AbortSignal) }
     );
-    expect(getValidators('sn')).toEqual(snapshot.validators);
+  });
 
-    await loadPools('sn');
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+  it('fails when the stake cannot be read in time', async () => {
+    respond(bytes);
+    // A node that accepts the requests and never answers
+    vi.spyOn(RpcProvider.prototype, 'callContract').mockReturnValue(
+      new Promise(() => {})
+    );
+    vi.spyOn(RpcProvider.prototype, 'getEvents').mockReturnValue(
+      new Promise(() => {})
+    );
+    vi.useFakeTimers();
+    const loading = loadPools('sn');
+    const failed = expect(loading).rejects.toThrow('timed out');
+    await vi.advanceTimersByTimeAsync(20_000);
+    await failed;
+    expect(() => getValidators('sn')).toThrow('not loaded');
+  });
+
+  it('fetches the list once and reads the stake on every call', async () => {
+    const fetchMock = respond(bytes);
+    const staker = normalizeAddress(STAKER);
+    fakeStaking({ [staker]: stakerInfo(4, ['0x555', 7, 300]) });
+    const live = {
+      ...snapshot,
+      validators: [
+        { ...snapshot.validators[0], own: '4', delegated: '7', commission: 300 }
+      ]
+    };
+    expect(await loadPools('sn')).toEqual(live);
+    expect(getValidators('sn')).toEqual(live.validators);
+    const fetches = fetchMock.mock.calls.length;
+
+    fakeStaking({ [staker]: stakerInfo(5, ['0x555', 9, 300], 1_700_000_000) });
+    expect(getValidators('sn')).toEqual(live.validators);
+    expect((await loadPools('sn')).validators[0]).toMatchObject({
+      own: '5',
+      delegated: '9',
+      exiting: true
+    });
+    expect(getValidators('sn')[0].own).toBe('5');
+    expect(fetchMock).toHaveBeenCalledTimes(fetches);
   });
 });
 
