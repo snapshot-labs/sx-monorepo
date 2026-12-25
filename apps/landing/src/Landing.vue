@@ -551,16 +551,14 @@ onMounted(() => {
       <Contributors
         class="pointer-events-none absolute inset-x-0 bottom-[53px] top-0 z-[6]"
         :tile="closing.tile"
-        :bloom="closing.bloom"
+        :branch="closing.branch"
       />
-      <!-- The copy is cut out of the picture's bottom corners, down to the
-      footer. -->
       <div
-        class="pointer-events-none absolute inset-x-0 bottom-[53px] z-10 flex flex-col md:flex-row md:items-end md:justify-between"
+        class="pointer-events-none absolute inset-0 z-10 mx-auto flex max-w-[1400px] flex-col gap-6 px-5 pb-8 pt-[215.5px]"
         :inert="closing.button < 1"
       >
         <h2
-          class="pointer-events-auto bg-white px-5 pt-4 text-[44px] [text-wrap:balance] leading-[1.1] md:max-w-[56%] md:pb-3 md:pt-5 md:text-[clamp(44px,5.3vw,96px)]"
+          class="pointer-events-auto -ml-5 w-fit max-w-[800px] bg-white px-5 py-3 text-[44px] leading-[1.1] md:text-[76px]"
           :style="{ transform: `translateX(${-100 * (1 - closing.title)}vw)` }"
         >
           <Words
@@ -568,27 +566,29 @@ onMounted(() => {
             :shift="i => 110 * (1 - closing.word(i))"
           />
         </h2>
-        <div
-          class="pointer-events-auto bg-white px-5 pb-3 pt-3 md:w-[38%] md:max-w-[600px] md:pt-5"
-          :style="{ transform: `translateX(${100 * (1 - closing.text)}vw)` }"
-        >
-          <p
-            class="text-[19px] leading-[24px] lg:text-[22px] lg:leading-[27px]"
-          >
-            Snapshot is fully open source under the MIT license, its contracts
-            are audited, and the app has no trackers or telemetry. Anyone can
-            read the code and help build what comes next.
-          </p>
-          <a
-            href="https://github.com/snapshot-labs/sx-monorepo"
-            target="_blank"
-            class="mt-4 flex h-[53px] w-fit items-center whitespace-nowrap rounded-full bg-black px-4 text-[19px] leading-[29px] text-white"
-            :style="{
-              transform: `translateX(${100 * (1 - closing.button)}vw)`
-            }"
-          >
-            View on GitHub →
-          </a>
+        <div class="flex justify-end">
+          <div class="w-full max-w-[760px]">
+            <p
+              class="pointer-events-auto -mx-5 bg-white px-5 py-3 text-[22px] leading-[1.2] md:text-[26px]"
+              :style="{
+                transform: `translateX(${100 * (1 - closing.text)}vw)`
+              }"
+            >
+              Snapshot is fully open source under the MIT license, its contracts
+              are audited, and the app has no trackers or telemetry. Anyone can
+              read the code and help build what comes next.
+            </p>
+            <a
+              href="https://github.com/snapshot-labs/sx-monorepo"
+              target="_blank"
+              class="pointer-events-auto flex h-[53px] w-fit items-center whitespace-nowrap rounded-full bg-black px-4 text-[19px] leading-[29px] text-white"
+              :style="{
+                transform: `translateX(${100 * (1 - closing.button)}vw)`
+              }"
+            >
+              View on GitHub →
+            </a>
+          </div>
         </div>
       </div>
     </div>

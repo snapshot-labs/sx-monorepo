@@ -93,12 +93,12 @@ describe('closingParts', () => {
     ]);
   });
 
-  test('brings the poster in tile by tile, then its flower', () => {
+  test('brings the poster in tile by tile, then its branch', () => {
     const parts = closingParts(0.76);
     expect(parts.tile(0)).toBeGreaterThan(parts.tile(10));
-    expect(parts.bloom).toBe(0);
+    expect(parts.branch).toBe(0);
     const end = closingParts(1);
-    expect([end.tile(0), end.tile(23), end.bloom]).toEqual([1, 1, 1]);
+    expect([end.tile(0), end.tile(23), end.branch]).toEqual([1, 1, 1]);
   });
 
   test('is in place at the end', () => {

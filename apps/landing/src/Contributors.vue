@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { BloomSize, drawBloom, isHeart } from './bloom';
+import { BranchSize, drawBranch } from './branch';
 
 // The last slide's picture, all over it: the avatars of the top contributors
-// to the public snapshot-labs repositories under a flower drawn in letters.
+// to the public snapshot-labs repositories under a branch drawn in letters.
 const props = defineProps<{
-  // How far tile i has come in, and how far the flower has grown, 0 to 1.
+  // How far tile i has come in, and how far the branch has grown, 0 to 1.
   tile: (i: number) => number;
-  bloom: number;
+  branch: number;
 }>();
 
 // The avatars' frame, in squares, covering the slide from its top: narrow
@@ -67,30 +67,34 @@ onMounted(() => {
   addEventListener('load', onLoad);
   const el = canvas.value!;
   const ctx = el.getContext('2d');
-  // The flower's shape, one pixel per cell.
+  // The branch's shape, one pixel per cell.
   const grid = document
     .createElement('canvas')
     .getContext('2d', { willReadFrequently: true });
   if (!ctx || !grid) return;
 
-  let size: BloomSize = { width: 0, height: 0, cellX: 12, cellY: 20 };
+  let size: BranchSize = { width: 0, height: 0, cellX: 12, cellY: 20 };
   let ratio = 1;
   let time = 0;
   const draw = () => {
     const { cellX, cellY } = size;
     const { width: cols, height: rows } = grid.canvas;
     ctx.clearRect(0, 0, el.width, el.height);
-    if (!props.bloom || !cols || !rows) return;
-    // The copy takes the bottom of the slide, more of it on narrow screens.
-    const center = size.height * (size.width < 768 ? 0.31 : 0.44);
-    drawBloom(grid, size, center, props.bloom, time);
+    if (!props.branch || !cols || !rows) return;
+    drawBranch(grid, size, props.branch, time);
     const { data } = grid.getImageData(0, 0, cols, rows);
     ctx.font = `${cellY * 0.9 * ratio}px ui-monospace, Menlo, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const isFilled = (col: number, row: number) =>
+      col < 0 ||
+      row < 0 ||
+      col >= cols ||
+      row >= rows ||
+      data[(row * cols + col) * 4 + 3]! >= 110;
     for (let row = 0; row < rows; row += 1) {
       for (let col = 0; col < cols; col += 1) {
-        if (data[(row * cols + col) * 4 + 3]! < 110) continue;
+        if (!isFilled(col, row)) continue;
         // On whole pixels, so no seam shows between cells.
         const left = Math.round(col * cellX * ratio);
         const top = Math.round(row * cellY * ratio);
@@ -98,12 +102,17 @@ onMounted(() => {
         const bottom = Math.round((row + 1) * cellY * ratio);
         ctx.fillStyle = '#fafe69';
         ctx.fillRect(left, top, right - left, bottom - top);
+        // The letters are on the edges and the veins.
+        const isVein = data[(row * cols + col) * 4]! > 110;
+        const isInside =
+          isFilled(col - 2, row) &&
+          isFilled(col + 2, row) &&
+          isFilled(col, row - 1) &&
+          isFilled(col, row + 1);
+        if (isInside && !isVein) continue;
         // Each cell changes its letter at its own time, every 4 seconds.
         const turn = Math.floor(time / 4 + hash(col, row, 2));
         if (hash(col, row, turn + 3) > 0.75) continue;
-        if (isHeart((col + 0.5) * cellX, (row + 0.5) * cellY, size, center)) {
-          continue;
-        }
         const letter = Math.floor(hash(row, col, turn) * LETTERS.length);
         ctx.fillStyle = '#000';
         ctx.fillText(LETTERS[letter]!, (left + right) / 2, (top + bottom) / 2);
@@ -113,7 +122,7 @@ onMounted(() => {
 
   const observer = new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = el;
-    const cellX = width < 768 ? 9 : 12;
+    const cellX = width < 768 ? 8 : 10;
     size = { width, height, cellX, cellY: (cellX * 5) / 3 };
     ratio = Math.min(devicePixelRatio || 1, 2);
     el.width = Math.round(width * ratio);
@@ -123,10 +132,10 @@ onMounted(() => {
     draw();
   });
   observer.observe(el);
-  const unwatch = watch(() => props.bloom, draw);
+  const unwatch = watch(() => props.branch, draw);
   const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timer = setInterval(() => {
-    if (isStill || !props.bloom) return;
+    if (isStill || !props.branch) return;
     time += TICK_MS / 1000;
     draw();
   }, TICK_MS);
