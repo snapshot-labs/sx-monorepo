@@ -14,32 +14,33 @@ const props = defineProps<{
 // screens show its middle.
 const FRAME = { width: 16, height: 10 };
 // By number of commits, less those with GitHub's default avatar: x, y, width
-// and height, each over the ones before it.
+// and height, each over the ones before it. The lower part stays
+// mostly white, with a few small ones.
 const TILES: [string, number, number, number, number][] = [
-  ['bonustrack', 2, 3, 4, 4],
-  ['Sekhmet', 6, 3, 4, 3],
-  ['ChaituVR', 10, 3, 4, 4],
+  ['bonustrack', 2, 3, 3, 3],
+  ['Sekhmet', 6, 3, 4, 2],
+  ['ChaituVR', 10, 3, 4, 3],
   ['wa0x6e', 6, 0, 4, 3],
-  ['samwhosung', 8, 5, 3, 3],
+  ['samwhosung', 8, 5, 2, 2],
   ['Orland0x', 3, 0, 3, 3],
   ['pscott', 10, 0, 3, 3],
-  ['tony8713', 5, 6, 3, 3],
+  ['tony8713', 5, 5, 2, 2],
   ['mktcode', 13, 2, 1, 1],
   ['chai3-bot', 14, 1, 2, 3],
   ['vnmtvlv', 0, 2, 2, 2],
-  ['Todmy', 14, 4, 2, 3],
+  ['Todmy', 14, 4, 2, 2],
   ['midgerate', 1, 0, 2, 2],
-  ['arr00', 3, 7, 2, 3],
-  ['metrox-eth', 11, 7, 3, 3],
-  ['perfectmak', 0, 5, 2, 2],
-  ['gokaiorg', 8, 8, 2, 2],
+  ['arr00', 3, 6, 1, 1],
+  ['metrox-eth', 12, 6, 2, 2],
+  ['perfectmak', 0, 4, 2, 2],
+  ['gokaiorg', 10, 7, 1, 1],
   ['daywiss', 2, 2, 1, 1],
-  ['carlosfebres', 1, 7, 2, 2],
+  ['carlosfebres', 1, 6, 1, 1],
   ['ethedev', 13, 1, 1, 1],
-  ['andytcf', 1, 4, 1, 1],
-  ['harshmaur', 14, 7, 2, 2],
-  ['zzuziak', 5, 5, 1, 1],
-  ['maxaleks', 10, 8, 1, 1]
+  ['andytcf', 4, 8, 1, 1],
+  ['harshmaur', 15, 6, 1, 1],
+  ['zzuziak', 7, 7, 1, 1],
+  ['maxaleks', 14, 8, 1, 1]
 ];
 const IMAGES = import.meta.glob<string>('./contributors/*.webp', {
   eager: true,
