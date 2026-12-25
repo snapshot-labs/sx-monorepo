@@ -27,6 +27,14 @@ and votes.
   listed in Starknet's organization config.
 - **When your choice counts**: open votes and polls, and a preview of who
   votes with your stake before you save.
+- **Voting power** of the connected wallet ("Your vote") and of each
+  validator's vote receiver (validator page) comes from score-api's
+  `strk-staked-delegation` strategy at the latest block: the SNIP rules
+  applied to every delegator, the number a poll using that strategy counts.
+  It is only shown on mainnet (the strategy does not support Sepolia). If
+  score-api fails, the page says so instead of showing 0. The validators
+  table keeps its own estimate (below), as running the strategy for every
+  row would be too slow.
 
 ## Validators dashboard
 

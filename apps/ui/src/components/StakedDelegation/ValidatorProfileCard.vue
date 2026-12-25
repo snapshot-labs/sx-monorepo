@@ -5,6 +5,7 @@ import {
   getValidator,
   getValidatorProfile,
   getValidators,
+  hasVotingPower,
   isSameAddress,
   shareOf,
   shortenVoter,
@@ -12,8 +13,16 @@ import {
   ValidatorConfig
 } from '@/helpers/stakedVoteDelegation';
 import { VotingRecord } from '@/helpers/stakedVoteDelegation/votingRecord';
-import { useValidatorNamesQuery } from '@/queries/stakedVoteDelegation';
-import { _p, getSocialNetworksLink, shortenAddress } from '@/helpers/utils';
+import {
+  useValidatorNamesQuery,
+  useVotingPowerQuery
+} from '@/queries/stakedVoteDelegation';
+import {
+  _p,
+  _vp,
+  getSocialNetworksLink,
+  shortenAddress
+} from '@/helpers/utils';
 
 const props = defineProps<{
   staker: string;
@@ -59,6 +68,13 @@ const socials = computed(() =>
     github: snapshot.value?.github
   })
 );
+
+// Votes are cast by the vote receiver, with everything sent to it
+const {
+  data: votingPower,
+  isPending: isVotingPowerPending,
+  isError: isVotingPowerError
+} = useVotingPowerQuery(() => props.config?.voteReceiver ?? '');
 
 const allStake = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
 </script>
@@ -172,7 +188,10 @@ const allStake = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
         </div>
       </div>
 
-      <div class="border rounded-lg grid grid-cols-2 md:grid-cols-4">
+      <div
+        class="border rounded-lg grid grid-cols-2"
+        :class="hasVotingPower() ? 'md:grid-cols-5' : 'md:grid-cols-4'"
+      >
         <div class="px-4 py-3 border-b md:border-b-0 border-r">
           <UiEyebrow class="text-skin-text">Stake</UiEyebrow>
           <div
@@ -189,7 +208,28 @@ const allStake = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
             "
           />
         </div>
-        <div class="px-4 py-3 border-b md:border-b-0 md:border-r">
+        <div
+          v-if="hasVotingPower()"
+          class="px-4 py-3 border-b md:border-b-0 md:border-r"
+        >
+          <UiEyebrow class="text-skin-text">Voting power</UiEyebrow>
+          <UiLoading v-if="isVotingPowerPending" class="mt-1" />
+          <div
+            v-else
+            class="text-skin-heading text-md"
+            v-text="isVotingPowerError ? '—' : `${_vp(votingPower!)} STRK`"
+          />
+          <div
+            v-if="config && !isSameAddress(config.voteReceiver, staker)"
+            class="text-skin-text text-[14px] truncate"
+          >
+            Of {{ shortenVoter(config.voteReceiver) }}
+          </div>
+        </div>
+        <div
+          class="px-4 py-3 border-b md:border-b-0"
+          :class="hasVotingPower() ? 'border-r' : 'md:border-r'"
+        >
           <UiEyebrow class="text-skin-text">Uptime · 30d</UiEyebrow>
           <div
             class="text-skin-heading text-md"
@@ -200,7 +240,12 @@ const allStake = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
             "
           />
         </div>
-        <div class="px-4 py-3 border-r">
+        <div
+          class="px-4 py-3"
+          :class="
+            hasVotingPower() ? 'border-b md:border-b-0 md:border-r' : 'border-r'
+          "
+        >
           <UiEyebrow class="text-skin-text">Governance record</UiEyebrow>
           <div class="pt-1">
             <StakedDelegationRecordDots
@@ -209,7 +254,10 @@ const allStake = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
             />
           </div>
         </div>
-        <div class="px-4 py-3">
+        <div
+          class="px-4 py-3"
+          :class="{ 'col-span-2 md:col-span-1': hasVotingPower() }"
+        >
           <UiEyebrow class="text-skin-text">Default delegations</UiEyebrow>
           <UiLoading v-if="!config" class="mt-1" />
           <template v-else>

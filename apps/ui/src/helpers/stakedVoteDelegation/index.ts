@@ -377,6 +377,51 @@ export function defaultVotingPower(
     : BigInt(validator.own);
 }
 
+const SCORES_URL = 'https://score.snapshot.org/api/scores';
+
+/** Whether score-api can compute voting power there: its strategy is mainnet only. */
+export function hasVotingPower(networkId = STAKED_DELEGATION_NETWORK) {
+  return networkId === 'sn';
+}
+
+/**
+ * Voting power of `address` at the latest block, in STRK, from the
+ * `strk-staked-delegation` strategy of score-api: the SNIP rules applied to
+ * every delegator, as a poll using that strategy would count it.
+ */
+export async function getVotingPower(
+  address: string,
+  networkId = STAKED_DELEGATION_NETWORK
+): Promise<number> {
+  const voter = normalizeAddress(address);
+  const res = await fetch(SCORES_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({
+      params: {
+        network: getStakedDelegationConfig(networkId).chainId,
+        snapshot: 'latest',
+        space: '',
+        addresses: [voter],
+        strategies: [{ name: 'strk-staked-delegation', params: {} }]
+      }
+    })
+  });
+  const body = await res.json();
+  const scores = body.result?.scores?.[0];
+  if (!res.ok || !scores) {
+    throw new Error(body.error?.data ?? `score-api ${res.status}`);
+  }
+  // Addresses without voting power are left out
+  const [, value = 0] =
+    Object.entries(scores).find(([key]) => isSameAddress(key, voter)) ?? [];
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('score-api returned an invalid voting power');
+  }
+  return value;
+}
+
 /** What validators are ordered by: voting power, or stake if `config` is unknown. */
 export function votingPowerOrStake(
   validator: ValidatorPool,

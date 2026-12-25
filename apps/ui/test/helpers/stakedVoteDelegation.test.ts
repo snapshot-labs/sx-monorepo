@@ -18,7 +18,9 @@ import {
   getCid,
   getValidatorProfile,
   getValidators,
+  getVotingPower,
   GOVERNANCE_SPACES,
+  hasVotingPower,
   isSameAddress,
   isValidStarknetAddress,
   loadPools,
@@ -706,6 +708,76 @@ describe('formatStrk', () => {
     expect(formatStrk(1_234_567n * 10n ** 18n)).toBe(_vp(1_234_567));
     expect(formatStrk('1500000000000000000')).toBe(_vp(1.5));
     expect(formatStrk(0n)).toBe(_vp(0));
+  });
+});
+
+describe('getVotingPower', () => {
+  const VOTER = normalizeAddress('0xabc');
+
+  function respond(body: unknown, status = 200) {
+    const fetchMock = vi.fn<
+      (url: string, init: RequestInit) => Promise<Response>
+    >(async () => new Response(JSON.stringify(body), { status }));
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('is only available on mainnet', () => {
+    expect(hasVotingPower('sn')).toBe(true);
+    expect(hasVotingPower('sn-sep')).toBe(false);
+  });
+
+  it('asks score-api for the strategy at the latest block', async () => {
+    const fetchMock = respond({
+      result: { state: 'pending', scores: [{ [VOTER]: 1234.5 }] }
+    });
+
+    await expect(getVotingPower('0xabc', 'sn')).resolves.toBe(1234.5);
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://score.snapshot.org/api/scores');
+    expect(init.signal).toBeInstanceOf(AbortSignal);
+    expect(JSON.parse(init.body as string)).toEqual({
+      params: {
+        network: constants.StarknetChainId.SN_MAIN,
+        snapshot: 'latest',
+        space: '',
+        addresses: [VOTER],
+        strategies: [{ name: 'strk-staked-delegation', params: {} }]
+      }
+    });
+  });
+
+  it('reads an address left out of the scores as 0', async () => {
+    respond({ result: { scores: [{}] } });
+    await expect(getVotingPower('0xabc', 'sn')).resolves.toBe(0);
+  });
+
+  it('matches the address whatever its padding or case', async () => {
+    respond({ result: { scores: [{ '0xABC': 7 }] } });
+    await expect(getVotingPower(VOTER, 'sn')).resolves.toBe(7);
+  });
+
+  it('fails on a score-api error instead of reading 0', async () => {
+    respond(
+      { error: { code: 500, data: 'strk-staked-delegation failed' } },
+      500
+    );
+    await expect(getVotingPower('0xabc', 'sn')).rejects.toThrow(
+      'strk-staked-delegation failed'
+    );
+  });
+
+  it('fails on a malformed answer', async () => {
+    respond({ result: {} });
+    await expect(getVotingPower('0xabc', 'sn')).rejects.toThrow();
+    respond({ result: { scores: [{ [VOTER]: 'NaN' }] } });
+    await expect(getVotingPower('0xabc', 'sn')).rejects.toThrow(
+      'invalid voting power'
+    );
   });
 });
 
