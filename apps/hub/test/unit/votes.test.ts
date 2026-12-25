@@ -287,6 +287,40 @@ describe('votes resolver index usage', () => {
     expect(votesParams.slice(0, 2)).toEqual(['magicappstore.eth', PROPOSAL]);
   });
 
+  it.each([
+    ['a vp filter', { where: { space: 'ens.eth', vp_gt: 1000 } }],
+    ['the vp order', { where: { space: 'ens.eth' }, orderBy: 'vp' }],
+    ['a single space_in', { where: { space_in: ['ens.eth'] } }],
+    ['a proposal vp filter', { where: { proposal: PROPOSAL, vp_gt: 1000 } }]
+  ])(
+    'keeps a one-space query off the all-spaces index with %s',
+    async (_label, args) => {
+      queryAsync.mockImplementation(async sql =>
+        sql.includes('FROM proposals') ? [{ space: 'ens.eth' }] : []
+      );
+
+      await fetchVotes(null, { first: 1, skip: 0, ...args });
+
+      const [votesSql] = queryAsync.mock.lastCall;
+      expect(votesSql).toContain('IGNORE INDEX (idx_votes_on_created_id)');
+      expect(votesSql).not.toContain('FORCE INDEX');
+      expect(votesSql).toContain('v.space = ?');
+    }
+  );
+
+  it.each([
+    ['no filter', {}],
+    ['several spaces', { space_in: ['ens.eth', 'gmx.eth'] }],
+    ['an excluded space', { space_not: 'ens.eth' }]
+  ])('leaves the index choice open with %s', async (_label, where) => {
+    queryAsync.mockResolvedValueOnce([]);
+
+    await fetchVotes(null, { first: 1, skip: 0, where });
+
+    const [votesSql] = queryAsync.mock.calls[0];
+    expect(votesSql).not.toContain('INDEX');
+  });
+
   it('matches the id tie-break to an ascending sort direction', async () => {
     queryAsync.mockResolvedValueOnce([]);
 
