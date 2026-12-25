@@ -90,6 +90,8 @@ export default async function (parent, args) {
   orderDirection = orderDirection.toUpperCase();
   if (!['ASC', 'DESC'].includes(orderDirection)) orderDirection = 'DESC';
 
+  // Pick the page first, then read its full rows. Both sorts must stay on small
+  // columns: sorting full rows makes MySQL copy the body of every one of them.
   const query = `
     SELECT
       p.*,
@@ -102,11 +104,17 @@ export default async function (parent, args) {
       spaces.verified as spaceVerified,
       spaces.turbo_expiration as spaceTurboExpiration,
       spaces.hibernated as spaceHibernated
-    FROM proposals p
+    FROM (
+      SELECT p.id, ${orderBy} AS sortValue
+      FROM proposals p
+      INNER JOIN spaces ON spaces.id = p.space
+      WHERE p.space NOT IN (SELECT id FROM spaces WHERE deleted = 1) ${queryStr} ${searchSql}
+      ORDER BY ${orderBy} ${orderDirection}, p.id ASC LIMIT ?, ?
+    ) page
+    INNER JOIN proposals p ON p.id = page.id
     INNER JOIN spaces ON spaces.id = p.space
     LEFT JOIN skins ON spaces.id = skins.id
-    WHERE p.space NOT IN (SELECT id FROM spaces WHERE deleted = 1) ${queryStr} ${searchSql}
-    ORDER BY ${orderBy} ${orderDirection}, p.id ASC LIMIT ?, ?
+    ORDER BY page.sortValue ${orderDirection}, page.id ASC
   `;
   params.push(skip, first);
   try {
