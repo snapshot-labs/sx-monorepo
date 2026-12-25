@@ -118,9 +118,14 @@ async function query(parent, args, context?, info?) {
     typeof where.proposal === 'string' &&
     typeof where.space === 'string' &&
     orderBy === 'v.created';
-  const indexHint = forceProposalIndex
-    ? 'FORCE INDEX (idx_votes_on_space_proposal_created_id)'
-    : '';
+  let indexHint = '';
+  if (forceProposalIndex) {
+    indexHint = 'FORCE INDEX (idx_votes_on_space_proposal_created_id)';
+  } else if (typeof where.space === 'string') {
+    // Within one space, (space, created, id) gives the same order without
+    // walking the votes of every other space, which the planner can still pick.
+    indexHint = 'IGNORE INDEX (idx_votes_on_created_id)';
+  }
 
   // cb = -3 marks votes of deleted proposals, pending deletion by the sequencer
   const query = `
