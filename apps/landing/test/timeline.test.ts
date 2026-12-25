@@ -86,11 +86,19 @@ describe('both steps', () => {
 });
 
 describe('closingParts', () => {
-  test('stays away until the ripples have swept in', () => {
+  test('stays away until the white page has swept in', () => {
     const parts = closingParts(0.7);
     expect([parts.title, parts.text, parts.button, parts.word(0)]).toEqual([
       0, 0, 0, 0
     ]);
+  });
+
+  test('brings the poster in tile by tile, then its octopus', () => {
+    const parts = closingParts(0.76);
+    expect(parts.tile(0)).toBeGreaterThan(parts.tile(10));
+    expect(parts.octopus).toBe(0);
+    const end = closingParts(1);
+    expect([end.tile(0), end.tile(23), end.octopus]).toEqual([1, 1, 1]);
   });
 
   test('is in place at the end', () => {

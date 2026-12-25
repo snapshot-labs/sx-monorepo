@@ -1,6 +1,6 @@
 // Scroll choreography: each part of the hero leaves on its own schedule as
 // the glyph field takes over (see scene.ts), copy passes over the field, then
-// rings spread out from one point and the closing copy comes in.
+// the contributors' poster and the closing copy come in over a white page.
 
 export function smoothstep(from: number, to: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
@@ -19,7 +19,7 @@ export function scrollProgress(
 }
 
 // The page scrolls through two steps of the same length, the hero to the
-// field and the field to the rings. Both run the same schedule in their own
+// field and the field to the poster. Both run the same schedule in their own
 // time, from 0 to 1: the copy leaves, the next slide pushes in, then its copy
 // comes in. As the page opens, the hero comes in the same way, over a step
 // before them: progress from -STEP to 0.
@@ -71,9 +71,15 @@ export function fieldParts(progress: number) {
   };
 }
 
-// How far each part of the closing copy has come in.
+// How far each part of the closing copy has come in, with the picture behind it
+// (Contributors.vue): its tiles one after another, then its octopus.
 export function closingParts(progress: number) {
-  return copyIn(stepTime(progress, 1));
+  const t = stepTime(progress, 1);
+  return {
+    ...copyIn(t),
+    tile: (i: number) => smoothstep(0.4 + i * 0.012, 0.62 + i * 0.012, t),
+    octopus: smoothstep(0.6, 1, t)
+  };
 }
 
 // How far each part of the hero's copy has come in as the page opens.

@@ -24,7 +24,7 @@ const vertexShader = /* glsl */ `
 
 // Draws the whole field on the hero's ASCII grid, cell by cell. Each cell goes
 // from the hero's glyph, to pixel blocks and binary digits streaming sideways,
-// to rings that spread out from one point until they fill the band.
+// to the white page the contributors' poster comes in over.
 const fragmentShader = /* glsl */ `
   precision highp float;
   uniform sampler2D uKinds;
@@ -36,7 +36,7 @@ const fragmentShader = /* glsl */ `
   uniform float uRatio;
   uniform float uProgress;
   uniform float uTime;
-  uniform vec4 uBoxes[30];
+  uniform vec4 uBoxes[20];
   uniform float uNow;
   uniform vec3 uRipples[${RIPPLES}];
 
@@ -44,14 +44,12 @@ const fragmentShader = /* glsl */ `
   const float BASELINE = ${ASCII_GLYPH.baseline};
   const float STEP = ${STEP.toFixed(3)};
   // The reference screen's width and half its columns (FIELD_REFERENCE): past
-  // it, the field and the rings stay in place next to the centered copy.
+  // it, the field stays in place next to the centered copy.
   const float REF_WIDTH = ${FIELD_REFERENCE.width.toFixed(1)};
   const float REF_HALF_COLS = ${(FIELD_REFERENCE.cols / 2).toFixed(1)};
   const float PUSH_START = ${PUSH.start.toFixed(3)};
   const float PUSH_LENGTH = ${PUSH.length.toFixed(3)};
   const vec4 BLACK = vec4(0.0, 0.0, 0.0, 1.0);
-  // #252525, the rings' rectangles.
-  const vec4 GRAY = vec4(0.145, 0.145, 0.145, 1.0);
   const vec4 WHITE = vec4(1.0);
   const vec4 CYAN = vec4(0.435, 0.863, 0.867, 1.0);
   const vec4 YELLOW = vec4(0.98, 0.996, 0.412, 1.0);
@@ -91,54 +89,39 @@ const fragmentShader = /* glsl */ `
 
   // How far the push into the next slide has come in step (-1 the blank page
   // to the hero as the page opens, 0 the hero to the field, 1 the field to
-  // the rings), from 0 to 1 (see PUSH in timeline.ts).
+  // the poster), from 0 to 1 (see PUSH in timeline.ts).
   float pushTime(float step) {
     return (uProgress / STEP - step - PUSH_START) / PUSH_LENGTH;
   }
 
-  // Rings in the hero's glyphs at point at, spreading out from their center
-  // as they push in, until they fill the band: consensus.
-  float rings(vec2 at, float jitter) {
-    // Right of the middle, by a part of the reference screen past it.
-    vec2 center = vec2(uSize.x / 2.0 + 0.24 * min(uSize.x, REF_WIDTH), uBand * 0.42);
-    float d = distance(at, center);
-    float reach = smoothstep(0.0, 1.0, pushTime(1.0)) * length(uSize) * 1.1;
-    if (d > reach + jitter * 24.0) return 0.0;
-    float level = cos(d * 0.065 - uTime * 5.0) * exp(-d / 460.0) * 1.5;
-    level = level * (at.y < uBand ? 1.0 : 0.65) + (jitter - 0.5) * 0.08;
-    return level > 0.45 ? 3.0 : level > 0.25 ? 2.0 : level > 0.1 ? 1.0 : 0.0;
-  }
-
   // What slide which (-1 the blank page, 0 the hero, 1 the field, 2 the
-  // rings) shows at cell: x its glyph (0 empty, 1 ⋅, 2 ., 3 ^, 4 zero, 5 one,
+  // poster) shows at cell: x its glyph (0 empty, 1 ⋅, 2 ., 3 ^, 4 zero, 5 one,
   // 6 block) and y its palette: 0 the hero's, 1 cyan and 2 white for the
-  // field, 3 black and 4 white for the rings (inked white and black), 5 the
-  // blank page's white. Like the hero's yellow band, the field and the rings
-  // get their color above uBand and white below.
+  // field, 3 white for the blank page and the poster's. Like the hero's yellow
+  // band, the field gets its color above uBand and white below.
   vec2 slideAt(float which, vec2 cell) {
-    if (which < 0.0) return vec2(0.0, 5.0);
+    if (which < 0.0 || which == 2.0) return vec2(0.0, 3.0);
     vec2 center = uOrigin + (cell + 0.5) * CELL;
     bool isBand = center.y < uBand;
-    if (which == 2.0) return vec2(rings(center, hash(fieldCell(cell))), isBand ? 3.0 : 4.0);
     if (which == 1.0) return vec2(field(cell, center), isBand ? 1.0 : 2.0);
     bool isHero = center.y < uClip && all(greaterThanEqual(cell, vec2(0.0))) && all(lessThan(cell, uGrid));
     return vec2(isHero ? floor(texture2D(uKinds, (cell + 0.5) / uGrid).r * 255.0 + 0.5) : 0.0, 0.0);
   }
 
   // Which slide cell shows (x) and from which of its cells (yz): the blank
-  // page as it opens, then the hero, the field and the rings. Each next slide
+  // page as it opens, then the hero, the field and the poster. Each next slide
   // comes in from the right in strips of three rows, each on its own timing,
   // pushing the last one out to the left. The strips behind the logo lead, so
   // its tab can change color with them (slideBehind in timeline.ts).
   vec3 sourceOf(vec2 cell) {
     float toField = pushTime(0.0);
-    float toRings = pushTime(1.0);
+    float toPoster = pushTime(1.0);
     if (uProgress >= 0.0 && toField <= 0.0) return vec3(0.0, cell);
-    float next = toRings > 0.0 ? 2.0 : uProgress < 0.0 ? 0.0 : 1.0;
+    float next = toPoster > 0.0 ? 2.0 : uProgress < 0.0 ? 0.0 : 1.0;
     float strip = floor(cell.y / 3.0);
     bool isHeader = uOrigin.y + strip * 3.0 * CELL.y < 112.0;
     float delay = isHeader ? 0.0 : hash(vec2(strip, 9.0)) * 0.4;
-    float t = next == 2.0 ? toRings : next == 1.0 ? toField : pushTime(-1.0);
+    float t = next == 2.0 ? toPoster : next == 1.0 ? toField : pushTime(-1.0);
     float pushed = smoothstep(0.0, 1.0, clamp((t - delay) / 0.6, 0.0, 1.0));
     float width = floor(uSize.x / CELL.x);
     float edge = floor((1.0 - pushed) * width);
@@ -147,16 +130,16 @@ const fragmentShader = /* glsl */ `
   }
 
   // The color of the rectangle of slide which at point at, if any. Each slide
-  // has 10 in uBoxes: 4 in its color (gray for the rings), then 6 white
-  // ones painted over them.
+  // but the poster has 10 in uBoxes: 4 in its color, then 6 white ones painted
+  // over them.
   vec4 boxAt(float which, vec2 at) {
     vec4 color = vec4(0.0);
-    for (int i = 0; i < 30; i++) {
+    for (int i = 0; i < 20; i++) {
       float slide = floor(float(i) / 10.0);
       vec4 box = uBoxes[i];
       if (slide != which || any(lessThan(at, box.xy)) || any(greaterThanEqual(at, box.zw))) continue;
       if (float(i) - slide * 10.0 >= 4.0) color = WHITE;
-      else color = slide == 0.0 ? YELLOW : slide == 1.0 ? CYAN : GRAY;
+      else color = slide == 0.0 ? YELLOW : CYAN;
     }
     return color;
   }
@@ -164,13 +147,11 @@ const fragmentShader = /* glsl */ `
   vec4 groundOf(float palette, bool isDigit) {
     if (palette == 0.0) return vec4(0.0);
     if (palette <= 2.0 && isDigit) return BLACK;
-    if (palette == 1.0) return CYAN;
-    return palette == 3.0 ? BLACK : WHITE;
+    return palette == 1.0 ? CYAN : WHITE;
   }
 
   vec4 inkOf(float palette, bool isDigit) {
-    if (palette == 1.0 || palette == 2.0) return isDigit ? LIGHT : BLACK;
-    return palette == 3.0 ? WHITE : BLACK;
+    return palette > 0.0 && isDigit ? LIGHT : BLACK;
   }
 
   // Whether pixel p (from the cell's top left) is inside glyph g. The ⋅ . ^
@@ -229,12 +210,12 @@ const fragmentShader = /* glsl */ `
     // A slide's rectangles move with it, over its glyphs.
     vec3 here = sourceOf(cell);
     vec4 box = boxAt(here.x, px + (here.yz - cell) * CELL);
-    // A ripple shows over everything, rectangles included: white on black or
-    // gray, black on anything else.
+    // A ripple shows over everything, rectangles included: white on black,
+    // black on anything else.
     if (isRipple(px, cell)) {
       vec2 g = slideAt(here.x, here.yz);
       vec4 under = box.a > 0.0 ? box : groundOf(g.y, g.x == 4.0 || g.x == 5.0);
-      gl_FragColor = under == BLACK || under == GRAY ? WHITE : BLACK;
+      gl_FragColor = under == BLACK ? WHITE : BLACK;
       return;
     }
     if (box.a > 0.0) {
@@ -260,7 +241,7 @@ const fragmentShader = /* glsl */ `
 
 // Draws the scene on canvas with plain WebGL while the page opens, once it
 // scrolls, or when a click sets off a ripple, in place of the hero's 2D canvas
-// and rectangles (hero), which it also draws: the rectangles of every slide,
+// and rectangles (hero), which it also draws: the rectangles of the first two slides,
 // read from the page. Returns whether it runs: without WebGL, the hero stays
 // as it is.
 export function startScene(
@@ -322,7 +303,7 @@ export function startScene(
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uniform('uSize'), width, height);
     gl.uniform1f(uniform('uClip'), main.offsetHeight);
-    // The field's and the rings' colors end where the hero's yellow does.
+    // The field's color ends where the hero's yellow does.
     gl.uniform1f(uniform('uBand'), band.offsetHeight);
     // Each rectangle as the part of it its layer and the hero show.
     const boxes = Array.from(

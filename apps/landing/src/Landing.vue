@@ -9,6 +9,7 @@ import {
   watch,
   watchSyncEffect
 } from 'vue';
+import Contributors from './Contributors.vue';
 import Footer from './Footer.vue';
 import { ASCII, asciiFrame, asciiGrid, asciiPath, heroBoxes } from './hero';
 import Logo from './Logo.vue';
@@ -27,15 +28,13 @@ import {
 
 const BOX_FRAME_HEIGHT = 600;
 const MIN_BANNER_COPIES = 3;
-// Each slide's rectangles: 4 in its color low on the page, no lower than on
+// The first two slides' rectangles: 4 in its color low on the page, no lower than on
 // a 900px tall screen so taller ones keep them where they are, then 6 white
 // ones over the band. The scene draws them all with their slide once the page
 // scrolls, so only the hero's show before that.
 const BOX_LAYERS = [
   { count: 4, class: 'top-[min(87px,calc(100svh-53px-760px))] text-yellow' },
   { count: 6, class: 'top-[320px] text-white' },
-  { count: 4, class: 'invisible top-[min(87px,calc(100svh-53px-760px))]' },
-  { count: 6, class: 'invisible top-[320px]' },
   { count: 4, class: 'invisible top-[min(87px,calc(100svh-53px-760px))]' },
   { count: 6, class: 'invisible top-[320px]' }
 ];
@@ -549,12 +548,17 @@ onMounted(() => {
           anything multiplayer.
         </p>
       </div>
+      <Contributors
+        class="pointer-events-none absolute inset-x-0 bottom-[53px] top-0 z-[6]"
+        :tile="closing.tile"
+        :octopus="closing.octopus"
+      />
       <div
         class="pointer-events-none absolute inset-0 z-10 mx-auto flex max-w-[1400px] flex-col gap-6 px-5 pb-8 pt-[215.5px]"
         :inert="closing.button < 1"
       >
         <h2
-          class="pointer-events-auto max-w-[760px] bg-white py-3 text-[76px] leading-[83.6px]"
+          class="pointer-events-auto max-w-[760px] bg-white py-3 text-[76px] leading-[83.6px] max-md:text-[44px] max-md:leading-[1.1]"
           :style="{ transform: `translateX(${-100 * (1 - closing.title)}vw)` }"
         >
           <Words
@@ -565,7 +569,7 @@ onMounted(() => {
         <div class="flex justify-end">
           <div class="w-full max-w-[760px]">
             <p
-              class="pointer-events-auto bg-white py-3 text-[26px] leading-[31.2px]"
+              class="pointer-events-auto bg-white py-3 text-[26px] leading-[31.2px] max-md:text-[22px] max-md:leading-[1.2]"
               :style="{
                 transform: `translateX(${100 * (1 - closing.text)}vw)`
               }"
