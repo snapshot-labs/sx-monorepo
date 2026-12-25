@@ -8,7 +8,9 @@ import {
   getValidatorConfig,
   getValidatorConfigs,
   getValidators,
+  getVotingPowers,
   GOVERNANCE_SPACES,
+  hasVotingPower,
   isValidStarknetAddress,
   loadPools,
   Membership,
@@ -40,6 +42,8 @@ export const stakedDelegationKeys = {
     [...stakedDelegationKeys.all, 'isStaker', address] as const,
   memberships: (address: MaybeRefOrGetter<string>) =>
     [...stakedDelegationKeys.all, 'memberships', address] as const,
+  votingPowers: (addresses: MaybeRefOrGetter<string[]>) =>
+    [...stakedDelegationKeys.all, 'votingPowers', addresses] as const,
   votingRecords: (voters: MaybeRefOrGetter<string[]>, proposals: unknown) =>
     ['stakedDelegation', 'votingRecords', voters, proposals] as const
 };
@@ -49,13 +53,13 @@ function isEnabled(address: MaybeRefOrGetter<string>) {
   return !!value && isValidStarknetAddress(value);
 }
 
-/** The validator list, loaded once from IPFS when the page opens. */
+/** The validator list with its live stake, loaded when the page opens. */
 export function usePoolsQuery() {
   return useQuery({
     queryKey: stakedDelegationKeys.pools(),
     queryFn: () => loadPools(),
     staleTime: Infinity,
-    // A gateway that never answers takes 10 s per try
+    // A gateway or node that never answers takes 10 s or 20 s per try
     retry: 1
   });
 }
@@ -125,6 +129,26 @@ export function useIsStakerQuery(address: MaybeRefOrGetter<string>) {
     queryFn: () => getIsStaker(normalizeAddress(toValue(address))),
     enabled: () => isEnabled(address),
     staleTime: 5 * 60_000
+  });
+}
+
+/**
+ * Voting power of each address under the SNIP rules, from score-api, keyed
+ * by normalized address. Mainnet only.
+ */
+export function useVotingPowersQuery(addresses: MaybeRefOrGetter<string[]>) {
+  const voters = computed(() =>
+    [
+      ...new Set(toValue(addresses).filter(isEnabled).map(normalizeAddress))
+    ].sort()
+  );
+
+  return useQuery({
+    queryKey: stakedDelegationKeys.votingPowers(voters),
+    queryFn: () => getVotingPowers(voters.value),
+    enabled: () => hasVotingPower() && voters.value.length > 0,
+    staleTime: 60_000,
+    retry: 1
   });
 }
 

@@ -27,6 +27,14 @@ and votes.
   listed in Starknet's organization config.
 - **When your choice counts**: open votes and polls, and a preview of who
   votes with your stake before you save.
+- **Voting power**, everywhere on the page ("Your vote", validators table,
+  validator picker, validator page), comes from score-api's
+  `strk-staked-delegation` strategy at the latest block: the SNIP rules
+  applied to every delegator, the number a poll using that strategy counts.
+  A validator shows the power of its vote receiver. All validators take one
+  request (about 2 s). It is only shown on mainnet (the strategy does not
+  support Sepolia). If score-api fails, the page says so instead of
+  showing 0.
 
 ## Validators dashboard
 
@@ -36,19 +44,28 @@ filters to the validators the wallet stakes with, and rows load as you
 scroll. Rows open the validator's page; on wide screens a Stake / Manage
 button opens the validator on Voyager.
 
-- **Voting power** is the STRK stake the validator's voting address votes
-  with if every delegator keeps the default: its self-stake, plus its
-  delegators' stake unless it declined default delegations. Below it: its
-  share of all validators' stake, and the self-stake's share of it. It needs
-  every validator's registry settings, loaded in one request before the rows
-  show. Only staked STRK counts (the SNIP excludes BTC pools).
+- **Voting power** is the power of the validator's vote receiver, from
+  score-api (above). Below it: its share of all validators' stake, and the
+  self-stake's share of it. It needs every validator's registry settings,
+  then the power of their receivers, loaded before the rows show. Only
+  staked STRK counts (the SNIP excludes BTC pools).
 
-- **Stake, commission** come from `staker_pool_info` / `get_staker_info_v1`
-  at the block of the validator list.
+- **Stake, commission, exiting** are read at the latest block when the page
+  opens (`readLivePools`), with `get_staker_info_v1` for every validator: its
+  `pool_info` is the STRK pool, and it returns None for stakers that fully
+  exited, which are left out. In parallel, `NewDelegationPool` events since
+  the list's block find validators that opened a STRK pool after it; they are
+  read and added. If this read fails, or takes more than 20 seconds twice
+  (it is retried once), the page says it could not load, it never falls back
+  to the list's numbers.
+  The list itself is fetched once per session. The stake is read again when
+  the page opens more than 5 minutes after it was last left (Vue Query's
+  garbage collection), so coming back sooner shows the earlier read.
 - **Uptime** is the share of epochs in the last 30 days in which the
   validator attested (`StakerAttestationSuccessful` events of the
-  attestation contract). The denominator is the number of epochs seen in the
-  window, so validators that joined recently read lower than they are.
+  attestation contract), from the validator list, so it is missing for
+  validators added after it. The denominator is the number of epochs seen in
+  the window, so validators that joined recently read lower than they are.
 - **Defaults, vote receivers and records** are read live.
 
 ## Validator profiles
@@ -89,9 +106,8 @@ back to one request per pool. The result is also kept in the browser and
 shown instantly on later visits, then updated in place when a fresh check
 finishes.
 
-Pools are checked even if they were empty when the list was generated, but
-validators that registered after the list was generated are not known:
-regenerate the validator list before launch and periodically after.
+Pools are checked even if they were empty when the list was generated, and
+pools opened since are checked too.
 
 ## Networks
 
@@ -109,7 +125,9 @@ each Starknet network side by side, like `networks/starknet/metadata.ts`.
 
 The staking contract cannot list validators, so the list is a snapshot built
 from `NewDelegationPool` events plus `staker_pool_info` and
-`get_staker_info_v1`. It is not in the repo: it is pinned to IPFS with
+`get_staker_info_v1`. The page only takes from it which validators existed at
+its block and their uptime: regenerate it to refresh uptime and keep the event
+scan short. It is not in the repo: it is pinned to IPFS with
 pineapple, and `config.ts` holds its CID per network (`poolsCid`). The page
 fetches it when it opens, and only accepts content that hashes to that CID.
 

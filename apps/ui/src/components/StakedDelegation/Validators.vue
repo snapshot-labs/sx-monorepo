@@ -2,16 +2,17 @@
 import {
   getPools,
   getValidators,
+  hasVotingPower,
   matchesValidator,
   totalStake,
-  ValidatorPool,
-  votingPowerOrStake
+  ValidatorPool
 } from '@/helpers/stakedVoteDelegation';
 import { _n } from '@/helpers/utils';
 import {
   useMembershipsQuery,
   useValidatorConfigsQuery,
   useValidatorNamesQuery,
+  useVotingPowersQuery,
   useVotingRecordsQuery
 } from '@/queries/stakedVoteDelegation';
 
@@ -84,10 +85,21 @@ function voterOf(validator: ValidatorPool) {
   ).toLowerCase();
 }
 
-// Voting records of each validator's voting address, once the settings that
-// name it are known.
-const { data: records, isPending: isRecordsPending } = useVotingRecordsQuery(
-  () => (configs.value ? validators.map(voterOf) : [])
+// Voting power and records of each validator's voting address, once the
+// settings that name it are known.
+const voters = computed(() => (configs.value ? validators.map(voterOf) : []));
+const {
+  data: votingPowers,
+  isPending: isVotingPowersPending,
+  isError: isVotingPowersError
+} = useVotingPowersQuery(voters);
+const { data: records, isPending: isRecordsPending } =
+  useVotingRecordsQuery(voters);
+// Rows wait for both, so they don't reorder when they arrive
+const isListPending = computed(
+  () =>
+    isConfigsPending.value ||
+    (hasVotingPower() && !!configs.value && isVotingPowersPending.value)
 );
 
 function sortValue(validator: ValidatorPool): number | bigint {
@@ -101,7 +113,7 @@ function sortValue(validator: ValidatorPool): number | bigint {
     case 'yours':
       return yourStake.value.get(validator.staker) ?? 0n;
     default:
-      return votingPowerOrStake(validator, configs.value?.[validator.staker]);
+      return votingPowers.value?.[voterOf(validator)] ?? -1;
   }
 }
 
@@ -145,10 +157,11 @@ watch(
 <template>
   <div>
     <div class="px-4 py-2.5 text-sm italic">
-      Stake at block {{ _n(pools.block)
-      }}{{ pools.liveness ? `, uptime over ${pools.liveness.days} days` : '' }}.
-      Voting power assumes delegators keep the default. Validator settings and
-      records are live.
+      {{
+        pools.liveness
+          ? `Uptime over the ${pools.liveness.days} days before block ${_n(pools.block)}. `
+          : ''
+      }}Voting power, stake, validator settings and records are live.
     </div>
     <div class="flex items-center gap-3 px-4 border-y min-h-[62px]">
       <IH-search class="shrink-0" />
@@ -186,12 +199,14 @@ watch(
       Could not load validator settings, so voting power and records are
       missing.
     </UiStateWarning>
-    <!-- Wait for the settings, so rows don't reorder when they arrive -->
-    <UiLoading v-if="isConfigsPending" class="block px-4 py-3" />
+    <UiStateWarning v-else-if="isVotingPowersError" class="px-4 py-3">
+      Could not load voting power.
+    </UiStateWarning>
+    <UiLoading v-if="isListPending" class="block px-4 py-3" />
     <UiStateWarning v-else-if="!sorted.length" class="px-4 py-3">
       No validator matches your search.
     </UiStateWarning>
-    <UiContainerInfiniteScroll v-if="!isConfigsPending" @end-reached="loadMore">
+    <UiContainerInfiniteScroll v-if="!isListPending" @end-reached="loadMore">
       <StakedDelegationValidatorRow
         v-for="validator in visible"
         :key="validator.staker"
@@ -200,6 +215,7 @@ watch(
         :starknet-name="names?.[validator.staker]"
         :all-stake="allStake"
         :config="configs?.[validator.staker]"
+        :voting-power="votingPowers?.[voterOf(validator)]"
         :record="records?.[voterOf(validator)]"
         :is-record-loading="isRecordsPending && !isConfigsError"
         :your-stake="yourStake.get(validator.staker)"

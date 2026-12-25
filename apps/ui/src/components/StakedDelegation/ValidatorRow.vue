@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import {
-  defaultVotingPower,
   formatStrk,
   getStakedDelegationConfig,
   getValidatorProfile,
   isSameAddress,
-  shareOf,
   ValidatorConfig,
   ValidatorPool
 } from '@/helpers/stakedVoteDelegation';
 import { VotingRecord } from '@/helpers/stakedVoteDelegation/votingRecord';
-import { _p, shortenAddress } from '@/helpers/utils';
+import { _p, _vp, shortenAddress } from '@/helpers/utils';
 
 const props = defineProps<{
   validator: ValidatorPool;
@@ -21,6 +19,8 @@ const props = defineProps<{
   record?: VotingRecord;
   isRecordLoading?: boolean;
   config?: ValidatorConfig;
+  /** Voting power of its vote receiver, in STRK. */
+  votingPower?: number;
   /** Connected wallet's stake with this validator, in wei. */
   yourStake?: bigint;
   showYourStake: boolean;
@@ -30,11 +30,6 @@ defineEmits<{ (e: 'select'): void }>();
 
 const { explorerUrl } = getStakedDelegationConfig();
 const { getProfile } = useSnapshotProfiles();
-
-/** Stake it votes with by default, once its settings are known. */
-const votingPower = computed(
-  () => props.config && defaultVotingPower(props.validator, props.config)
-);
 
 function uptimeColor(uptime: number) {
   if (uptime >= 0.95) return 'bg-skin-success';
@@ -108,13 +103,11 @@ const displayName = computed(
       class="w-[120px] sm:w-[160px] shrink-0 text-right leading-[22px] truncate"
     >
       <template v-if="votingPower !== undefined">
-        <h4 class="text-skin-link truncate">
-          {{ formatStrk(votingPower) }} STRK
-        </h4>
+        <h4 class="text-skin-link truncate">{{ _vp(votingPower) }} STRK</h4>
         <div class="text-[17px] text-skin-text truncate">
-          {{ _p(shareOf(votingPower, allStake))
-          }}<span class="hidden sm:inline">
-            · {{ _p(shareOf(validator.own, votingPower)) }} self</span
+          {{ _p(votingPower / (Number(allStake) / 1e18))
+          }}<span v-if="votingPower" class="hidden sm:inline">
+            · {{ _p(Number(validator.own) / 1e18 / votingPower) }} self</span
           >
         </div>
       </template>

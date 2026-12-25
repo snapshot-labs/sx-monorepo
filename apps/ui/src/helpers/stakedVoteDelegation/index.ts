@@ -1,5 +1,13 @@
 import chunk from 'lodash/chunk';
-import { Account, Call, CallData, hash, num, RawArgs } from 'starknet';
+import {
+  Account,
+  CairoOption,
+  Call,
+  CallData,
+  hash,
+  num,
+  RawArgs
+} from 'starknet';
 import { getRpcUrl } from '@/helpers/provider';
 import { _vp, getUrl, shortenAddress } from '@/helpers/utils';
 import {
@@ -14,6 +22,7 @@ import {
   StakedDelegationNetworkId,
   ValidatorPool
 } from './config';
+import STAKING_ABI from './stakingAbi.json';
 import { VALIDATOR_PROFILES } from './validatorProfiles';
 
 export * from './config';
@@ -46,6 +55,8 @@ const SCAN_CONCURRENCY = 12;
 const MULTICALL =
   '0x05754af3760f3356da99aea5c3ec39ccac7783d925a19666ebbeca58ff0087f4';
 const MULTICALL_BATCH_SIZE = 100;
+/** Longest wait for the live stake reads, which the RPC provider never times out. */
+const LIVE_TIMEOUT = 20_000;
 
 const providers: Partial<
   Record<StakedDelegationNetworkId, ReturnType<typeof createProvider>>
@@ -353,25 +364,52 @@ export function totalStake(validator: ValidatorPool): bigint {
   return BigInt(validator.own) + BigInt(validator.delegated);
 }
 
-/**
- * Stake the validator's voting address votes with if every delegator keeps
- * the default: its self-stake, plus its delegators' unless it declined them.
- */
-export function defaultVotingPower(
-  validator: ValidatorPool,
-  config: ValidatorConfig
-): bigint {
-  return config.acceptsDefaultDelegations
-    ? totalStake(validator)
-    : BigInt(validator.own);
+const SCORES_URL = 'https://score.snapshot.org/api/scores';
+
+/** Whether score-api can compute voting power there: its strategy is mainnet only. */
+export function hasVotingPower(networkId = STAKED_DELEGATION_NETWORK) {
+  return networkId === 'sn';
 }
 
-/** What validators are ordered by: voting power, or stake if `config` is unknown. */
-export function votingPowerOrStake(
-  validator: ValidatorPool,
-  config?: ValidatorConfig
-): bigint {
-  return config ? defaultVotingPower(validator, config) : totalStake(validator);
+/**
+ * Voting power of each address at the latest block, in STRK, keyed by
+ * normalized address, from the `strk-staked-delegation` strategy of
+ * score-api: the SNIP rules applied to every delegator, as a poll using that
+ * strategy would count it.
+ */
+export async function getVotingPowers(
+  addresses: string[],
+  networkId = STAKED_DELEGATION_NETWORK
+): Promise<Record<string, number>> {
+  const voters = [...new Set(addresses.map(normalizeAddress))];
+  const res = await fetch(SCORES_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(20_000),
+    body: JSON.stringify({
+      params: {
+        network: getStakedDelegationConfig(networkId).chainId,
+        snapshot: 'latest',
+        space: '',
+        addresses: voters,
+        strategies: [{ name: 'strk-staked-delegation', params: {} }]
+      }
+    })
+  });
+  const body = await res.json();
+  const scores = body.result?.scores?.[0];
+  if (!res.ok || !scores) {
+    throw new Error(body.error?.data ?? `score-api ${res.status}`);
+  }
+  // Addresses without voting power are left out
+  const powers = Object.fromEntries(voters.map(voter => [voter, 0]));
+  for (const [address, value] of Object.entries(scores)) {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error('score-api returned an invalid voting power');
+    }
+    powers[normalizeAddress(address)] = value;
+  }
+  return powers;
 }
 
 /**
@@ -415,15 +453,159 @@ export async function getCid(bytes: BufferSource) {
   return `b${bits.replace(/.{1,5}/g, chunk => BASE32[parseInt(chunk.padEnd(5, '0'), 2)])}`;
 }
 
+/** Decodes staking views with the staking ABI, as the list's script does. */
+const stakingCallData = new CallData(STAKING_ABI);
+
+type StakerInfo = {
+  unstake_time: CairoOption<unknown>;
+  amount_own: bigint;
+  /** The STRK pool, if any. */
+  pool_info: CairoOption<{
+    pool_contract: bigint;
+    amount: bigint;
+    commission: bigint;
+  }>;
+};
+
+/**
+ * `get_staker_info_v1` per staker, in batched requests. It never reverts: it
+ * returns None for stakers that fully exited.
+ */
+async function getStakerInfos(
+  { staking }: PoolsSnapshot,
+  stakers: string[],
+  networkId: StakedDelegationNetworkId
+): Promise<CairoOption<StakerInfo>[]> {
+  const batches = await Promise.all(
+    chunk(stakers, MULTICALL_BATCH_SIZE).map(batch =>
+      multicall(
+        batch.map(staker => ({
+          contractAddress: staking,
+          entrypoint: 'get_staker_info_v1',
+          calldata: [staker]
+        })),
+        networkId
+      )
+    )
+  );
+  return batches
+    .flat()
+    .map(
+      result =>
+        stakingCallData.parse(
+          'get_staker_info_v1',
+          result
+        ) as CairoOption<StakerInfo>
+    );
+}
+
+/** Validators that opened a STRK pool after the list's block. */
+async function getNewPoolStakers(
+  { staking, token, block }: PoolsSnapshot,
+  networkId: StakedDelegationNetworkId
+) {
+  const stakers: string[] = [];
+  let continuationToken: string | undefined;
+  do {
+    const page = await getStarkProvider(networkId).getEvents({
+      address: staking,
+      keys: [[hash.getSelectorFromName('NewDelegationPool')]],
+      from_block: { block_number: block + 1 },
+      to_block: 'latest',
+      chunk_size: 1000,
+      continuation_token: continuationToken
+    });
+    // keys: [selector, staker, pool_contract, token]
+    stakers.push(
+      ...page.events
+        .filter(({ keys }) => isSameAddress(keys[3], token))
+        .map(({ keys }) => normalizeAddress(keys[1]))
+    );
+    if (
+      page.continuation_token &&
+      page.continuation_token === continuationToken
+    ) {
+      throw new Error('getEvents repeated its continuation token');
+    }
+    continuationToken = page.continuation_token;
+  } while (continuationToken);
+  return stakers;
+}
+
+/**
+ * The list with stake, commission and exit status read at the latest block
+ * (`get_staker_info_v1`, whose `pool_info` is the STRK pool), plus validators
+ * that opened a STRK pool since. Validators that fully exited are left out, as
+ * the list's script does. Uptime stays the list's.
+ */
+export async function readLivePools(
+  snapshot: PoolsSnapshot,
+  networkId = STAKED_DELEGATION_NETWORK
+): Promise<PoolsSnapshot> {
+  const listed = snapshot.validators.map(v => v.staker);
+  const [newStakers, listedInfos] = await Promise.all([
+    getNewPoolStakers(snapshot, networkId),
+    getStakerInfos(snapshot, listed, networkId)
+  ]);
+  // A validator that exited and staked again opened a second pool
+  const added = [...new Set(newStakers)].filter(
+    staker => !listed.includes(staker)
+  );
+  const infos = [
+    ...listedInfos,
+    ...(await getStakerInfos(snapshot, added, networkId))
+  ];
+  const validators = [...listed, ...added]
+    .flatMap((staker, i): ValidatorPool[] => {
+      const info = infos[i].unwrap();
+      const pool = info?.pool_info.unwrap();
+      if (!info || !pool) return [];
+      return [
+        {
+          staker,
+          pool: normalizeAddress(pool.pool_contract),
+          delegated: pool.amount.toString(),
+          own: info.amount_own.toString(),
+          commission: Number(pool.commission),
+          exiting: info.unstake_time.isSome(),
+          // Unknown for the added validators.
+          liveness: snapshot.validators[i]?.liveness
+        }
+      ];
+    })
+    // Largest total stake first; ties keep the list's order.
+    .sort((a, b) => Number(totalStake(b) - totalStake(a)));
+  return { ...snapshot, validators };
+}
+
+const lists: Partial<Record<StakedDelegationNetworkId, PoolsSnapshot>> = {};
 const pools: Partial<Record<StakedDelegationNetworkId, PoolsSnapshot>> = {};
 
 /**
- * Loads the validator list from IPFS. The page waits for it before it renders
+ * Loads the validator list from IPFS once, then reads its stake live
+ * (`readLivePools`) on every call. The page waits for it before it renders
  * anything else, so the helpers below read it synchronously with `getPools`.
  */
 export async function loadPools(networkId = STAKED_DELEGATION_NETWORK) {
-  if (pools[networkId]) return pools[networkId];
+  const list = (lists[networkId] ??= await fetchList(networkId));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('Reading the stake timed out')),
+      LIVE_TIMEOUT
+    );
+  });
+  try {
+    return (pools[networkId] = await Promise.race([
+      readLivePools(list, networkId),
+      timeout
+    ]));
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
+async function fetchList(networkId: StakedDelegationNetworkId) {
   const { poolsCid } = getStakedDelegationConfig(networkId);
   const res = await fetch(getUrl(poolsCid)!, {
     signal: AbortSignal.timeout(10_000)
@@ -440,7 +622,7 @@ export async function loadPools(networkId = STAKED_DELEGATION_NETWORK) {
   if (snapshot.network !== networkId) {
     throw new Error(`The validator list is for ${snapshot.network}`);
   }
-  return (pools[networkId] = snapshot);
+  return snapshot;
 }
 
 /** The validator list. Throws until `loadPools` has resolved. */
