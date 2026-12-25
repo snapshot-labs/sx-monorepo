@@ -90,6 +90,10 @@ export default async function (parent, args) {
   orderDirection = orderDirection.toUpperCase();
   if (!['ASC', 'DESC'].includes(orderDirection)) orderDirection = 'DESC';
 
+  const orderQuery = `${orderBy} ${orderDirection}, p.id ASC`;
+
+  // Pick the page by id first: sorting full rows makes MySQL copy the body of
+  // every matching proposal to return a few of them.
   const query = `
     SELECT
       p.*,
@@ -102,11 +106,17 @@ export default async function (parent, args) {
       spaces.verified as spaceVerified,
       spaces.turbo_expiration as spaceTurboExpiration,
       spaces.hibernated as spaceHibernated
-    FROM proposals p
+    FROM (
+      SELECT p.id
+      FROM proposals p
+      INNER JOIN spaces ON spaces.id = p.space
+      WHERE p.space NOT IN (SELECT id FROM spaces WHERE deleted = 1) ${queryStr} ${searchSql}
+      ORDER BY ${orderQuery} LIMIT ?, ?
+    ) page
+    INNER JOIN proposals p ON p.id = page.id
     INNER JOIN spaces ON spaces.id = p.space
     LEFT JOIN skins ON spaces.id = skins.id
-    WHERE p.space NOT IN (SELECT id FROM spaces WHERE deleted = 1) ${queryStr} ${searchSql}
-    ORDER BY ${orderBy} ${orderDirection}, p.id ASC LIMIT ?, ?
+    ORDER BY ${orderQuery}
   `;
   params.push(skip, first);
   try {
