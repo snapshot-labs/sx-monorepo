@@ -12,13 +12,12 @@ import { getOrganizationConfigById } from '@/helpers/organizations';
 import {
   aggregateVoters,
   assertTransactionSucceeded,
-  defaultVotingPower,
   findMemberships,
   formatStrk,
   getCid,
   getValidatorProfile,
   getValidators,
-  getVotingPower,
+  getVotingPowers,
   GOVERNANCE_SPACES,
   hasVotingPower,
   isSameAddress,
@@ -31,8 +30,7 @@ import {
   resolvePoolMember,
   sendRegistryCall,
   STAKED_DELEGATION_NETWORK,
-  STAKED_DELEGATION_NETWORKS,
-  votingPowerOrStake
+  STAKED_DELEGATION_NETWORKS
 } from '@/helpers/stakedVoteDelegation';
 import {
   loadVotingRecords,
@@ -648,30 +646,6 @@ describe('findMemberships', () => {
   }, 15_000);
 });
 
-describe('defaultVotingPower', () => {
-  const validator = {
-    staker: STAKER,
-    pool: '0x555',
-    own: '100',
-    delegated: '900',
-    commission: 500,
-    exiting: false
-  };
-
-  it('votes with its self-stake and its delegators by default', () => {
-    expect(defaultVotingPower(validator, settings(RECEIVER, true))).toBe(1000n);
-  });
-
-  it('keeps only its self-stake when it declines default delegations', () => {
-    expect(defaultVotingPower(validator, settings(STAKER, false))).toBe(100n);
-  });
-
-  it('orders by stake when the settings are unknown', () => {
-    expect(votingPowerOrStake(validator, settings(STAKER, false))).toBe(100n);
-    expect(votingPowerOrStake(validator)).toBe(1000n);
-  });
-});
-
 describe('matchesValidator', () => {
   const validator = {
     staker:
@@ -711,7 +685,7 @@ describe('formatStrk', () => {
   });
 });
 
-describe('getVotingPower', () => {
+describe('getVotingPowers', () => {
   const VOTER = normalizeAddress('0xabc');
 
   function respond(body: unknown, status = 200) {
@@ -736,7 +710,9 @@ describe('getVotingPower', () => {
       result: { state: 'pending', scores: [{ [VOTER]: 1234.5 }] }
     });
 
-    await expect(getVotingPower('0xabc', 'sn')).resolves.toBe(1234.5);
+    await expect(getVotingPowers(['0xabc', VOTER], 'sn')).resolves.toEqual({
+      [VOTER]: 1234.5
+    });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://score.snapshot.org/api/scores');
     expect(init.signal).toBeInstanceOf(AbortSignal);
@@ -752,13 +728,18 @@ describe('getVotingPower', () => {
   });
 
   it('reads an address left out of the scores as 0', async () => {
-    respond({ result: { scores: [{}] } });
-    await expect(getVotingPower('0xabc', 'sn')).resolves.toBe(0);
+    respond({ result: { scores: [{ [VOTER]: 3 }] } });
+    await expect(getVotingPowers([VOTER, '0xdef'], 'sn')).resolves.toEqual({
+      [VOTER]: 3,
+      [normalizeAddress('0xdef')]: 0
+    });
   });
 
   it('matches the address whatever its padding or case', async () => {
     respond({ result: { scores: [{ '0xABC': 7 }] } });
-    await expect(getVotingPower(VOTER, 'sn')).resolves.toBe(7);
+    await expect(getVotingPowers([VOTER], 'sn')).resolves.toEqual({
+      [VOTER]: 7
+    });
   });
 
   it('fails on a score-api error instead of reading 0', async () => {
@@ -766,16 +747,16 @@ describe('getVotingPower', () => {
       { error: { code: 500, data: 'strk-staked-delegation failed' } },
       500
     );
-    await expect(getVotingPower('0xabc', 'sn')).rejects.toThrow(
+    await expect(getVotingPowers(['0xabc'], 'sn')).rejects.toThrow(
       'strk-staked-delegation failed'
     );
   });
 
   it('fails on a malformed answer', async () => {
     respond({ result: {} });
-    await expect(getVotingPower('0xabc', 'sn')).rejects.toThrow();
+    await expect(getVotingPowers(['0xabc'], 'sn')).rejects.toThrow();
     respond({ result: { scores: [{ [VOTER]: 'NaN' }] } });
-    await expect(getVotingPower('0xabc', 'sn')).rejects.toThrow(
+    await expect(getVotingPowers(['0xabc'], 'sn')).rejects.toThrow(
       'invalid voting power'
     );
   });

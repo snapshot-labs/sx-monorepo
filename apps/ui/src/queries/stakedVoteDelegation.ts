@@ -8,7 +8,7 @@ import {
   getValidatorConfig,
   getValidatorConfigs,
   getValidators,
-  getVotingPower,
+  getVotingPowers,
   GOVERNANCE_SPACES,
   hasVotingPower,
   isValidStarknetAddress,
@@ -42,8 +42,8 @@ export const stakedDelegationKeys = {
     [...stakedDelegationKeys.all, 'isStaker', address] as const,
   memberships: (address: MaybeRefOrGetter<string>) =>
     [...stakedDelegationKeys.all, 'memberships', address] as const,
-  votingPower: (address: MaybeRefOrGetter<string>) =>
-    [...stakedDelegationKeys.all, 'votingPower', address] as const,
+  votingPowers: (addresses: MaybeRefOrGetter<string[]>) =>
+    [...stakedDelegationKeys.all, 'votingPowers', addresses] as const,
   votingRecords: (voters: MaybeRefOrGetter<string[]>, proposals: unknown) =>
     ['stakedDelegation', 'votingRecords', voters, proposals] as const
 };
@@ -132,12 +132,21 @@ export function useIsStakerQuery(address: MaybeRefOrGetter<string>) {
   });
 }
 
-/** Voting power of the address under the SNIP rules, from score-api. */
-export function useVotingPowerQuery(address: MaybeRefOrGetter<string>) {
+/**
+ * Voting power of each address under the SNIP rules, from score-api, keyed
+ * by normalized address. Mainnet only.
+ */
+export function useVotingPowersQuery(addresses: MaybeRefOrGetter<string[]>) {
+  const voters = computed(() =>
+    [
+      ...new Set(toValue(addresses).filter(isEnabled).map(normalizeAddress))
+    ].sort()
+  );
+
   return useQuery({
-    queryKey: stakedDelegationKeys.votingPower(address),
-    queryFn: () => getVotingPower(toValue(address)),
-    enabled: () => hasVotingPower() && isEnabled(address),
+    queryKey: stakedDelegationKeys.votingPowers(voters),
+    queryFn: () => getVotingPowers(voters.value),
+    enabled: () => hasVotingPower() && voters.value.length > 0,
     staleTime: 60_000,
     retry: 1
   });

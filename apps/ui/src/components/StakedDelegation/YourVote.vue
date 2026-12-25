@@ -3,13 +3,14 @@ import {
   getStakedDelegationConfig,
   hasVotingPower,
   isSameAddress,
+  normalizeAddress,
   shortenVoter
 } from '@/helpers/stakedVoteDelegation';
 import { _c, _vp } from '@/helpers/utils';
 import {
   useMembershipsQuery,
   useStakedDelegateeQuery,
-  useVotingPowerQuery,
+  useVotingPowersQuery,
   useVotingRecordsQuery
 } from '@/queries/stakedVoteDelegation';
 
@@ -30,10 +31,10 @@ const {
 } = useMembershipsQuery(() => props.account);
 
 const {
-  data: votingPower,
+  data: votingPowers,
   isPending: isVotingPowerPending,
   isError: isVotingPowerError
-} = useVotingPowerQuery(() => props.account);
+} = useVotingPowersQuery(() => [props.account]);
 
 const { explorerUrl } = getStakedDelegationConfig();
 
@@ -148,7 +149,9 @@ const detail = computed(() => {
                   <span
                     v-else
                     class="text-skin-heading"
-                    v-text="`${_vp(votingPower!)} STRK`"
+                    v-text="
+                      `${_vp(votingPowers![normalizeAddress(account)])} STRK`
+                    "
                   />
                 </div>
               </template>

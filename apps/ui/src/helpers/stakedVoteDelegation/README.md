@@ -27,14 +27,14 @@ and votes.
   listed in Starknet's organization config.
 - **When your choice counts**: open votes and polls, and a preview of who
   votes with your stake before you save.
-- **Voting power** of the connected wallet ("Your vote") and of each
-  validator's vote receiver (validator page) comes from score-api's
+- **Voting power**, everywhere on the page ("Your vote", validators table,
+  validator picker, validator page), comes from score-api's
   `strk-staked-delegation` strategy at the latest block: the SNIP rules
   applied to every delegator, the number a poll using that strategy counts.
-  It is only shown on mainnet (the strategy does not support Sepolia). If
-  score-api fails, the page says so instead of showing 0. The validators
-  table keeps its own estimate (below), as running the strategy for every
-  row would be too slow.
+  A validator shows the power of its vote receiver. All validators take one
+  request (about 2 s). It is only shown on mainnet (the strategy does not
+  support Sepolia). If score-api fails, the page says so instead of
+  showing 0.
 
 ## Validators dashboard
 
@@ -44,12 +44,11 @@ filters to the validators the wallet stakes with, and rows load as you
 scroll. Rows open the validator's page; on wide screens a Stake / Manage
 button opens the validator on Voyager.
 
-- **Voting power** is the STRK stake the validator's voting address votes
-  with if every delegator keeps the default: its self-stake, plus its
-  delegators' stake unless it declined default delegations. Below it: its
-  share of all validators' stake, and the self-stake's share of it. It needs
-  every validator's registry settings, loaded in one request before the rows
-  show. Only staked STRK counts (the SNIP excludes BTC pools).
+- **Voting power** is the power of the validator's vote receiver, from
+  score-api (above). Below it: its share of all validators' stake, and the
+  self-stake's share of it. It needs every validator's registry settings,
+  then the power of their receivers, loaded before the rows show. Only
+  staked STRK counts (the SNIP excludes BTC pools).
 
 - **Stake, commission, exiting** are read at the latest block when the page
   opens (`readLivePools`), with `get_staker_info_v1` for every validator: its

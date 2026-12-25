@@ -7,6 +7,7 @@ import {
   getValidators,
   hasVotingPower,
   isSameAddress,
+  normalizeAddress,
   shareOf,
   shortenVoter,
   totalStake,
@@ -15,7 +16,7 @@ import {
 import { VotingRecord } from '@/helpers/stakedVoteDelegation/votingRecord';
 import {
   useValidatorNamesQuery,
-  useVotingPowerQuery
+  useVotingPowersQuery
 } from '@/queries/stakedVoteDelegation';
 import {
   _p,
@@ -71,10 +72,17 @@ const socials = computed(() =>
 
 // Votes are cast by the vote receiver, with everything sent to it
 const {
-  data: votingPower,
+  data: votingPowers,
   isPending: isVotingPowerPending,
   isError: isVotingPowerError
-} = useVotingPowerQuery(() => props.config?.voteReceiver ?? '');
+} = useVotingPowersQuery(() =>
+  props.config ? [props.config.voteReceiver] : []
+);
+const votingPower = computed(
+  () =>
+    props.config &&
+    votingPowers.value?.[normalizeAddress(props.config.voteReceiver)]
+);
 
 const allStake = getValidators().reduce((sum, v) => sum + totalStake(v), 0n);
 </script>
