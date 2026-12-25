@@ -35,7 +35,13 @@ export default async function (parent, args) {
   let orderDirection = (args.orderDirection || 'desc').toUpperCase();
   if (!['ASC', 'DESC'].includes(orderDirection)) orderDirection = 'DESC';
 
-  const orderQuery = uniq([orderBy, ...ORDER_FIELDS])
+  // A user has one row per space, so within one space nothing ties past `user`.
+  // Also sorting by vp_value would stop MySQL from reading the rows in index order.
+  const tieBreakers =
+    typeof where.space === 'string'
+      ? ORDER_FIELDS.filter(field => field !== 'vp_value')
+      : ORDER_FIELDS;
+  const orderQuery = uniq([orderBy, ...tieBreakers])
     .map((field: string) => `l.${field} ${orderDirection}`)
     .join(', ');
 
