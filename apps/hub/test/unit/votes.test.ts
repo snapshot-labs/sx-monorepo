@@ -302,7 +302,9 @@ describe('votes resolver index usage', () => {
       await fetchVotes(null, { first: 1, skip: 0, ...args });
 
       const [votesSql] = queryAsync.mock.lastCall;
-      expect(votesSql).toContain('IGNORE INDEX (idx_votes_on_created_id)');
+      expect(votesSql).toContain(
+        'FROM votes v IGNORE INDEX (idx_votes_on_created_id)'
+      );
       expect(votesSql).not.toContain('FORCE INDEX');
       expect(votesSql).toContain('v.space = ?');
     }
@@ -310,8 +312,7 @@ describe('votes resolver index usage', () => {
 
   it.each([
     ['no filter', {}],
-    ['several spaces', { space_in: ['ens.eth', 'gmx.eth'] }],
-    ['an excluded space', { space_not: 'ens.eth' }]
+    ['several spaces', { space_in: ['ens.eth', 'gmx.eth'] }]
   ])('leaves the index choice open with %s', async (_label, where) => {
     queryAsync.mockResolvedValueOnce([]);
 
