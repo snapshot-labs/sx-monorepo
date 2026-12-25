@@ -1,45 +1,45 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { LOGO_PATHS } from './logo';
+import { BloomSize, drawBloom, isHeart } from './bloom';
 
-// The last slide's poster: the avatars of the top contributors to the public
-// snapshot-labs repositories, overlapping, under the Snapshot mark drawn in
-// letters. Laid out on a frame of 1200 by 600 units, scaled to the height it
-// is given and cropped on narrow screens, where the mark still fits.
+// The last slide's picture, all over it: the avatars of the top contributors
+// to the public snapshot-labs repositories under a flower drawn in letters.
 const props = defineProps<{
-  // How far tile i has come in, and how much of the mark shows, 0 to 1.
+  // How far tile i has come in, and how far the flower has grown, 0 to 1.
   tile: (i: number) => number;
-  mark: number;
+  bloom: number;
 }>();
 
-const FRAME = { width: 1200, height: 600 };
+// The avatars' frame, in squares, covering the slide from its top: narrow
+// screens show its middle.
+const FRAME = { width: 16, height: 10 };
 // By number of commits, less those with GitHub's default avatar: x, y, width
 // and height, each over the ones before it.
 const TILES: [string, number, number, number, number][] = [
-  ['bonustrack', 290, 120, 260, 280],
-  ['Sekhmet', 190, 150, 130, 150],
-  ['ChaituVR', 690, 230, 250, 290],
-  ['wa0x6e', 520, 0, 180, 210],
-  ['samwhosung', 470, 380, 220, 220],
-  ['Orland0x', 350, 10, 160, 140],
-  ['pscott', 695, 10, 190, 210],
-  ['tony8713', 290, 400, 180, 170],
-  ['mktcode', 860, 30, 120, 130],
-  ['chai3-bot', 920, 160, 140, 170],
-  ['vnmtvlv', 130, 300, 130, 130],
-  ['Todmy', 920, 320, 150, 170],
-  ['midgerate', 210, 30, 140, 120],
-  ['arr00', 660, 480, 150, 120],
-  ['metrox-eth', 850, 470, 130, 120],
-  ['perfectmak', 1050, 270, 100, 110],
-  ['gokaiorg', 230, 540, 60, 60],
-  ['daywiss', 170, 480, 60, 60],
-  ['carlosfebres', 110, 540, 60, 60],
-  ['ethedev', 110, 420, 60, 60],
-  ['andytcf', 50, 480, 60, 60],
-  ['harshmaur', 1070, 130, 60, 60],
-  ['zzuziak', 1130, 70, 60, 60],
-  ['maxaleks', 1130, 190, 60, 60]
+  ['bonustrack', 2, 3, 4, 4],
+  ['Sekhmet', 6, 3, 4, 3],
+  ['ChaituVR', 10, 3, 4, 4],
+  ['wa0x6e', 6, 0, 4, 3],
+  ['samwhosung', 8, 5, 3, 3],
+  ['Orland0x', 3, 0, 3, 3],
+  ['pscott', 10, 0, 3, 3],
+  ['tony8713', 5, 6, 3, 3],
+  ['mktcode', 13, 2, 1, 1],
+  ['chai3-bot', 14, 1, 2, 3],
+  ['vnmtvlv', 0, 2, 2, 2],
+  ['Todmy', 14, 4, 2, 3],
+  ['midgerate', 1, 0, 2, 2],
+  ['arr00', 3, 7, 2, 3],
+  ['metrox-eth', 11, 7, 3, 3],
+  ['perfectmak', 0, 5, 2, 2],
+  ['gokaiorg', 8, 8, 2, 2],
+  ['daywiss', 2, 2, 1, 1],
+  ['carlosfebres', 1, 7, 2, 2],
+  ['ethedev', 13, 1, 1, 1],
+  ['andytcf', 1, 4, 1, 1],
+  ['harshmaur', 14, 7, 2, 2],
+  ['zzuziak', 5, 5, 1, 1],
+  ['maxaleks', 10, 8, 1, 1]
 ];
 const IMAGES = import.meta.glob<string>('./contributors/*.webp', {
   eager: true,
@@ -47,19 +47,10 @@ const IMAGES = import.meta.glob<string>('./contributors/*.webp', {
   query: '?url'
 });
 
-// The mark's canvas in the frame, and its cells of one letter each.
-const MARK = { x: 310, y: 12, cols: 58, rows: 36, cellX: 10, cellY: 16 };
-const MARK_SIZE = 530;
 const LETTERS = 'SNAPSHOT';
-const TICK_MS = 500;
+const TICK_MS = 100;
 
 const percent = (value: number, of: number) => `${(100 * value) / of}%`;
-const placeOf = (x: number, y: number, width: number, height: number) => ({
-  left: percent(x, FRAME.width),
-  top: percent(y, FRAME.height),
-  width: percent(width, FRAME.width),
-  height: percent(height, FRAME.height)
-});
 
 function hash(x: number, y: number, z: number): number {
   const value = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
@@ -76,67 +67,67 @@ onMounted(() => {
   addEventListener('load', onLoad);
   const el = canvas.value!;
   const ctx = el.getContext('2d');
-  if (!ctx) return;
+  // The flower's shape, one pixel per cell.
+  const grid = document
+    .createElement('canvas')
+    .getContext('2d', { willReadFrequently: true });
+  if (!ctx || !grid) return;
 
-  // The cells on the outline of the logo's four parts, which hold letters,
-  // and those in the middle, which are plain.
-  const shapes = LOGO_PATHS.map(d => new Path2D(d));
-  const cells: { col: number; row: number; isCore: boolean }[] = [];
-  const width = MARK.cols * MARK.cellX;
-  const height = MARK.rows * MARK.cellY;
-  ctx.lineWidth = 14;
-  for (let row = 0; row < MARK.rows; row += 1) {
-    for (let col = 0; col < MARK.cols; col += 1) {
-      const x =
-        (((col + 0.5) * MARK.cellX - width / 2) * 300) / MARK_SIZE + 150;
-      const y =
-        (((row + 0.5) * MARK.cellY - height / 2) * 300) / MARK_SIZE + 150;
-      const isCore = Math.max(Math.abs(x - 150), Math.abs(y - 150)) < 48;
-      if (isCore || shapes.some(shape => ctx.isPointInStroke(shape, x, y))) {
-        cells.push({ col, row, isCore });
-      }
-    }
-  }
-
-  let tick = 0;
+  let size: BloomSize = { width: 0, height: 0, cellX: 12, cellY: 20 };
+  let ratio = 1;
+  let time = 0;
   const draw = () => {
-    const scaleX = el.width / width;
-    const scaleY = el.height / height;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const { cellX, cellY } = size;
+    const { width: cols, height: rows } = grid.canvas;
     ctx.clearRect(0, 0, el.width, el.height);
-    ctx.font = `${15 * scaleY}px ui-monospace, Menlo, monospace`;
+    if (!props.bloom || !cols || !rows) return;
+    // The copy takes the bottom of the slide, more of it on narrow screens.
+    const center = size.height * (size.width < 768 ? 0.31 : 0.44);
+    drawBloom(grid, size, center, props.bloom, time);
+    const { data } = grid.getImageData(0, 0, cols, rows);
+    ctx.font = `${cellY * 0.9 * ratio}px ui-monospace, Menlo, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    for (const { col, row, isCore } of cells) {
-      if (hash(col, row, 1) >= props.mark) continue;
-      // On whole pixels, so no seam shows between cells.
-      const left = Math.round(col * MARK.cellX * scaleX);
-      const top = Math.round(row * MARK.cellY * scaleY);
-      const right = Math.round((col + 1) * MARK.cellX * scaleX);
-      const bottom = Math.round((row + 1) * MARK.cellY * scaleY);
-      ctx.fillStyle = '#fafe69';
-      ctx.fillRect(left, top, right - left, bottom - top);
-      // Each cell changes its letter at its own time, one tick in eight.
-      const turn = Math.floor(tick / 8 + hash(col, row, 2));
-      if (isCore || hash(col, row, turn + 3) > 0.75) continue;
-      const letter = Math.floor(hash(row, col, turn) * LETTERS.length);
-      ctx.fillStyle = '#000';
-      ctx.fillText(LETTERS[letter]!, (left + right) / 2, (top + bottom) / 2);
+    for (let row = 0; row < rows; row += 1) {
+      for (let col = 0; col < cols; col += 1) {
+        if (data[(row * cols + col) * 4 + 3]! < 110) continue;
+        // On whole pixels, so no seam shows between cells.
+        const left = Math.round(col * cellX * ratio);
+        const top = Math.round(row * cellY * ratio);
+        const right = Math.round((col + 1) * cellX * ratio);
+        const bottom = Math.round((row + 1) * cellY * ratio);
+        ctx.fillStyle = '#fafe69';
+        ctx.fillRect(left, top, right - left, bottom - top);
+        // Each cell changes its letter at its own time, every 4 seconds.
+        const turn = Math.floor(time / 4 + hash(col, row, 2));
+        if (hash(col, row, turn + 3) > 0.75) continue;
+        if (isHeart((col + 0.5) * cellX, (row + 0.5) * cellY, size, center)) {
+          continue;
+        }
+        const letter = Math.floor(hash(row, col, turn) * LETTERS.length);
+        ctx.fillStyle = '#000';
+        ctx.fillText(LETTERS[letter]!, (left + right) / 2, (top + bottom) / 2);
+      }
     }
   };
 
   const observer = new ResizeObserver(() => {
-    const ratio = devicePixelRatio || 1;
-    el.width = Math.round(el.clientWidth * ratio);
-    el.height = Math.round(el.clientHeight * ratio);
+    const { clientWidth: width, clientHeight: height } = el;
+    const cellX = width < 768 ? 9 : 12;
+    size = { width, height, cellX, cellY: (cellX * 5) / 3 };
+    ratio = Math.min(devicePixelRatio || 1, 2);
+    el.width = Math.round(width * ratio);
+    el.height = Math.round(height * ratio);
+    grid.canvas.width = Math.ceil(width / size.cellX);
+    grid.canvas.height = Math.ceil(height / size.cellY);
     draw();
   });
   observer.observe(el);
-  const unwatch = watch(() => props.mark, draw);
+  const unwatch = watch(() => props.bloom, draw);
   const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timer = setInterval(() => {
-    if (isStill || !props.mark) return;
-    tick += 1;
+    if (isStill || !props.bloom) return;
+    time += TICK_MS / 1000;
     draw();
   }, TICK_MS);
   stop = () => {
@@ -153,34 +144,27 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div aria-hidden="true" class="relative">
-    <div class="absolute left-1/2 top-0 aspect-[2/1] h-full -translate-x-1/2">
-      <template v-if="hasLoaded">
-        <img
-          v-for="([name, x, y, width, height], i) in TILES"
-          :key="name"
-          :src="IMAGES[`./contributors/${name}.webp`]"
-          alt=""
-          class="absolute max-w-none bg-white object-cover"
-          :class="{ invisible: !tile(i) }"
-          :style="{
-            ...placeOf(x, y, width, height),
-            transform: `translateX(${100 * (1 - tile(i))}vw)`
-          }"
-        />
-      </template>
-      <canvas
-        ref="canvas"
-        class="absolute"
-        :style="
-          placeOf(
-            MARK.x,
-            MARK.y,
-            MARK.cols * MARK.cellX,
-            MARK.rows * MARK.cellY
-          )
-        "
+  <div aria-hidden="true" class="overflow-hidden [container-type:size]">
+    <div
+      v-if="hasLoaded"
+      class="absolute left-1/2 top-0 aspect-[16/10] w-[max(100cqw,160cqh)] -translate-x-1/2 max-md:w-[115cqh]"
+    >
+      <img
+        v-for="([name, x, y, width, height], i) in TILES"
+        :key="name"
+        :src="IMAGES[`./contributors/${name}.webp`]"
+        alt=""
+        class="absolute max-w-none bg-white object-cover"
+        :class="{ invisible: !tile(i) }"
+        :style="{
+          left: percent(x, FRAME.width),
+          top: percent(y, FRAME.height),
+          width: percent(width, FRAME.width),
+          height: percent(height, FRAME.height),
+          transform: `translateX(${100 * (1 - tile(i))}vw)`
+        }"
       />
     </div>
+    <canvas ref="canvas" class="absolute inset-0 h-full w-full" />
   </div>
 </template>

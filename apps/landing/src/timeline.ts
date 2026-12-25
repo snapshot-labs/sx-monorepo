@@ -71,14 +71,14 @@ export function fieldParts(progress: number) {
   };
 }
 
-// How far each part of the closing copy has come in, with the poster above it
-// (Contributors.vue): its tiles one after another, then its mark.
+// How far each part of the closing copy has come in, with the picture behind it
+// (Contributors.vue): its tiles one after another, then its flower.
 export function closingParts(progress: number) {
   const t = stepTime(progress, 1);
   return {
     ...copyIn(t),
     tile: (i: number) => smoothstep(0.4 + i * 0.012, 0.62 + i * 0.012, t),
-    mark: smoothstep(0.64, 0.94, t)
+    bloom: smoothstep(0.6, 1, t)
   };
 }
 
