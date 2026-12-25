@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { BranchSize, drawBranch } from './branch';
+import { drawOctopus, GridSize } from './octopus';
 
 // The last slide's picture, all over it: the avatars of the top contributors
-// to the public snapshot-labs repositories under a branch drawn in letters.
+// to the public snapshot-labs repositories under an octopus drawn in letters.
 const props = defineProps<{
-  // How far tile i has come in, and how far the branch has grown, 0 to 1.
+  // How far tile i has come in, and how far the octopus has grown, 0 to 1.
   tile: (i: number) => number;
-  branch: number;
+  octopus: number;
 }>();
 
 // The avatars' frame, in squares, covering the slide from its top: narrow
@@ -67,21 +67,21 @@ onMounted(() => {
   addEventListener('load', onLoad);
   const el = canvas.value!;
   const ctx = el.getContext('2d');
-  // The branch's shape, one pixel per cell.
+  // The octopus's shape, one pixel per cell.
   const grid = document
     .createElement('canvas')
     .getContext('2d', { willReadFrequently: true });
   if (!ctx || !grid) return;
 
-  let size: BranchSize = { width: 0, height: 0, cellX: 12, cellY: 20 };
+  let size: GridSize = { width: 0, height: 0, cellX: 12, cellY: 20 };
   let ratio = 1;
   let time = 0;
   const draw = () => {
     const { cellX, cellY } = size;
     const { width: cols, height: rows } = grid.canvas;
     ctx.clearRect(0, 0, el.width, el.height);
-    if (!props.branch || !cols || !rows) return;
-    drawBranch(grid, size, props.branch, time);
+    if (!props.octopus || !cols || !rows) return;
+    drawOctopus(grid, size, props.octopus, time);
     const { data } = grid.getImageData(0, 0, cols, rows);
     ctx.font = `${cellY * 0.9 * ratio}px ui-monospace, Menlo, monospace`;
     ctx.textAlign = 'center';
@@ -100,16 +100,16 @@ onMounted(() => {
         const top = Math.round(row * cellY * ratio);
         const right = Math.round((col + 1) * cellX * ratio);
         const bottom = Math.round((row + 1) * cellY * ratio);
-        ctx.fillStyle = '#fafe69';
+        const isEye = data[(row * cols + col) * 4 + 1]! > 110;
+        ctx.fillStyle = isEye ? '#000' : '#fafe69';
         ctx.fillRect(left, top, right - left, bottom - top);
-        // The letters are on the edges and the veins.
-        const isVein = data[(row * cols + col) * 4]! > 110;
+        // The letters are on the edges, with a few inside.
         const isInside =
           isFilled(col - 2, row) &&
           isFilled(col + 2, row) &&
           isFilled(col, row - 1) &&
           isFilled(col, row + 1);
-        if (isInside && !isVein) continue;
+        if (isEye || (isInside && hash(col, row, 1) > 0.12)) continue;
         // Each cell changes its letter at its own time, every 4 seconds.
         const turn = Math.floor(time / 4 + hash(col, row, 2));
         if (hash(col, row, turn + 3) > 0.75) continue;
@@ -132,10 +132,10 @@ onMounted(() => {
     draw();
   });
   observer.observe(el);
-  const unwatch = watch(() => props.branch, draw);
+  const unwatch = watch(() => props.octopus, draw);
   const isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const timer = setInterval(() => {
-    if (isStill || !props.branch) return;
+    if (isStill || !props.octopus) return;
     time += TICK_MS / 1000;
     draw();
   }, TICK_MS);
