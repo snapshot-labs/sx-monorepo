@@ -12,7 +12,6 @@ const BROVIDER_URL = process.env.BROVIDER_URL ?? 'https://rpc.brovider.xyz';
 
 export const PROVIDER_OPTIONS = {
   broviderUrl: BROVIDER_URL,
-  clientName: 'sequencer',
   // Keycard key of this service, so brovider knows the requests are ours
   apiKey: process.env.KEYCARD_API_KEY
 };
