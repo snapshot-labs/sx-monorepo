@@ -3,11 +3,11 @@ import { StaticJsonRpcProvider } from '@ethersproject/providers';
 const BROVIDER_URL = 'https://rpc.brovider.xyz';
 // Keycard key of the UI, so brovider counts its requests. Public: it ships in
 // the bundle, so deleting it would break every visitor's RPC calls
-const BROVIDER_API_KEY = import.meta.env.VITE_BROVIDER_API_KEY;
+const KEYCARD_API_KEY = import.meta.env.VITE_KEYCARD_API_KEY;
 
 export function getRpcUrl(path: string | number): string {
-  return `${BROVIDER_URL}/${path}?client=ui${
-    BROVIDER_API_KEY ? `&apiKey=${BROVIDER_API_KEY}` : ''
+  return `${BROVIDER_URL}/${path}${
+    KEYCARD_API_KEY ? `?apiKey=${KEYCARD_API_KEY}` : ''
   }`;
 }
 

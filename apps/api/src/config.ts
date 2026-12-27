@@ -5,12 +5,10 @@ export const MANA_URL =
 
 const BROVIDER_URL = 'https://rpc.brovider.xyz';
 // Keycard key of this service, so brovider knows the requests are ours
-const BROVIDER_API_KEY = process.env.BROVIDER_API_KEY;
+const KEYCARD_API_KEY = process.env.KEYCARD_API_KEY;
 
 export const getRpcUrl = (id: string | number) =>
-  `${BROVIDER_URL}/${id}?client=api${
-    BROVIDER_API_KEY ? `&apiKey=${BROVIDER_API_KEY}` : ''
-  }`;
+  `${BROVIDER_URL}/${id}${KEYCARD_API_KEY ? `?apiKey=${KEYCARD_API_KEY}` : ''}`;
 
 /**
  * Array of enabled networks. Can be defined using ENABLED_NETWORKS environment variable

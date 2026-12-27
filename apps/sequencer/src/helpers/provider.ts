@@ -14,7 +14,7 @@ export const PROVIDER_OPTIONS = {
   broviderUrl: BROVIDER_URL,
   clientName: 'sequencer',
   // Keycard key of this service, so brovider knows the requests are ours
-  apiKey: process.env.BROVIDER_API_KEY
+  apiKey: process.env.KEYCARD_API_KEY
 };
 
 export function getProvider(

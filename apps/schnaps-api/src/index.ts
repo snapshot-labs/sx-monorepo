@@ -53,13 +53,12 @@ if (process.env.CA_CERT) {
   process.env.CA_CERT = process.env.CA_CERT.replace(/\\n/g, '\n');
 }
 
-// Every call to brovider names this service, with its Keycard key when set.
+// Every call to brovider names this service by its Keycard key, when set.
 // Set here and not in config.ts, which is part of the indexing hash
 function createTaggedConfig(network: Parameters<typeof createConfig>[0]) {
   const config = createConfig(network);
-  config.network_node_url += '?client=schnaps-api';
-  if (process.env.BROVIDER_API_KEY) {
-    config.network_node_url += `&apiKey=${process.env.BROVIDER_API_KEY}`;
+  if (process.env.KEYCARD_API_KEY) {
+    config.network_node_url += `?apiKey=${process.env.KEYCARD_API_KEY}`;
   }
   return config;
 }
