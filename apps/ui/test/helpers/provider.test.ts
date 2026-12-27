@@ -6,19 +6,17 @@ afterEach(() => {
 });
 
 describe('getRpcUrl', () => {
-  it('only tags the client without an API key', async () => {
-    vi.stubEnv('VITE_BROVIDER_API_KEY', '');
+  it('sends no API key when the build has none', async () => {
+    vi.stubEnv('VITE_KEYCARD_API_KEY', '');
     const { getRpcUrl } = await import('@/helpers/provider');
 
-    expect(getRpcUrl(1)).toBe('https://rpc.brovider.xyz/1?client=ui');
+    expect(getRpcUrl(1)).toBe('https://rpc.brovider.xyz/1');
   });
 
   it('adds the API key when the build has one', async () => {
-    vi.stubEnv('VITE_BROVIDER_API_KEY', 'abc123');
+    vi.stubEnv('VITE_KEYCARD_API_KEY', 'abc123');
     const { getRpcUrl } = await import('@/helpers/provider');
 
-    expect(getRpcUrl('sn')).toBe(
-      'https://rpc.brovider.xyz/sn?client=ui&apiKey=abc123'
-    );
+    expect(getRpcUrl('sn')).toBe('https://rpc.brovider.xyz/sn?apiKey=abc123');
   });
 });

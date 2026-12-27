@@ -5,7 +5,7 @@ import { NETWORK_IDS } from './rpc';
 
 const WALLET_SECRET = process.env.WALLET_SECRET || '';
 // Keycard key of this service, so brovider knows the requests are ours
-const BROVIDER_API_KEY = process.env.BROVIDER_API_KEY;
+const KEYCARD_API_KEY = process.env.KEYCARD_API_KEY;
 
 export function generateSpaceEvmWallet(
   networkId: string,
@@ -21,9 +21,9 @@ export const createWalletProxy = (chainId: number) => {
   const signers = new Map<string, Wallet>();
   const provider = new StaticJsonRpcProvider(
     {
-      url: `https://rpc.brovider.xyz/${chainId}?client=mana`,
+      url: `https://rpc.brovider.xyz/${chainId}`,
       // A header: ethers puts the URL in its error messages
-      headers: BROVIDER_API_KEY ? { 'x-api-key': BROVIDER_API_KEY } : undefined
+      headers: KEYCARD_API_KEY ? { 'x-api-key': KEYCARD_API_KEY } : undefined
     },
     chainId
   );
