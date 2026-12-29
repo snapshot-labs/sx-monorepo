@@ -8,7 +8,12 @@
  * and the page loads it from its CID (`poolsCid` in the page's config).
  *
  * Usage:
- *   node --experimental-strip-types scripts/generate-staking-pools.ts <sn|sn-sep> <rpcUrl>
+ *   node --experimental-strip-types scripts/generate-staking-pools.ts <sn|sn-sep> <rpcUrl> [previousCid]
+ *
+ * With `previousCid` (the list's current `poolsCid`), validators are taken
+ * from that list and only the `NewDelegationPool` events after its block are
+ * read. Past events never change, so this finds the same validators as a
+ * scan from genesis, which runs without it.
  */
 import { pin } from '@snapshot-labs/pineapple';
 import chunk from 'lodash/chunk.js';
@@ -38,6 +43,9 @@ const MULTICALL =
 /** Uptime window, as on the Voyager staking dashboard. */
 const LIVENESS_DAYS = 30;
 
+/** Event reads at the same time: the Starknet nodes RPC allows 4. */
+const PARALLEL_READS = 4;
+
 /** Retries flaky RPC calls (public nodes drop requests under load). */
 async function withRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
   for (let attempt = 1; ; attempt++) {
@@ -52,6 +60,84 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
 
 function normalize(address: string | bigint) {
   return num.toHex64(num.toBigInt(address));
+}
+
+type EventFilter = { address: string; keys: string[][] };
+
+async function getEventsInRange(
+  provider: RpcProvider,
+  filter: EventFilter,
+  fromBlock: number,
+  toBlock: number
+) {
+  const events: Awaited<ReturnType<RpcProvider['getEvents']>>['events'] = [];
+  let continuationToken: string | undefined;
+  do {
+    const page = await withRetry(() =>
+      provider.getEvents({
+        ...filter,
+        from_block: { block_number: fromBlock },
+        to_block: { block_number: toBlock },
+        chunk_size: 1000,
+        continuation_token: continuationToken
+      })
+    );
+    events.push(...page.events);
+    continuationToken = page.continuation_token;
+  } while (continuationToken);
+  return events;
+}
+
+/**
+ * Events between two blocks, in block order. The range is read in slices of
+ * `blocksPerSlice`, PARALLEL_READS at a time: pages of one long range get
+ * slower and slower on the node.
+ */
+async function getEvents(
+  provider: RpcProvider,
+  filter: EventFilter,
+  fromBlock: number,
+  toBlock: number,
+  blocksPerSlice: number
+) {
+  const slices: [number, number][] = [];
+  for (let from = fromBlock; from <= toBlock; from += blocksPerSlice) {
+    slices.push([from, Math.min(toBlock, from + blocksPerSlice - 1)]);
+  }
+  const events = [];
+  for (const group of chunk(slices, PARALLEL_READS)) {
+    const pages = await Promise.all(
+      group.map(([from, to]) => getEventsInRange(provider, filter, from, to))
+    );
+    events.push(...pages.flat());
+  }
+  return events;
+}
+
+/** CID (v1, raw, sha2-256) of `bytes`, as pineapple names a pinned file. */
+async function getCid(bytes: Uint8Array) {
+  const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  const bits = [0x01, 0x55, 0x12, 0x20, ...digest]
+    .map(byte => byte.toString(2).padStart(8, '0'))
+    .join('');
+  return `b${bits.replace(/.{1,5}/g, chunk => BASE32[parseInt(chunk.padEnd(5, '0'), 2)])}`;
+}
+
+/** The list pinned as `cid`, checked like the page checks it. */
+async function loadPreviousList(cid: string, networkId: NetworkId) {
+  const res = await fetch(`${IPFS_GATEWAY}/${cid}`, {
+    signal: AbortSignal.timeout(60_000)
+  });
+  const bytes = new Uint8Array(await res.arrayBuffer());
+  if (!res.ok || (await getCid(bytes)) !== cid) {
+    throw new Error(`The gateway did not serve the list pinned as ${cid}`);
+  }
+  const list = JSON.parse(new TextDecoder().decode(bytes));
+  if (list.network !== networkId || list.staking !== STAKING[networkId]) {
+    throw new Error(`${cid} is not a list for ${networkId}`);
+  }
+  return list as { block: number; validators: { staker: string }[] };
 }
 
 /**
@@ -89,30 +175,20 @@ async function loadLiveness(
   const key = hash.getSelectorFromName('StakerAttestationSuccessful');
   const attested = new Map<string, Set<string>>();
   const epochs = new Set<string>();
-  let continuationToken: string | undefined;
-  let pages = 0;
-  do {
-    const page = await withRetry(() =>
-      provider.getEvents({
-        address: attestation,
-        keys: [[key]],
-        from_block: { block_number: fromBlock },
-        to_block: { block_number: latestBlock },
-        chunk_size: 1000,
-        continuation_token: continuationToken
-      })
-    );
-    for (const event of page.events) {
-      const staker = normalize(event.keys[1]);
-      const epoch = event.data[0];
-      epochs.add(epoch);
-      if (!attested.has(staker)) attested.set(staker, new Set());
-      attested.get(staker)!.add(epoch);
-    }
-    continuationToken = page.continuation_token;
-    process.stdout.write(`\rattestation pages: ${++pages}`);
-  } while (continuationToken);
-  process.stdout.write('\n');
+  const events = await getEvents(
+    provider,
+    { address: attestation, keys: [[key]] },
+    fromBlock,
+    latestBlock,
+    50_000
+  );
+  for (const event of events) {
+    const staker = normalize(event.keys[1]);
+    const epoch = event.data[0];
+    epochs.add(epoch);
+    if (!attested.has(staker)) attested.set(staker, new Set());
+    attested.get(staker)!.add(epoch);
+  }
 
   // Every attestation adds its epoch, so `epochs` is never empty here.
   const byStaker = new Map(
@@ -122,11 +198,15 @@ async function loadLiveness(
 }
 
 async function main() {
-  const [networkId, rpcUrl] = process.argv.slice(2) as [NetworkId, string];
+  const [networkId, rpcUrl, previousCid] = process.argv.slice(2) as [
+    NetworkId,
+    string,
+    string | undefined
+  ];
   const staking = STAKING[networkId];
   if (!staking || !rpcUrl) {
     console.error(
-      'Usage: generate-staking-pools.ts <sn|sn-sep> <rpcUrl>\n(the RPC URL is not part of the pinned list)'
+      'Usage: generate-staking-pools.ts <sn|sn-sep> <rpcUrl> [previousCid]\n(the RPC URL is not part of the pinned list)'
     );
     process.exit(1);
   }
@@ -137,25 +217,25 @@ async function main() {
   });
   const block = await provider.getBlockNumber();
 
-  const stakers = new Set<string>();
+  const previous = previousCid
+    ? await loadPreviousList(previousCid, networkId)
+    : undefined;
+  const stakers = new Set(
+    previous?.validators.map(validator => normalize(validator.staker))
+  );
   const eventKey = hash.getSelectorFromName('NewDelegationPool');
-  let continuationToken: string | undefined;
-  do {
-    const page = await withRetry(() =>
-      provider.getEvents({
-        address: staking,
-        keys: [[eventKey]],
-        from_block: { block_number: 0 },
-        to_block: { block_number: block },
-        chunk_size: 1000,
-        continuation_token: continuationToken
-      })
-    );
-    for (const event of page.events) stakers.add(normalize(event.keys[1]));
-    continuationToken = page.continuation_token;
-    process.stdout.write(`\rvalidators found: ${stakers.size}`);
-  } while (continuationToken);
-  process.stdout.write('\n');
+  const poolEvents = await getEvents(
+    provider,
+    { address: staking, keys: [[eventKey]] },
+    previous ? previous.block + 1 : 0,
+    block,
+    500_000
+  );
+  for (const event of poolEvents) stakers.add(normalize(event.keys[1]));
+  console.log(
+    `validators found: ${stakers.size}` +
+      (previous ? ` (from ${previousCid} at block ${previous.block})` : '')
+  );
 
   const { abi } = await provider.getClassAt(staking);
   const callData = new CallData(abi);
@@ -253,7 +333,16 @@ async function main() {
         liveness: liveness.byStaker.get(staker) ?? 0
       };
     })
-    .sort((a, b) => (total(b) > total(a) ? 1 : -1));
+    // By address for equal stake, so the order doesn't depend on the scan
+    .sort((a, b) =>
+      total(a) !== total(b)
+        ? total(b) > total(a)
+          ? 1
+          : -1
+        : a.staker < b.staker
+          ? -1
+          : 1
+    );
 
   const output = {
     network: networkId,

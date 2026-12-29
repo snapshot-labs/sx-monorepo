@@ -7,7 +7,7 @@ import {
   totalStake,
   ValidatorPool
 } from '@/helpers/stakedVoteDelegation';
-import { _n } from '@/helpers/utils';
+import { _n, _rt } from '@/helpers/utils';
 import {
   useMembershipsQuery,
   useValidatorConfigsQuery,
@@ -36,6 +36,11 @@ const COLUMNS: { key: SortKey; label: string; class: string }[] = [
 ];
 
 const pools = getPools();
+// Uptime is the only column from the validator list, not read live
+// (the list is generated at the latest block, so its time is the block's)
+const uptimeNote = pools.liveness
+  ? `${pools.liveness.days} days to block ${_n(pools.block)} (${_rt(Date.parse(pools.generatedAt) / 1000)})`
+  : '';
 // All validators with a STRK pool, including empty pools: a validator with no
 // delegators yet is still a valid choice.
 const validators = getValidators();
@@ -156,14 +161,7 @@ watch(
 
 <template>
   <div>
-    <div class="px-4 py-2.5 text-sm italic">
-      {{
-        pools.liveness
-          ? `Uptime over the ${pools.liveness.days} days before block ${_n(pools.block)}. `
-          : ''
-      }}Voting power, stake, validator settings and records are live.
-    </div>
-    <div class="flex items-center gap-3 px-4 border-y min-h-[62px]">
+    <div class="flex items-center gap-3 px-4 border-b min-h-[62px]">
       <IH-search class="shrink-0" />
       <input
         v-model="search"
@@ -190,7 +188,16 @@ watch(
         :order-direction="sortDesc ? 'desc' : 'asc'"
         @sort-change="setSort(column.key)"
       >
-        {{ column.label }}
+        <span class="inline-flex items-center gap-1">
+          {{ column.label }}
+          <UiTooltip
+            v-if="column.key === 'uptime' && uptimeNote"
+            :title="uptimeNote"
+            @click.stop
+          >
+            <IH-information-circle class="shrink-0" />
+          </UiTooltip>
+        </span>
       </UiColumnHeaderItemSortable>
       <div class="hidden 2xl:block w-[116px] shrink-0" />
     </UiColumnHeader>

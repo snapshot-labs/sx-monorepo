@@ -135,12 +135,17 @@ Regenerate and pin it with:
 ```sh
 cd apps/ui
 node --experimental-strip-types scripts/generate-staking-pools.ts sn-sep <rpc-url>
-node --experimental-strip-types scripts/generate-staking-pools.ts sn <rpc-url>
+node --experimental-strip-types scripts/generate-staking-pools.ts sn <rpc-url> <poolsCid>
 ```
 
-Use the Starknet nodes RPC, not the app's shared one: a mainnet run reads
-every `NewDelegationPool` event since genesis plus 30 days of attestation
-events, and public endpoints rate-limit it.
+Pass the network's current `poolsCid` as the last argument: validators are
+taken from that list and only `NewDelegationPool` events after its block are
+read. Past events never change, so this finds the same validators as a scan
+from genesis, which runs when the CID is left out.
+
+Use the Starknet nodes RPC, not the app's shared one: a run reads 30 days of
+attestation events (and every `NewDelegationPool` event since genesis without
+a CID), and public endpoints rate-limit it.
 
 - Mainnet: `https://mainnet.nodes.starknet.org/rpc/v0_9`
 - Sepolia: `https://sepolia.nodes.starknet.org/rpc/v0_9`
