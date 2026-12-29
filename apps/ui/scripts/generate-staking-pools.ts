@@ -8,12 +8,7 @@
  * and the page loads it from its CID (`poolsCid` in the page's config).
  *
  * Usage:
- *   node --experimental-strip-types scripts/generate-staking-pools.ts <sn|sn-sep> <rpcUrl> [previousCid]
- *
- * With `previousCid` (the list's current `poolsCid`), validators are taken
- * from that list and only the `NewDelegationPool` events after its block are
- * read. Past events never change, so this finds the same validators as a
- * scan from genesis, which runs without it.
+ *   node --experimental-strip-types scripts/generate-staking-pools.ts <sn|sn-sep> <rpcUrl>
  */
 import { pin } from '@snapshot-labs/pineapple';
 import chunk from 'lodash/chunk.js';
@@ -104,40 +99,16 @@ async function getEvents(
   for (let from = fromBlock; from <= toBlock; from += blocksPerSlice) {
     slices.push([from, Math.min(toBlock, from + blocksPerSlice - 1)]);
   }
-  const events = [];
-  for (const group of chunk(slices, PARALLEL_READS)) {
-    const pages = await Promise.all(
-      group.map(([from, to]) => getEventsInRange(provider, filter, from, to))
-    );
-    events.push(...pages.flat());
-  }
-  return events;
-}
-
-/** CID (v1, raw, sha2-256) of `bytes`, as pineapple names a pinned file. */
-async function getCid(bytes: Uint8Array) {
-  const BASE32 = 'abcdefghijklmnopqrstuvwxyz234567';
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  const bits = [0x01, 0x55, 0x12, 0x20, ...digest]
-    .map(byte => byte.toString(2).padStart(8, '0'))
-    .join('');
-  return `b${bits.replace(/.{1,5}/g, chunk => BASE32[parseInt(chunk.padEnd(5, '0'), 2)])}`;
-}
-
-/** The list pinned as `cid`, checked like the page checks it. */
-async function loadPreviousList(cid: string, networkId: NetworkId) {
-  const res = await fetch(`${IPFS_GATEWAY}/${cid}`, {
-    signal: AbortSignal.timeout(60_000)
-  });
-  const bytes = new Uint8Array(await res.arrayBuffer());
-  if (!res.ok || (await getCid(bytes)) !== cid) {
-    throw new Error(`The gateway did not serve the list pinned as ${cid}`);
-  }
-  const list = JSON.parse(new TextDecoder().decode(bytes));
-  if (list.network !== networkId || list.staking !== STAKING[networkId]) {
-    throw new Error(`${cid} is not a list for ${networkId}`);
-  }
-  return list as { block: number; validators: { staker: string }[] };
+  const results: Awaited<ReturnType<typeof getEventsInRange>>[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < slices.length) {
+      const i = next++;
+      results[i] = await getEventsInRange(provider, filter, ...slices[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_READS }, worker));
+  return results.flat();
 }
 
 /**
@@ -198,15 +169,11 @@ async function loadLiveness(
 }
 
 async function main() {
-  const [networkId, rpcUrl, previousCid] = process.argv.slice(2) as [
-    NetworkId,
-    string,
-    string | undefined
-  ];
+  const [networkId, rpcUrl] = process.argv.slice(2) as [NetworkId, string];
   const staking = STAKING[networkId];
   if (!staking || !rpcUrl) {
     console.error(
-      'Usage: generate-staking-pools.ts <sn|sn-sep> <rpcUrl> [previousCid]\n(the RPC URL is not part of the pinned list)'
+      'Usage: generate-staking-pools.ts <sn|sn-sep> <rpcUrl>\n(the RPC URL is not part of the pinned list)'
     );
     process.exit(1);
   }
@@ -215,27 +182,20 @@ async function main() {
     nodeUrl: rpcUrl,
     blockIdentifier: 'latest'
   });
-  const block = await provider.getBlockNumber();
+  // Not the very last blocks: a node that lags behind answers for them without
+  // their events instead of failing.
+  const block = (await provider.getBlockNumber()) - 100;
 
-  const previous = previousCid
-    ? await loadPreviousList(previousCid, networkId)
-    : undefined;
-  const stakers = new Set(
-    previous?.validators.map(validator => normalize(validator.staker))
-  );
   const eventKey = hash.getSelectorFromName('NewDelegationPool');
   const poolEvents = await getEvents(
     provider,
     { address: staking, keys: [[eventKey]] },
-    previous ? previous.block + 1 : 0,
+    0,
     block,
     500_000
   );
-  for (const event of poolEvents) stakers.add(normalize(event.keys[1]));
-  console.log(
-    `validators found: ${stakers.size}` +
-      (previous ? ` (from ${previousCid} at block ${previous.block})` : '')
-  );
+  const stakers = new Set(poolEvents.map(event => normalize(event.keys[1])));
+  console.log(`validators found: ${stakers.size}`);
 
   const { abi } = await provider.getClassAt(staking);
   const callData = new CallData(abi);

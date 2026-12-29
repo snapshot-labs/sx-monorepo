@@ -37,7 +37,7 @@ const COLUMNS: { key: SortKey; label: string; class: string }[] = [
 
 const pools = getPools();
 // Uptime is the only column from the validator list, not read live
-// (the list is generated at the latest block, so its time is the block's)
+// (the list is generated minutes after its block, so its time is the block's)
 const uptimeNote = pools.liveness
   ? `${pools.liveness.days} days to block ${_n(pools.block)} (${_rt(Date.parse(pools.generatedAt) / 1000)})`
   : '';
