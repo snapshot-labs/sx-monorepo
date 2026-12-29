@@ -1,16 +1,13 @@
 <script setup lang="ts">
 import {
   getStakedDelegationConfig,
-  hasVotingPower,
   isSameAddress,
-  normalizeAddress,
   shortenVoter
 } from '@/helpers/stakedVoteDelegation';
-import { _c, _vp } from '@/helpers/utils';
+import { _c } from '@/helpers/utils';
 import {
   useMembershipsQuery,
   useStakedDelegateeQuery,
-  useVotingPowersQuery,
   useVotingRecordsQuery
 } from '@/queries/stakedVoteDelegation';
 
@@ -29,12 +26,6 @@ const {
   isFetching: isFetchingMemberships,
   isError: isMembershipsError
 } = useMembershipsQuery(() => props.account);
-
-const {
-  data: votingPowers,
-  isPending: isVotingPowerPending,
-  isError: isVotingPowerError
-} = useVotingPowersQuery(() => [props.account]);
 
 const { explorerUrl } = getStakedDelegationConfig();
 
@@ -137,23 +128,6 @@ const detail = computed(() => {
                   class="text-skin-text text-[16px] leading-[22px]"
                   v-text="detail"
                 />
-                <div
-                  v-if="hasVotingPower()"
-                  class="text-skin-text text-[16px] leading-[22px] flex items-center gap-1"
-                >
-                  Voting power
-                  <UiLoading v-if="isVotingPowerPending" :size="14" />
-                  <span v-else-if="isVotingPowerError"
-                    >could not be loaded</span
-                  >
-                  <span
-                    v-else
-                    class="text-skin-heading"
-                    v-text="
-                      `${_vp(votingPowers![normalizeAddress(account)])} STRK`
-                    "
-                  />
-                </div>
               </template>
             </div>
           </div>
