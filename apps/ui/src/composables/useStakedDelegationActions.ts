@@ -55,8 +55,15 @@ export function useStakedDelegationActions() {
         getStakedDelegationConfig().chainId
       );
       await waitForRegistryTransaction(txHash);
+      // Not awaited: a slow score-api must not hold back the notice
+      void queryClient.invalidateQueries({
+        queryKey: [...stakedDelegationKeys.all, 'votingPowers']
+      });
       await queryClient.invalidateQueries({
-        queryKey: stakedDelegationKeys.all
+        queryKey: stakedDelegationKeys.all,
+        // A registry change leaves the pools and their stake as they are
+        predicate: ({ queryKey }) =>
+          queryKey[2] !== 'pools' && queryKey[2] !== 'votingPowers'
       });
       lastSaved.value = { action, txHash };
       uiStore.addNotification('success', 'Saved onchain.');

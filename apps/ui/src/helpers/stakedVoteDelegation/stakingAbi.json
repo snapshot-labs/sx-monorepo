@@ -1,0 +1,118 @@
+[
+  {
+    "type": "struct",
+    "name": "starkware_utils::time::time::Timestamp",
+    "members": [
+      {
+        "name": "seconds",
+        "type": "core::integer::u64"
+      }
+    ]
+  },
+  {
+    "type": "enum",
+    "name": "core::option::Option::<starkware_utils::time::time::Timestamp>",
+    "variants": [
+      {
+        "name": "Some",
+        "type": "starkware_utils::time::time::Timestamp"
+      },
+      {
+        "name": "None",
+        "type": "()"
+      }
+    ]
+  },
+  {
+    "type": "struct",
+    "name": "staking::staking::interface::StakerPoolInfoV1",
+    "members": [
+      {
+        "name": "pool_contract",
+        "type": "core::starknet::contract_address::ContractAddress"
+      },
+      {
+        "name": "amount",
+        "type": "core::integer::u128"
+      },
+      {
+        "name": "commission",
+        "type": "core::integer::u16"
+      }
+    ]
+  },
+  {
+    "type": "enum",
+    "name": "core::option::Option::<staking::staking::interface::StakerPoolInfoV1>",
+    "variants": [
+      {
+        "name": "Some",
+        "type": "staking::staking::interface::StakerPoolInfoV1"
+      },
+      {
+        "name": "None",
+        "type": "()"
+      }
+    ]
+  },
+  {
+    "type": "struct",
+    "name": "staking::staking::interface::StakerInfoV1",
+    "members": [
+      {
+        "name": "reward_address",
+        "type": "core::starknet::contract_address::ContractAddress"
+      },
+      {
+        "name": "operational_address",
+        "type": "core::starknet::contract_address::ContractAddress"
+      },
+      {
+        "name": "unstake_time",
+        "type": "core::option::Option::<starkware_utils::time::time::Timestamp>"
+      },
+      {
+        "name": "amount_own",
+        "type": "core::integer::u128"
+      },
+      {
+        "name": "unclaimed_rewards_own",
+        "type": "core::integer::u128"
+      },
+      {
+        "name": "pool_info",
+        "type": "core::option::Option::<staking::staking::interface::StakerPoolInfoV1>"
+      }
+    ]
+  },
+  {
+    "type": "enum",
+    "name": "core::option::Option::<staking::staking::interface::StakerInfoV1>",
+    "variants": [
+      {
+        "name": "Some",
+        "type": "staking::staking::interface::StakerInfoV1"
+      },
+      {
+        "name": "None",
+        "type": "()"
+      }
+    ]
+  },
+  {
+    "type": "function",
+    "name": "get_staker_info_v1",
+    "inputs": [
+      {
+        "name": "staker_address",
+        "type": "core::starknet::contract_address::ContractAddress"
+      }
+    ],
+    "outputs": [
+      {
+        "type": "core::option::Option::<staking::staking::interface::StakerInfoV1>"
+      }
+    ],
+    "state_mutability": "view"
+  }
+]

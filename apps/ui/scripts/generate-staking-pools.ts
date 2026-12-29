@@ -38,6 +38,9 @@ const MULTICALL =
 /** Uptime window, as on the Voyager staking dashboard. */
 const LIVENESS_DAYS = 30;
 
+/** Event reads at the same time: the Starknet nodes RPC allows 4. */
+const PARALLEL_READS = 4;
+
 /** Retries flaky RPC calls (public nodes drop requests under load). */
 async function withRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
   for (let attempt = 1; ; attempt++) {
@@ -52,6 +55,60 @@ async function withRetry<T>(fn: () => Promise<T>, attempts = 8): Promise<T> {
 
 function normalize(address: string | bigint) {
   return num.toHex64(num.toBigInt(address));
+}
+
+type EventFilter = { address: string; keys: string[][] };
+
+async function getEventsInRange(
+  provider: RpcProvider,
+  filter: EventFilter,
+  fromBlock: number,
+  toBlock: number
+) {
+  const events: Awaited<ReturnType<RpcProvider['getEvents']>>['events'] = [];
+  let continuationToken: string | undefined;
+  do {
+    const page = await withRetry(() =>
+      provider.getEvents({
+        ...filter,
+        from_block: { block_number: fromBlock },
+        to_block: { block_number: toBlock },
+        chunk_size: 1000,
+        continuation_token: continuationToken
+      })
+    );
+    events.push(...page.events);
+    continuationToken = page.continuation_token;
+  } while (continuationToken);
+  return events;
+}
+
+/**
+ * Events between two blocks, in block order. The range is read in slices of
+ * `blocksPerSlice`, PARALLEL_READS at a time: pages of one long range get
+ * slower and slower on the node.
+ */
+async function getEvents(
+  provider: RpcProvider,
+  filter: EventFilter,
+  fromBlock: number,
+  toBlock: number,
+  blocksPerSlice: number
+) {
+  const slices: [number, number][] = [];
+  for (let from = fromBlock; from <= toBlock; from += blocksPerSlice) {
+    slices.push([from, Math.min(toBlock, from + blocksPerSlice - 1)]);
+  }
+  const results: Awaited<ReturnType<typeof getEventsInRange>>[] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < slices.length) {
+      const i = next++;
+      results[i] = await getEventsInRange(provider, filter, ...slices[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_READS }, worker));
+  return results.flat();
 }
 
 /**
@@ -89,32 +146,23 @@ async function loadLiveness(
   const key = hash.getSelectorFromName('StakerAttestationSuccessful');
   const attested = new Map<string, Set<string>>();
   const epochs = new Set<string>();
-  let continuationToken: string | undefined;
-  let pages = 0;
-  do {
-    const page = await withRetry(() =>
-      provider.getEvents({
-        address: attestation,
-        keys: [[key]],
-        from_block: { block_number: fromBlock },
-        to_block: { block_number: latestBlock },
-        chunk_size: 1000,
-        continuation_token: continuationToken
-      })
-    );
-    for (const event of page.events) {
-      const staker = normalize(event.keys[1]);
-      const epoch = event.data[0];
-      epochs.add(epoch);
-      if (!attested.has(staker)) attested.set(staker, new Set());
-      attested.get(staker)!.add(epoch);
-    }
-    continuationToken = page.continuation_token;
-    process.stdout.write(`\rattestation pages: ${++pages}`);
-  } while (continuationToken);
-  process.stdout.write('\n');
+  const events = await getEvents(
+    provider,
+    { address: attestation, keys: [[key]] },
+    fromBlock,
+    latestBlock,
+    50_000
+  );
+  for (const event of events) {
+    const staker = normalize(event.keys[1]);
+    const epoch = event.data[0];
+    epochs.add(epoch);
+    if (!attested.has(staker)) attested.set(staker, new Set());
+    attested.get(staker)!.add(epoch);
+  }
 
-  // Every attestation adds its epoch, so `epochs` is never empty here.
+  // A node can answer without events instead of failing: don't pin 0% for all
+  if (!epochs.size) throw new Error('No attestation found');
   const byStaker = new Map(
     [...attested].map(([staker, set]) => [staker, set.size / epochs.size])
   );
@@ -135,27 +183,21 @@ async function main() {
     nodeUrl: rpcUrl,
     blockIdentifier: 'latest'
   });
-  const block = await provider.getBlockNumber();
+  // Not the very last blocks: a node that lags behind answers for them without
+  // their events instead of failing.
+  const block = (await provider.getBlockNumber()) - 100;
 
-  const stakers = new Set<string>();
   const eventKey = hash.getSelectorFromName('NewDelegationPool');
-  let continuationToken: string | undefined;
-  do {
-    const page = await withRetry(() =>
-      provider.getEvents({
-        address: staking,
-        keys: [[eventKey]],
-        from_block: { block_number: 0 },
-        to_block: { block_number: block },
-        chunk_size: 1000,
-        continuation_token: continuationToken
-      })
-    );
-    for (const event of page.events) stakers.add(normalize(event.keys[1]));
-    continuationToken = page.continuation_token;
-    process.stdout.write(`\rvalidators found: ${stakers.size}`);
-  } while (continuationToken);
-  process.stdout.write('\n');
+  const poolEvents = await getEvents(
+    provider,
+    { address: staking, keys: [[eventKey]] },
+    0,
+    block,
+    500_000
+  );
+  const stakers = new Set(poolEvents.map(event => normalize(event.keys[1])));
+  if (!stakers.size) throw new Error('No pool found');
+  console.log(`validators found: ${stakers.size}`);
 
   const { abi } = await provider.getClassAt(staking);
   const callData = new CallData(abi);
@@ -253,7 +295,16 @@ async function main() {
         liveness: liveness.byStaker.get(staker) ?? 0
       };
     })
-    .sort((a, b) => (total(b) > total(a) ? 1 : -1));
+    // By address for equal stake, so the order doesn't depend on the scan
+    .sort((a, b) =>
+      total(a) !== total(b)
+        ? total(b) > total(a)
+          ? 1
+          : -1
+        : a.staker < b.staker
+          ? -1
+          : 1
+    );
 
   const output = {
     network: networkId,

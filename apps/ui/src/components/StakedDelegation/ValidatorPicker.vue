@@ -1,17 +1,16 @@
 <script setup lang="ts">
 import {
-  formatStrk,
   getValidators,
+  hasVotingPower,
   isValidStarknetAddress,
   matchesValidator,
-  shareOf,
-  totalStake,
-  votingPowerOrStake
+  totalStake
 } from '@/helpers/stakedVoteDelegation';
-import { _p, shortenAddress } from '@/helpers/utils';
+import { _p, _vp, shortenAddress } from '@/helpers/utils';
 import {
   useValidatorConfigsQuery,
-  useValidatorNamesQuery
+  useValidatorNamesQuery,
+  useVotingPowersQuery
 } from '@/queries/stakedVoteDelegation';
 
 const props = defineProps<{ searchValue: string }>();
@@ -19,8 +18,32 @@ const props = defineProps<{ searchValue: string }>();
 defineEmits<{ (e: 'pick', staker: string): void }>();
 
 const validators = getValidators();
-const allStake = validators.reduce((sum, v) => sum + totalStake(v), 0n);
-const { data: configs, isPending, isError } = useValidatorConfigsQuery();
+const allStake =
+  Number(validators.reduce((sum, v) => sum + totalStake(v), 0n)) / 1e18;
+const {
+  data: loadedConfigs,
+  isPending: isConfigsPending,
+  isError: isConfigsError
+} = useValidatorConfigsQuery();
+// Unknown after a failed refresh too, which keeps the previous data
+const configs = computed(() =>
+  isConfigsError.value ? undefined : loadedConfigs.value
+);
+/** Votes are cast by each validator's vote receiver. */
+const voters = computed(() =>
+  Object.values(configs.value ?? {}).map(config => config.voteReceiver)
+);
+const {
+  data: votingPowers,
+  isPending: isVotingPowersPending,
+  isError: isVotingPowersError
+} = useVotingPowersQuery(voters);
+// As in the validators tab, so rows don't reorder
+const isPending = computed(
+  () =>
+    isConfigsPending.value ||
+    (hasVotingPower() && voters.value.length > 0 && isVotingPowersPending.value)
+);
 const { data: names } = useValidatorNamesQuery();
 const { request: requestProfile, getProfile } = useSnapshotProfiles();
 validators.forEach(v => requestProfile(v.staker));
@@ -33,17 +56,20 @@ const list = computed(() =>
         getProfile(validator.staker)?.name,
         names.value?.[validator.staker]
       ];
-      const config = configs.value?.[validator.staker];
       return {
         validator,
         name: validator.name || otherNames.find(Boolean),
         isMatch: matchesValidator(validator, props.searchValue, otherNames),
-        votingPower: votingPowerOrStake(validator, config),
-        hasVotingPower: !!config
+        // A failed refresh keeps the previous data
+        votingPower: isVotingPowersError.value
+          ? undefined
+          : votingPowers.value?.[
+              configs.value?.[validator.staker]?.voteReceiver ?? ''
+            ]
       };
     })
     .filter(item => item.isMatch)
-    .sort((a, b) => Number(b.votingPower - a.votingPower))
+    .sort((a, b) => (b.votingPower ?? -1) - (a.votingPower ?? -1))
 );
 
 /** A pasted full address that is not a validator, offered as is. */
@@ -62,8 +88,11 @@ const address = computed(() => {
     <!-- Wait for the settings, so rows don't reorder when they arrive -->
     <UiLoading v-if="isPending" class="block px-4 py-3" />
     <template v-else>
-      <UiStateWarning v-if="isError" class="px-4 py-3">
-        Could not load validator settings, so voting power is missing.
+      <UiStateWarning
+        v-if="isConfigsError || isVotingPowersError"
+        class="px-4 py-3"
+      >
+        Could not load voting power.
       </UiStateWarning>
       <button
         v-if="address"
@@ -101,15 +130,15 @@ const address = computed(() => {
           />
         </div>
         <!-- As in the validators table's voting power column -->
-        <div v-if="item.hasVotingPower" class="shrink-0 text-right leading-5">
+        <div
+          v-if="item.votingPower !== undefined"
+          class="shrink-0 text-right leading-5"
+        >
           <div
             class="text-skin-link"
-            v-text="`${formatStrk(item.votingPower)} STRK`"
+            v-text="`${_vp(item.votingPower)} STRK`"
           />
-          <div
-            class="text-[17px]"
-            v-text="_p(shareOf(item.votingPower, allStake))"
-          />
+          <div class="text-[17px]" v-text="_p(item.votingPower / allStake)" />
         </div>
       </button>
     </template>

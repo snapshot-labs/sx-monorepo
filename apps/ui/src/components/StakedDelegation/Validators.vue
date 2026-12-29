@@ -2,16 +2,17 @@
 import {
   getPools,
   getValidators,
+  hasVotingPower,
   matchesValidator,
   totalStake,
-  ValidatorPool,
-  votingPowerOrStake
+  ValidatorPool
 } from '@/helpers/stakedVoteDelegation';
-import { _n } from '@/helpers/utils';
+import { _n, _rt } from '@/helpers/utils';
 import {
   useMembershipsQuery,
   useValidatorConfigsQuery,
   useValidatorNamesQuery,
+  useVotingPowersQuery,
   useVotingRecordsQuery
 } from '@/queries/stakedVoteDelegation';
 
@@ -29,12 +30,17 @@ const COLUMNS: { key: SortKey; label: string; class: string }[] = [
     class: 'w-[120px] sm:w-[160px]'
   },
   { key: 'commission', label: 'Commission', class: 'hidden sm:flex w-[100px]' },
-  { key: 'uptime', label: 'Uptime', class: 'hidden lg:flex w-[84px]' },
+  { key: 'uptime', label: 'Uptime', class: 'hidden lg:flex w-[104px]' },
   { key: 'record', label: 'Record', class: 'hidden xl:flex w-[88px]' },
   { key: 'yours', label: 'Your stake', class: 'hidden lg:flex w-[110px]' }
 ];
 
 const pools = getPools();
+// Uptime is the only column from the validator list, not read live
+// (the list is generated minutes after its block, so its time is the block's)
+const uptimeNote = pools.liveness
+  ? `${pools.liveness.days} days to block ${_n(pools.block)} (${_rt(Date.parse(pools.generatedAt) / 1000)})`
+  : '';
 // All validators with a STRK pool, including empty pools: a validator with no
 // delegators yet is still a valid choice.
 const validators = getValidators();
@@ -72,10 +78,14 @@ const { data: names } = useValidatorNamesQuery();
 // Registry settings of every validator, so voting power and records are
 // known for every row, not only the loaded ones.
 const {
-  data: configs,
+  data: loadedConfigs,
   isPending: isConfigsPending,
   isError: isConfigsError
 } = useValidatorConfigsQuery();
+// Unknown after a failed refresh too, which keeps the previous data
+const configs = computed(() =>
+  isConfigsError.value ? undefined : loadedConfigs.value
+);
 
 /** Address that votes for a validator (its vote receiver). */
 function voterOf(validator: ValidatorPool) {
@@ -84,11 +94,32 @@ function voterOf(validator: ValidatorPool) {
   ).toLowerCase();
 }
 
-// Voting records of each validator's voting address, once the settings that
-// name it are known.
-const { data: records, isPending: isRecordsPending } = useVotingRecordsQuery(
-  () => (configs.value ? validators.map(voterOf) : [])
+// Voting power and records of each validator's voting address, once the
+// settings that name it are known.
+const voters = computed(() => (configs.value ? validators.map(voterOf) : []));
+const {
+  data: votingPowers,
+  isPending: isVotingPowersPending,
+  isError: isVotingPowersError
+} = useVotingPowersQuery(voters);
+const { data: records, isPending: isRecordsPending } =
+  useVotingRecordsQuery(voters);
+// Rows wait for both, so they don't reorder when they arrive
+const isListPending = computed(
+  () =>
+    isConfigsPending.value ||
+    (hasVotingPower() && voters.value.length > 0 && isVotingPowersPending.value)
 );
+
+/** Unknown after a failed refresh too, which keeps the previous data. */
+function votingPowerOf(validator: ValidatorPool) {
+  if (isVotingPowersError.value) return undefined;
+  return votingPowers.value?.[voterOf(validator)];
+}
+
+function recordOf(validator: ValidatorPool) {
+  return configs.value && records.value?.[voterOf(validator)];
+}
 
 function sortValue(validator: ValidatorPool): number | bigint {
   switch (sortKey.value) {
@@ -97,11 +128,11 @@ function sortValue(validator: ValidatorPool): number | bigint {
     case 'uptime':
       return validator.liveness ?? -1;
     case 'record':
-      return records.value?.[voterOf(validator)]?.cast ?? -1;
+      return recordOf(validator)?.cast ?? -1;
     case 'yours':
       return yourStake.value.get(validator.staker) ?? 0n;
     default:
-      return votingPowerOrStake(validator, configs.value?.[validator.staker]);
+      return votingPowerOf(validator) ?? -1;
   }
 }
 
@@ -144,13 +175,7 @@ watch(
 
 <template>
   <div>
-    <div class="px-4 py-2.5 text-sm italic">
-      Stake at block {{ _n(pools.block)
-      }}{{ pools.liveness ? `, uptime over ${pools.liveness.days} days` : '' }}.
-      Voting power assumes delegators keep the default. Validator settings and
-      records are live.
-    </div>
-    <div class="flex items-center gap-3 px-4 border-y min-h-[62px]">
+    <div class="flex items-center gap-3 px-4 border-b min-h-[62px]">
       <IH-search class="shrink-0" />
       <input
         v-model="search"
@@ -177,7 +202,16 @@ watch(
         :order-direction="sortDesc ? 'desc' : 'asc'"
         @sort-change="setSort(column.key)"
       >
-        {{ column.label }}
+        <span class="inline-flex items-center gap-1">
+          {{ column.label }}
+          <UiTooltip
+            v-if="column.key === 'uptime' && uptimeNote"
+            :title="uptimeNote"
+            @click.stop
+          >
+            <IH-information-circle class="shrink-0" />
+          </UiTooltip>
+        </span>
       </UiColumnHeaderItemSortable>
       <div class="hidden 2xl:block w-[116px] shrink-0" />
     </UiColumnHeader>
@@ -186,12 +220,14 @@ watch(
       Could not load validator settings, so voting power and records are
       missing.
     </UiStateWarning>
-    <!-- Wait for the settings, so rows don't reorder when they arrive -->
-    <UiLoading v-if="isConfigsPending" class="block px-4 py-3" />
+    <UiStateWarning v-else-if="isVotingPowersError" class="px-4 py-3">
+      Could not load voting power.
+    </UiStateWarning>
+    <UiLoading v-if="isListPending" class="block px-4 py-3" />
     <UiStateWarning v-else-if="!sorted.length" class="px-4 py-3">
       No validator matches your search.
     </UiStateWarning>
-    <UiContainerInfiniteScroll v-if="!isConfigsPending" @end-reached="loadMore">
+    <UiContainerInfiniteScroll v-if="!isListPending" @end-reached="loadMore">
       <StakedDelegationValidatorRow
         v-for="validator in visible"
         :key="validator.staker"
@@ -200,7 +236,8 @@ watch(
         :starknet-name="names?.[validator.staker]"
         :all-stake="allStake"
         :config="configs?.[validator.staker]"
-        :record="records?.[voterOf(validator)]"
+        :voting-power="votingPowerOf(validator)"
+        :record="recordOf(validator)"
         :is-record-loading="isRecordsPending && !isConfigsError"
         :your-stake="yourStake.get(validator.staker)"
         :show-your-stake="hasYourValidators"
