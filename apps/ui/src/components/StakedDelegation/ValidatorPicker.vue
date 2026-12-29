@@ -21,23 +21,28 @@ const validators = getValidators();
 const allStake =
   Number(validators.reduce((sum, v) => sum + totalStake(v), 0n)) / 1e18;
 const {
-  data: configs,
+  data: loadedConfigs,
   isPending: isConfigsPending,
   isError: isConfigsError
 } = useValidatorConfigsQuery();
+// Unknown after a failed refresh too, which keeps the previous data
+const configs = computed(() =>
+  isConfigsError.value ? undefined : loadedConfigs.value
+);
 /** Votes are cast by each validator's vote receiver. */
+const voters = computed(() =>
+  Object.values(configs.value ?? {}).map(config => config.voteReceiver)
+);
 const {
   data: votingPowers,
   isPending: isVotingPowersPending,
   isError: isVotingPowersError
-} = useVotingPowersQuery(() =>
-  Object.values(configs.value ?? {}).map(config => config.voteReceiver)
-);
+} = useVotingPowersQuery(voters);
 // As in the validators tab, so rows don't reorder
 const isPending = computed(
   () =>
     isConfigsPending.value ||
-    (hasVotingPower() && !!configs.value && isVotingPowersPending.value)
+    (hasVotingPower() && voters.value.length > 0 && isVotingPowersPending.value)
 );
 const { data: names } = useValidatorNamesQuery();
 const { request: requestProfile, getProfile } = useSnapshotProfiles();
@@ -55,10 +60,12 @@ const list = computed(() =>
         validator,
         name: validator.name || otherNames.find(Boolean),
         isMatch: matchesValidator(validator, props.searchValue, otherNames),
-        votingPower:
-          votingPowers.value?.[
-            configs.value?.[validator.staker]?.voteReceiver ?? ''
-          ]
+        // A failed refresh keeps the previous data
+        votingPower: isVotingPowersError.value
+          ? undefined
+          : votingPowers.value?.[
+              configs.value?.[validator.staker]?.voteReceiver ?? ''
+            ]
       };
     })
     .filter(item => item.isMatch)

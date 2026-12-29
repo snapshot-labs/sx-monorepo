@@ -582,6 +582,7 @@ describe('loadPools', () => {
       expect.stringMatching(new RegExp(`^https://.+/ipfs/${config.poolsCid}$`)),
       { signal: expect.any(AbortSignal) }
     );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('fails when the stake cannot be read in time', async () => {
@@ -601,7 +602,7 @@ describe('loadPools', () => {
     expect(() => getValidators('sn')).toThrow('not loaded');
   });
 
-  it('fetches the list once and reads the stake on every call', async () => {
+  it('keeps the list it has fetched and reads the stake on every call', async () => {
     const fetchMock = respond(bytes);
     const staker = normalizeAddress(STAKER);
     fakeStaking({ [staker]: stakerInfo(4, ['0x555', 7, 300]) });
@@ -613,7 +614,6 @@ describe('loadPools', () => {
     };
     expect(await loadPools('sn')).toEqual(live);
     expect(getValidators('sn')).toEqual(live.validators);
-    const fetches = fetchMock.mock.calls.length;
 
     fakeStaking({ [staker]: stakerInfo(5, ['0x555', 9, 300], 1_700_000_000) });
     expect(getValidators('sn')).toEqual(live.validators);
@@ -623,27 +623,26 @@ describe('loadPools', () => {
       exiting: true
     });
     expect(getValidators('sn')[0].own).toBe('5');
-    expect(fetchMock).toHaveBeenCalledTimes(fetches);
+    // The test that failed to read the stake above has fetched it
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });
 
 // Uses the one-validator list the loadPools tests above leave loaded.
 describe('findMemberships', () => {
   afterEach(() => {
-    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('fails instead of finding no stake when pools cannot be read', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new TypeError('Failed to fetch');
-      })
+    vi.spyOn(RpcProvider.prototype, 'callContract').mockRejectedValue(
+      new TypeError('Failed to fetch')
     );
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    await expect(findMemberships(MEMBER, 'sn')).rejects.toThrow();
-    // starknet.js retries failed requests before giving up
-  }, 15_000);
+    await expect(findMemberships(MEMBER, 'sn')).rejects.toThrow(
+      'Failed to fetch'
+    );
+  });
 });
 
 describe('matchesValidator', () => {

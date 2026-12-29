@@ -161,7 +161,8 @@ async function loadLiveness(
     attested.get(staker)!.add(epoch);
   }
 
-  // Every attestation adds its epoch, so `epochs` is never empty here.
+  // A node can answer without events instead of failing: don't pin 0% for all
+  if (!epochs.size) throw new Error('No attestation found');
   const byStaker = new Map(
     [...attested].map(([staker, set]) => [staker, set.size / epochs.size])
   );
@@ -195,6 +196,7 @@ async function main() {
     500_000
   );
   const stakers = new Set(poolEvents.map(event => normalize(event.keys[1])));
+  if (!stakers.size) throw new Error('No pool found');
   console.log(`validators found: ${stakers.size}`);
 
   const { abi } = await provider.getClassAt(staking);

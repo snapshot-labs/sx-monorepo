@@ -30,7 +30,7 @@ const COLUMNS: { key: SortKey; label: string; class: string }[] = [
     class: 'w-[120px] sm:w-[160px]'
   },
   { key: 'commission', label: 'Commission', class: 'hidden sm:flex w-[100px]' },
-  { key: 'uptime', label: 'Uptime', class: 'hidden lg:flex w-[84px]' },
+  { key: 'uptime', label: 'Uptime', class: 'hidden lg:flex w-[104px]' },
   { key: 'record', label: 'Record', class: 'hidden xl:flex w-[88px]' },
   { key: 'yours', label: 'Your stake', class: 'hidden lg:flex w-[110px]' }
 ];
@@ -78,10 +78,14 @@ const { data: names } = useValidatorNamesQuery();
 // Registry settings of every validator, so voting power and records are
 // known for every row, not only the loaded ones.
 const {
-  data: configs,
+  data: loadedConfigs,
   isPending: isConfigsPending,
   isError: isConfigsError
 } = useValidatorConfigsQuery();
+// Unknown after a failed refresh too, which keeps the previous data
+const configs = computed(() =>
+  isConfigsError.value ? undefined : loadedConfigs.value
+);
 
 /** Address that votes for a validator (its vote receiver). */
 function voterOf(validator: ValidatorPool) {
@@ -104,8 +108,18 @@ const { data: records, isPending: isRecordsPending } =
 const isListPending = computed(
   () =>
     isConfigsPending.value ||
-    (hasVotingPower() && !!configs.value && isVotingPowersPending.value)
+    (hasVotingPower() && voters.value.length > 0 && isVotingPowersPending.value)
 );
+
+/** Unknown after a failed refresh too, which keeps the previous data. */
+function votingPowerOf(validator: ValidatorPool) {
+  if (isVotingPowersError.value) return undefined;
+  return votingPowers.value?.[voterOf(validator)];
+}
+
+function recordOf(validator: ValidatorPool) {
+  return configs.value && records.value?.[voterOf(validator)];
+}
 
 function sortValue(validator: ValidatorPool): number | bigint {
   switch (sortKey.value) {
@@ -114,11 +128,11 @@ function sortValue(validator: ValidatorPool): number | bigint {
     case 'uptime':
       return validator.liveness ?? -1;
     case 'record':
-      return records.value?.[voterOf(validator)]?.cast ?? -1;
+      return recordOf(validator)?.cast ?? -1;
     case 'yours':
       return yourStake.value.get(validator.staker) ?? 0n;
     default:
-      return votingPowers.value?.[voterOf(validator)] ?? -1;
+      return votingPowerOf(validator) ?? -1;
   }
 }
 
@@ -222,8 +236,8 @@ watch(
         :starknet-name="names?.[validator.staker]"
         :all-stake="allStake"
         :config="configs?.[validator.staker]"
-        :voting-power="votingPowers?.[voterOf(validator)]"
-        :record="records?.[voterOf(validator)]"
+        :voting-power="votingPowerOf(validator)"
+        :record="recordOf(validator)"
         :is-record-loading="isRecordsPending && !isConfigsError"
         :your-stake="yourStake.get(validator.staker)"
         :show-your-stake="hasYourValidators"

@@ -122,7 +122,7 @@ const displayName = computed(
     />
 
     <div
-      class="hidden lg:flex w-[84px] shrink-0 items-center justify-end gap-1.5"
+      class="hidden lg:flex w-[104px] shrink-0 items-center justify-end gap-1.5"
     >
       <template v-if="validator.liveness !== undefined">
         <span class="text-skin-link" v-text="_p(validator.liveness, 1)" />
